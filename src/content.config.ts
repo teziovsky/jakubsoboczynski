@@ -28,9 +28,10 @@ const projectCollection = defineCollection({
       alt: z.string(),
     }),
     autoUpdateScreenshot: z.boolean().default(false),
+    hidden: z.boolean().default(false),
     technologies: z.array(z.string()),
     githubUrl: z.url().nullable().optional(),
-    demoUrl: z.url(),
+    demoUrl: z.url().optional(),
     stores: z
       .object({
         appStore: z.union([z.url(), z.literal("soon")]).optional(),

@@ -12,7 +12,7 @@ const { url } = Astro;
 const lang = getLang(url);
 const t = useTranslations(lang);
 
-const projects = await getCollection("project", ({ id }) => id.startsWith(lang));
+const projects = await getCollection("project", ({ id, data }) => id.startsWith(lang) && !data.hidden);
 const sortedProjects = projects.sort((a, b) => b.data.sort - a.data.sort);
 
 const stores = [
