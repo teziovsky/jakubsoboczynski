@@ -1,9 +1,10 @@
 ---
+import { Icon } from "astro-icon/components";
+
 import { defaultLang } from "@/i18n/ui";
 import { getLang, useTranslations } from "@/i18n/utils";
 import { focusRing, hoverSquare } from "@/lib/tailwind";
 import { cn, directionByIndex } from "@/lib/utils";
-import { Icon } from "astro-icon/components";
 
 const { url } = Astro;
 const lang = getLang(url);
@@ -48,15 +49,13 @@ function handleLinkClass(index: number, isCurrent: boolean) {
       <span class="sr-only">{t("sidebar.homepage")}</span>
     </div>
     <ul class="mx-auto flex gap-3 sm:flex-col sm:gap-2">
-      {
-        links.map(({ title, href, isCurrent }, index) => (
-          <li class="flex justify-center">
-            <a class={handleLinkClass(index, isCurrent)} aria-current={isCurrent ? "page" : undefined} href={href}>
-              {title}
-            </a>
-          </li>
-        ))
-      }
+      {links.map(({ title, href, isCurrent }, index) => (
+        <li class="flex justify-center">
+          <a class={handleLinkClass(index, isCurrent)} aria-current={isCurrent ? "page" : undefined} href={href}>
+            {title}
+          </a>
+        </li>
+      ))}
     </ul>
   </nav>
 </aside>

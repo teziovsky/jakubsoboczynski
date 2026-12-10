@@ -1,6 +1,6 @@
 ---
-import UsesView from "@/pages/_components/uses-view.astro";
 import { languages } from "@/i18n/ui";
+import UsesView from "@/pages/_components/uses-view.astro";
 
 export async function getStaticPaths() {
   return Object.keys(languages).map((lang) => {
