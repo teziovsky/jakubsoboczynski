@@ -26,6 +26,8 @@ export const ui = {
     "projects.github.aria-label": "Przejdź do plików źródłowych projektu",
     "projects.demo.aria-label": "Przejdź do strony głównej projekstu",
     "projects.technologies.title": "Technologie",
+    "projects.store.aria-label": "Pobierz aplikację z",
+    "projects.store.soon": "Wkrótce",
 
     "uses.seo.title": "Sprzęt i narzędzia",
     "uses.seo.description": "Aktualna lista sprzętu, oprogramowania oraz narzędzi, z których regularnie korzystam!",
@@ -56,6 +58,8 @@ export const ui = {
     "projects.github.aria-label": "Go to the project source",
     "projects.demo.aria-label": "Go to the project home page",
     "projects.technologies.title": "Technologies",
+    "projects.store.aria-label": "Get the app from",
+    "projects.store.soon": "Coming soon",
 
     "uses.seo.title": "Uses",
     "uses.seo.description": "A current list of hardware, software and tools that I use regularly!",

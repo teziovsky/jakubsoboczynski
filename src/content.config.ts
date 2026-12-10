@@ -31,6 +31,12 @@ const projectCollection = defineCollection({
     technologies: z.array(z.string()),
     githubUrl: z.url().nullable().optional(),
     demoUrl: z.url(),
+    stores: z
+      .object({
+        appStore: z.union([z.url(), z.literal("soon")]).optional(),
+        googlePlay: z.union([z.url(), z.literal("soon")]).optional(),
+      })
+      .optional(),
     lastModified,
   }),
 });
