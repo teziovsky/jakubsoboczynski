@@ -1,8 +1,9 @@
 ---
+import { getEntry, render } from "astro:content";
+
 import { getLang, useTranslations } from "@/i18n/utils";
 import Layout from "@/layouts/layout.astro";
 import { proseArticle } from "@/lib/tailwind";
-import { getEntry, render } from "astro:content";
 
 const { url } = Astro;
 const lang = getLang(url);

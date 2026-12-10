@@ -3,6 +3,7 @@ import icon from "astro-icon";
 import robotsTxt from "astro-robots-txt";
 import { defineConfig } from "astro/config";
 
+import { unified } from "@astrojs/markdown-remark";
 import mdx from "@astrojs/mdx";
 import partytown from "@astrojs/partytown";
 import sitemap from "@astrojs/sitemap";
@@ -13,20 +14,23 @@ import rehypeExternalLinks from "rehype-external-links";
 import { remarkModifiedTime } from "./src/lib/remark-modified-time.mjs";
 import { remarkReadingTime } from "./src/lib/remark-reading-time.mjs";
 
-import cloudflare from "@astrojs/cloudflare";
-
 // https://astro.build/config
 export default defineConfig({
   site: "https://jakubsoboczynski.pl",
 
   i18n: {
     locales: ["en", "pl"],
-    defaultLocale: "en",
+    defaultLocale: "pl",
   },
 
+  // Astro 7 defaults to "jsx", which strips whitespace between inline elements.
+  compressHTML: true,
+
   markdown: {
-    remarkPlugins: [remarkModifiedTime, remarkReadingTime],
-    rehypePlugins: [[rehypeExternalLinks, { target: "_blank", rel: ["noopener", "noreferrer"] }]],
+    processor: unified({
+      remarkPlugins: [remarkModifiedTime, remarkReadingTime],
+      rehypePlugins: [[rehypeExternalLinks, { target: "_blank", rel: ["noopener", "noreferrer"] }]],
+    }),
   },
 
   integrations: [
@@ -49,6 +53,4 @@ export default defineConfig({
   server: {
     port: 8010,
   },
-
-  adapter: cloudflare(),
 });

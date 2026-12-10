@@ -1,6 +1,6 @@
 ---
-import ProjectsView from "@/pages/_components/projects-view.astro";
 import { languages } from "@/i18n/ui";
+import ProjectsView from "@/pages/_components/projects-view.astro";
 
 export async function getStaticPaths() {
   return Object.keys(languages).map((lang) => {

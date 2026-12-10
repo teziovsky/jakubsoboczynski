@@ -1,8 +1,9 @@
 import { glob } from "astro/loaders";
-import { defineCollection, z } from "astro:content";
+import { z } from "astro/zod";
+import { defineCollection } from "astro:content";
 
 const sort = z.number().int().min(1);
-const lastModified = z.string().datetime().optional();
+const lastModified = z.iso.datetime().optional();
 const minutesRead = z
   .string()
   .regex(/^\d+ min read$/)
@@ -28,8 +29,8 @@ const projectCollection = defineCollection({
     }),
     autoUpdateScreenshot: z.boolean().default(false),
     technologies: z.array(z.string()),
-    githubUrl: z.string().url().nullable().optional(),
-    demoUrl: z.string().url(),
+    githubUrl: z.url().nullable().optional(),
+    demoUrl: z.url(),
     lastModified,
   }),
 });
@@ -39,7 +40,7 @@ const socialLinkCollection = defineCollection({
   schema: z.object({
     sort,
     title: z.string(),
-    link: z.string().url(),
+    link: z.url(),
     alt: z.string(),
     icon: z.string(),
     newTab: z.boolean(),
