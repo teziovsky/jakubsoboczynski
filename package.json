@@ -8,6 +8,7 @@
     "type": "git",
     "url": "git@github.com:teziovsky/jakubsoboczynski.git"
   },
+  "packageManager": "pnpm@12.25.1",
   "engines": {
     "node": ">=22.23.4",
     "npm": ">=9.6.5"
