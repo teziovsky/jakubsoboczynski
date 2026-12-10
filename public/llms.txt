@@ -11,6 +11,10 @@
 - [Uses (PL)](https://jakubsoboczynski.pl/uses/): Hardware, software, and tools in regular use
 - [Uses (EN)](https://jakubsoboczynski.pl/en/uses/): Hardware, software, and tools in regular use
 
+## Apps
+
+- [Wayfold](https://wayfold.pl/en): Travel map app for iOS and the web; available on the [App Store](https://apps.apple.com/app/id6838489780), coming soon to Google Play
+
 ## Optional
 
 - [GitHub](https://github.com/teziovsky)
