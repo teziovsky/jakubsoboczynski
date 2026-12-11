@@ -37,7 +37,9 @@
     "lighthouse": "bunx unlighthouse --site localhost:3000",
     "lint-staged": "lint-staged",
     "prepare": "husky",
-    "update:project-screenshots": "node scripts/update-project-screenshots.mjs"
+    "update:project-screenshots": "node scripts/update-project-screenshots.mjs",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,astro}": [
@@ -70,6 +72,8 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/typography": "^0.5.20",
     "@trivago/prettier-plugin-sort-imports": "^6.1.0",
     "@typescript-eslint/eslint-plugin": "^8.75.0",
@@ -84,8 +88,10 @@
     "prettier": "^3.10.2",
     "prettier-plugin-astro": "^1.1.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "typescript": "6.0.3",
+    "vitest": "^5.1.2",
     "wrangler": "^4.172.1"
   }
 }
