@@ -1,7 +1,7 @@
 import compress from "astro-compress";
 import icon from "astro-icon";
 import robotsTxt from "astro-robots-txt";
-import { defineConfig } from "astro/config";
+import { defineConfig, fontProviders } from "astro/config";
 
 import { unified } from "@astrojs/markdown-remark";
 import mdx from "@astrojs/mdx";
@@ -33,6 +33,17 @@ export default defineConfig({
     }),
   },
 
+  fonts: [
+    {
+      provider: fontProviders.local(),
+      name: "Overpass",
+      cssVariable: "--font-overpass",
+      options: {
+        variants: [{ weight: "300 700", style: "normal", src: ["./src/assets/fonts/overpass.woff2"] }],
+      },
+    },
+  ],
+
   integrations: [
     compress(),
     icon(),
@@ -48,6 +59,8 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
+    // Keep small images (asphalt.webp) as files instead of base64 inside the shared CSS.
+    build: { assetsInlineLimit: 0 },
   },
 
   server: {

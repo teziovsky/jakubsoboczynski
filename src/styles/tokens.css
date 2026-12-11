@@ -1,0 +1,233 @@
+/*
+ * Design tokens. Names come from the approved mockups, so mockup CSS ports 1:1.
+ *
+ * Three groups:
+ *  - page colors use light-dark(); `.car` forces color-scheme: dark, so anything
+ *    inside the cockpit always gets the dark value.
+ *  - world values (sky, road, ground, panoramas) change with the theme even inside
+ *    `.car`, so they are plain values switched by [data-theme] and, without the
+ *    attribute (no JavaScript), by the system preference.
+ *  - constants are the same in both themes.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Page colors: light-dark(light, dark) */
+  --act: light-dark(#0a4fb5, #8fbcff);
+  --bb: light-dark(#14191f, #fff);
+  --bg: light-dark(#d0d1cf, #0a0b0d);
+  --bh: light-dark(#0b54c0, #d3e4ff);
+  --bt: light-dark(#fff, #14161b);
+  --hd: light-dark(#10151b, #fff);
+  --hs: light-dark(#14191f12, #ffffff14);
+  --ld: light-dark(#1f262e, #eef0f7);
+  --lga: light-dark(#10151b, #fff);
+  --lgb: light-dark(#252d37, #cfd5df);
+  --lgc: light-dark(#5f6a76, #6b7482);
+  --ln: light-dark(#14191f40, #ffffff1f);
+  --ln2: light-dark(#14191f1c, #ffffff14);
+  --mu: light-dark(#474f57, #a9aeba);
+  --nd: light-dark(#0b5ed7, #6ea9ff);
+  --ob: light-dark(#fff, #0b0c10);
+  --pole: light-dark(#9aa0a6, #8b8f96);
+  --tx: light-dark(#2f373f, #cfd3dc);
+  --zg: light-dark(#0d6f4e, #0f5540);
+  --znb: light-dark(#1a5fc0, #1d4f9c);
+  --znr: light-dark(#c9302a, #a52a24);
+
+  /* Constants */
+  --al0: #b4b8bf;
+  --al1: #4d5157;
+  --amb: 0.9;
+  --arc: #4f90f0;
+  --cl0: #050607;
+  --cl1: #0b0c0f;
+  --di0: #16181d;
+  --di1: #0a0b0d;
+  --dls: drop-shadow(0 20px 40px #000c);
+  --ds0: #30333a;
+  --ds1: #1d1f24;
+  --ds2: #101114;
+  --ed0: #8a93a6;
+  --ed1: #aab4c8;
+  --gd: #0a0b0d;
+  --gp: #08080a;
+  --h0: #26272c;
+  --h1: #0c0d0f;
+  --hub: #1c1e23;
+  --hubs: #ffffff33;
+  --kb: #1c63cf;
+  --kl: #5b9dff;
+  --lc: #5b9dff;
+  --lg: #5b9dff99;
+  --m0: #8e929b;
+  --m1: #3b3e45;
+  --mark: #8d9099;
+  --mb: 0.8;
+  --mir: #0b0c0e;
+  --mir0: #0b0c0e;
+  --mirs: 0 8px 22px #0006, inset 0 -1px 0 #ffffff2b;
+  --p0: #2b2d32;
+  --p1: #141518;
+  --pils: #ffffff1a;
+  --pl0: #0a0b0d;
+  --pl1: #0a0b0d;
+  --ri0: #3a3b42;
+  --ri1: #1f2025;
+  --ri2: #0e0f11;
+  --rl: #ffd9c2;
+  --s0: #7b7f88;
+  --s1: #4a4d55;
+  --s2: #25272c;
+  --scr: linear-gradient(165deg, #1b2029, #11151c 60%);
+  --scrs:
+    0 0 0 9px #050608, 0 0 0 10.5px #a3a9b3, 0 0 0 11.5px #3c4047, 0 3px 0 11.5px #0009, 0 22px 34px 4px #000b,
+    inset 0 0 0 1px #ffffff12;
+  --thr: #b9bdc6;
+  --tk: #fff;
+  --v0: #141517;
+  --v1: #0d0e0f;
+  --v2: #08090a;
+  --v3: #000;
+  --vh: #ffffff1f;
+  --vl: #ffffff2e;
+  --vl2: #ffffff30;
+  --vms: linear-gradient(#131519, #0b0c0f);
+  --vmss: 0 0 0 1px #ffffff1c, 0 14px 40px #000a;
+  --vp: #1b1c1f;
+  --vs: #ffffff80;
+  --vt: #050506;
+  --vw: #ffffff08;
+  --w0: #121316;
+  --w1: #2c2f35;
+  --w2: #575b65;
+  --w3: #757884;
+  --wd: #060608;
+  --wh: 0.5;
+  --whl: #121316;
+  --whll: #ffffff1f;
+  --wp: 0.2;
+
+  /* World, dark (default) */
+  --bd: radial-gradient(120% 75% at 50% 104%, #1a6b50, #0f4b39 58%, #0b3b2d);
+  --bds: 0 18px 50px #000a;
+  --be0: #51464f;
+  --be1: #2c2a32;
+  --be2: #101115;
+  --bm: 0.3;
+  --fg: #0c0d12;
+  --fgo: 0.88;
+  --ft: #0a0b0d;
+  --lane: #e9e3dccc;
+  --lin: #f2e9e2;
+  --lk: #a9ccff;
+  --mkr: #6ea9ff;
+  --out: #12141ab8;
+  --outl: #ffffff59;
+  --sky: #2f3e64;
+  --sky2: #344369;
+  --ground: image-set(
+    url("../assets/world/asphalt.avif") type("image/avif"),
+    url("../assets/world/asphalt.webp") type("image/webp")
+  );
+  --pano-wide: image-set(
+    url("../assets/world/pano-wide-dark.avif") type("image/avif"),
+    url("../assets/world/pano-wide-dark.webp") type("image/webp")
+  );
+  --pano-phone: image-set(
+    url("../assets/world/pano-phone-dark.avif") type("image/avif"),
+    url("../assets/world/pano-phone-dark.webp") type("image/webp")
+  );
+  --pano-sub: image-set(
+    url("../assets/world/pano-sub-dark.avif") type("image/avif"),
+    url("../assets/world/pano-sub-dark.webp") type("image/webp")
+  );
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* World, light */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bd: radial-gradient(120% 75% at 50% 104%, #178a61, #0e7350 58%, #0b6546);
+  --bds: 0 14px 34px #14191f38;
+  --be0: #a9adae;
+  --be1: #b4b6b5;
+  --be2: #c2c3c1;
+  --bm: 0;
+  --fg: #5b6a58;
+  --fgo: 0.12;
+  --ft: #d0d1cf;
+  --lane: #15181c;
+  --lin: #1b1f24;
+  --lk: #0b5ed7;
+  --mkr: #1c6fe6;
+  --out: #ffffffc9;
+  --outl: #14191f4d;
+  --sky: #73a2ce;
+  --sky2: #77a5cf;
+  --ground: image-set(
+    url("../assets/world/concrete.avif") type("image/avif"),
+    url("../assets/world/concrete.webp") type("image/webp")
+  );
+  --pano-wide: image-set(
+    url("../assets/world/pano-wide-light.avif") type("image/avif"),
+    url("../assets/world/pano-wide-light.webp") type("image/webp")
+  );
+  --pano-phone: image-set(
+    url("../assets/world/pano-phone-light.avif") type("image/avif"),
+    url("../assets/world/pano-phone-light.webp") type("image/webp")
+  );
+  --pano-sub: image-set(
+    url("../assets/world/pano-sub-light.avif") type("image/avif"),
+    url("../assets/world/pano-sub-light.webp") type("image/webp")
+  );
+}
+
+/* Same light values for visitors without JavaScript. Keep in sync with the block above. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --bd: radial-gradient(120% 75% at 50% 104%, #178a61, #0e7350 58%, #0b6546);
+    --bds: 0 14px 34px #14191f38;
+    --be0: #a9adae;
+    --be1: #b4b6b5;
+    --be2: #c2c3c1;
+    --bm: 0;
+    --fg: #5b6a58;
+    --fgo: 0.12;
+    --ft: #d0d1cf;
+    --lane: #15181c;
+    --lin: #1b1f24;
+    --lk: #0b5ed7;
+    --mkr: #1c6fe6;
+    --out: #ffffffc9;
+    --outl: #14191f4d;
+    --sky: #73a2ce;
+    --sky2: #77a5cf;
+    --ground: image-set(
+      url("../assets/world/concrete.avif") type("image/avif"),
+      url("../assets/world/concrete.webp") type("image/webp")
+    );
+    --pano-wide: image-set(
+      url("../assets/world/pano-wide-light.avif") type("image/avif"),
+      url("../assets/world/pano-wide-light.webp") type("image/webp")
+    );
+    --pano-phone: image-set(
+      url("../assets/world/pano-phone-light.avif") type("image/avif"),
+      url("../assets/world/pano-phone-light.webp") type("image/webp")
+    );
+    --pano-sub: image-set(
+      url("../assets/world/pano-sub-light.avif") type("image/avif"),
+      url("../assets/world/pano-sub-light.webp") type("image/webp")
+    );
+  }
+}
+
+/* The cockpit is always dark; only the world values above follow the theme. */
+.car {
+  color-scheme: dark;
+  color: var(--tx);
+}

@@ -1,0 +1,84 @@
+---
+import { Head } from "astro-capo";
+import { SEO } from "astro-seo";
+import { Font } from "astro:assets";
+
+import { getLang, getLanguageAlternates } from "@/i18n/utils";
+import { headScript } from "@/lib/head-script";
+import "@/styles/site.css";
+
+export type Props = {
+  title: string;
+  description: string;
+  image?: string;
+  class?: string;
+};
+
+const { title, description, image = "/og_image.png", class: className } = Astro.props;
+
+const titleTemplate = "%s | Jakub Soboczyński";
+const { url } = Astro;
+const lang = getLang(url);
+const canonicalURL = new URL(url.pathname, Astro.site);
+const absoluteImage = new URL(image, Astro.site).href;
+const fullTitle = titleTemplate.replace(/%s/g, title);
+---
+
+<!doctype html>
+<html lang={lang}>
+  <Head>
+    <script is:inline set:html={headScript} />
+    <noscript>
+      <style>
+        [data-theme-toggle] {
+          display: none;
+        }
+      </style>
+    </noscript>
+    <SEO
+      canonical={canonicalURL.href}
+      charset="UTF-8"
+      description={description}
+      languageAlternates={getLanguageAlternates(url.pathname, Astro.site)}
+      openGraph={{
+        basic: { title: fullTitle, type: "website", url: canonicalURL.href, image: absoluteImage },
+        optional: {
+          description,
+          locale: lang === "pl" ? "pl_PL" : "en_US",
+          localeAlternate: [lang === "pl" ? "en_US" : "pl_PL"],
+          siteName: "Jakub Soboczyński",
+        },
+        image: { alt: "Jakub Soboczyński" },
+      }}
+      title={title}
+      titleTemplate={titleTemplate}
+      twitter={{
+        card: "summary_large_image",
+        title: fullTitle,
+        description,
+        image: absoluteImage,
+        creator: "@teziovsky",
+      }}
+      extend={{
+        meta: [
+          { name: "viewport", content: "width=device-width, initial-scale=1" },
+          { name: "generator", content: Astro.generator },
+        ],
+        link: [
+          { rel: "icon", type: "image/svg+xml", media: "(prefers-color-scheme: dark)", href: "/favicon-dark.svg" },
+          { rel: "icon", type: "image/svg+xml", media: "(prefers-color-scheme: light)", href: "/favicon-light.svg" },
+          { rel: "sitemap", href: "/sitemap-index.xml" },
+        ],
+      }}
+    />
+    <Font cssVariable="--font-overpass" preload />
+  </Head>
+
+  <body class={className}>
+    <slot name="header" />
+    <main>
+      <slot />
+    </main>
+    <slot name="footer" />
+  </body>
+</html>
