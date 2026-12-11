@@ -189,16 +189,24 @@ const flat = "M620 594Q1000 590 1440 622";
   .haze {
     left: 0;
     top: 0;
-    width: calc(1180 * var(--u));
+    width: calc(1200 * var(--u));
     height: calc(var(--lead-bottom) + 70 * var(--u));
     background: linear-gradient(
-      transparent 25%,
+      transparent var(--haze-from, 25%),
       var(--sky) calc(100% - 85 * var(--u)),
       var(--sky) calc(100% - 70 * var(--u)),
       transparent
     );
     opacity: 0.62;
-    mask-image: linear-gradient(90deg, #000 60%, transparent);
+    mask-image: linear-gradient(90deg, #000 75%, transparent);
+  }
+
+  /* In a window this low the mountains fill the glass, so the headline stands in front of them. */
+  @media (min-aspect-ratio: 5/2) {
+    .haze {
+      --haze-from: 0%;
+      opacity: 0.85;
+    }
   }
 
   /* The car */

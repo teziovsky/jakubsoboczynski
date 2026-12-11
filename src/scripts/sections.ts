@@ -117,6 +117,8 @@ export function createSections(root: HTMLElement): Sections {
   onLayoutChange(render);
   active = fromHash(location.hash) ?? active;
   render();
+  // Until now the section from the address was shown by CSS alone, see src/lib/head-script.ts.
+  delete document.documentElement.dataset["fromHash"];
 
   return {
     current: () => active.id,

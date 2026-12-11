@@ -38,20 +38,46 @@ async function expectSectionsFit(page: Page) {
   }
 }
 
+async function expectNoScrolling(page: Page, size: { width: number; height: number }) {
+  const root = await page.evaluate(() => {
+    const { scrollWidth, scrollHeight } = document.documentElement;
+    const outside = [...document.querySelectorAll("a, button, h1, h2, h3, p")].filter((element) => {
+      const box = element.getBoundingClientRect();
+      return box.right > innerWidth || box.bottom > innerHeight || box.left < 0 || box.top < 0;
+    });
+    return { scrollWidth, scrollHeight, outside: outside.map((element) => element.textContent) };
+  });
+  expect(root).toEqual({ scrollWidth: size.width, scrollHeight: size.height, outside: [] });
+}
+
+async function expectHeroClear(page: Page) {
+  const boxes = await page.evaluate(() => {
+    const box = (selector: string) => {
+      const { top, right, bottom, left } = (document.querySelector(selector) as Element).getBoundingClientRect();
+      return { top, right, bottom, left };
+    };
+    const heading = document.createRange();
+    heading.selectNodeContents(document.querySelector("h1") as Element);
+    const lines = new Set([...heading.getClientRects()].map((rect) => Math.round(rect.top)));
+    return {
+      button: box("main > .app-links a"),
+      hump: box("[data-dash-hump]"),
+      mirror: box("[data-mirror]"),
+      headingRight: heading.getBoundingClientRect().right,
+      lines: lines.size,
+    };
+  });
+  expect(boxes.button.bottom).toBeLessThan(boxes.hump.top - 24);
+  expect(boxes.headingRight).toBeLessThan(boxes.mirror.left);
+  expect(boxes.lines).toBe(2);
+}
+
 for (const size of cockpitWindows) {
   test.describe(`${size.width}x${size.height}`, () => {
     test("fits without scrolling", async ({ page }) => {
       await openCockpit(page, size);
       await expect(page.locator("html")).toHaveAttribute("data-layout", "cockpit");
-      const root = await page.evaluate(() => {
-        const { scrollWidth, scrollHeight } = document.documentElement;
-        const outside = [...document.querySelectorAll("a, button, h1, h2, h3, p")].filter((element) => {
-          const box = element.getBoundingClientRect();
-          return box.right > innerWidth || box.bottom > innerHeight || box.left < 0 || box.top < 0;
-        });
-        return { scrollWidth, scrollHeight, outside: outside.map((element) => element.textContent) };
-      });
-      expect(root).toEqual({ scrollWidth: size.width, scrollHeight: size.height, outside: [] });
+      await expectNoScrolling(page, size);
     });
 
     test("no section is clipped", async ({ page }) => {
@@ -61,25 +87,7 @@ for (const size of cockpitWindows) {
 
     test("hero does not touch the dashboard or the mirror", async ({ page }) => {
       await openCockpit(page, size);
-      const boxes = await page.evaluate(() => {
-        const box = (selector: string) => {
-          const { top, right, bottom, left } = (document.querySelector(selector) as Element).getBoundingClientRect();
-          return { top, right, bottom, left };
-        };
-        const heading = document.createRange();
-        heading.selectNodeContents(document.querySelector("h1") as Element);
-        const lines = new Set([...heading.getClientRects()].map((rect) => Math.round(rect.top)));
-        return {
-          button: box("main > .app-links a"),
-          hump: box("[data-dash-hump]"),
-          mirror: box("[data-mirror]"),
-          headingRight: heading.getBoundingClientRect().right,
-          lines: lines.size,
-        };
-      });
-      expect(boxes.button.bottom).toBeLessThan(boxes.hump.top - 24);
-      expect(boxes.headingRight).toBeLessThan(boxes.mirror.left);
-      expect(boxes.lines).toBe(2);
+      await expectHeroClear(page);
     });
 
     test("text sizes", async ({ page }) => {
@@ -210,6 +218,23 @@ test("opens section from the address", async ({ page }) => {
   await expect(panel(page, "kontakt")).toBeVisible();
   await expect(panel(page, "wayfold")).toBeHidden();
   await expect(page.locator("[data-gauge] .gl")).toHaveText("u mnie teraz");
+});
+
+test("the section from the address shows before the script runs", async ({ page }) => {
+  await page.route(/home-view.*\.js$/, (route) => route.abort());
+  await openCockpit(page, desktop, "/#kontakt");
+  await expect(panel(page, "kontakt")).toBeVisible();
+  await expect(panel(page, "wayfold")).toBeHidden();
+  await openCockpit(page, desktop, "/404");
+  await openCockpit(page, desktop, "/#elsewhere");
+  await expect(panel(page, "wayfold")).toBeVisible();
+});
+
+test("after opening from the address the tabs take over", async ({ page }) => {
+  await openCockpit(page, desktop, "/#kontakt");
+  await tab(page, "narzedzia").click();
+  await expect(panel(page, "narzedzia")).toBeVisible();
+  await expect(panel(page, "kontakt")).toBeHidden();
 });
 
 test("a changed address and links to a section select it", async ({ page }) => {
@@ -397,11 +422,18 @@ test.describe("larger default font", () => {
     });
   });
 
-  test("larger default font is not clipped", async ({ baseURL }) => {
-    await withLargeFont({ width: 1920, height: 950 }, baseURL ?? "", async (page) => {
-      await expect(page.locator("html")).toHaveAttribute("data-layout", "cockpit");
-      await expect(page.locator("#wayfold p").first()).toHaveCSS("font-size", "20px");
-      await expectSectionsFit(page);
+  for (const size of [
+    { width: 1600, height: 875 },
+    { width: 1920, height: 950 },
+  ]) {
+    test(`larger default font is not clipped (${size.width}x${size.height})`, async ({ baseURL }) => {
+      await withLargeFont(size, baseURL ?? "", async (page) => {
+        await expect(page.locator("html")).toHaveAttribute("data-layout", "cockpit");
+        await expect(page.locator("#wayfold p").first()).toHaveCSS("font-size", "20px");
+        await expectNoScrolling(page, size);
+        await expectHeroClear(page);
+        await expectSectionsFit(page);
+      });
     });
-  });
+  }
 });

@@ -1,3 +1,4 @@
+import { sectionIds } from "@/lib/content-schema";
 import { COCKPIT_QUERY } from "@/scripts/layout";
 
 // Both scripts run inline in <head> before first paint, so the page never flashes the wrong theme or layout.
@@ -10,6 +11,8 @@ export const headScript = `(()=>{let t;try{t=localStorage.getItem("theme")}catch
  *  --k   the car interior, 1 in the 1440x900 design, 0.85 to 1.35
  *  --ks  text on the screen, never below its nominal size
  * A larger default font in the browser multiplies both, so the cockpit then behaves like a zoomed page.
+ * An address like /#kontakt sets `data-from-hash`: the cockpit then shows that section from the start,
+ * until src/scripts/sections.ts takes over.
  * Without JavaScript nothing is set and the road layout applies.
  */
 export const homeHeadScript = `${headScript};(()=>{
@@ -21,5 +24,6 @@ const k=Math.max(.85*f,Math.min(innerWidth/1440,innerHeight/900,1.35*f));
 r.dataset.layout="cockpit";s.setProperty("--k",k);s.setProperty("--ks",Math.max(f,k))
 }else{delete r.dataset.layout;s.removeProperty("--k");s.removeProperty("--ks")}
 };
+if(${JSON.stringify(sectionIds)}.includes(location.hash.slice(1)))r.dataset.fromHash="";
 set();addEventListener("resize",set);q.addEventListener("change",set)
 })()`;

@@ -40,7 +40,7 @@ describe("headScript", () => {
 
 describe("homeHeadScript", () => {
   /** Runs the script in a fake window; `resize` changes the window and reports it like a browser does. */
-  function open(width: number, height: number, defaultFont = 16) {
+  function open(width: number, height: number, defaultFont = 16, hash = "") {
     const props = new Map<string, string>();
     const style = {
       fontSize: "",
@@ -60,6 +60,7 @@ describe("homeHeadScript", () => {
       document: { documentElement },
       localStorage: { getItem: () => null },
       matchMedia,
+      location: { hash },
       addEventListener: (_: string, listener: () => void) => void listeners.push(listener),
       // `medium` is the visitor's default; a page style sheet would say something else.
       getComputedStyle: () => ({ fontSize: style.fontSize === "medium" ? `${defaultFont}px` : "17px" }),
@@ -83,7 +84,13 @@ describe("homeHeadScript", () => {
       for (const listener of listeners) listener();
       return read();
     };
-    return { ...read(), theme: documentElement.dataset["theme"], leftover: style.fontSize, resize };
+    return {
+      ...read(),
+      theme: documentElement.dataset["theme"],
+      leftover: style.fontSize,
+      fromHash: "fromHash" in documentElement.dataset,
+      resize,
+    };
   }
 
   it("sets the theme and, from the threshold up, the cockpit with both scales", () => {
@@ -101,6 +108,12 @@ describe("homeHeadScript", () => {
   it("treats a larger default font like a zoomed page", () => {
     expect(open(1600, 875, 20)).toMatchObject({ layout: "cockpit", k: 0.85 * 1.25, ks: 1.25 });
     expect(open(1440, 780, 20).layout).toBeUndefined();
+  });
+
+  it("marks an address that names a section", () => {
+    expect(open(1440, 900, 16, "#kontakt").fromHash).toBe(true);
+    expect(open(1440, 900, 16, "#elsewhere").fromHash).toBe(false);
+    expect(open(1440, 900).fromHash).toBe(false);
   });
 
   it("follows the window", () => {

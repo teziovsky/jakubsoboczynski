@@ -11,8 +11,16 @@ test("the helper measures a known contrast and the worst spot", async ({ page })
   expect(await contrastBehindText(page, page.locator("p").last())).toBeLessThan(3);
 });
 
+/** Wide and low: the headline comes closest to the snow there. */
+const lowWindows = [
+  { width: 1920, height: 720 },
+  { width: 2560, height: 800 },
+  { width: 2560, height: 950 },
+  { width: 3440, height: 1300 },
+];
+
 for (const colorScheme of ["dark", "light"] as const) {
-  for (const size of cockpitWindows) {
+  for (const size of [...cockpitWindows, ...lowWindows]) {
     test(`text on the landscape is readable (${size.width}x${size.height}, ${colorScheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       await openCockpit(page, size);

@@ -199,8 +199,13 @@
     margin: 0;
     padding: calc(18 * var(--t)) calc(22 * var(--t)) calc(14 * var(--t));
 
-    &:not([data-active]) {
+    &:not([data-active]),
+    [data-from-hash] &:not(:target) {
       display: none;
+    }
+
+    [data-from-hash] &:target {
+      display: block;
     }
 
     &:focus-visible {
@@ -218,6 +223,7 @@
     }
 
     & p {
+      max-width: 46em;
       margin: 0;
       color: inherit;
       text-wrap: pretty;
