@@ -1,3 +1,25 @@
-// Runs inline in <head> before first paint, so the page never flashes the wrong theme.
-// Keep in sync with the resolution rules in src/scripts/theme.ts.
+import { COCKPIT_QUERY } from "@/scripts/layout";
+
+// Both scripts run inline in <head> before first paint, so the page never flashes the wrong theme or layout.
+
+/** Keep in sync with the resolution rules in src/scripts/theme.ts. */
 export const headScript = `(()=>{let t;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t})()`;
+
+/**
+ * Homepage only: the theme plus `data-layout="cockpit"` and its two scales on <html>.
+ *  --k   the car interior, 1 in the 1440x900 design, 0.85 to 1.35
+ *  --ks  text on the screen, never below its nominal size
+ * A larger default font in the browser multiplies both, so the cockpit then behaves like a zoomed page.
+ * Without JavaScript nothing is set and the road layout applies.
+ */
+export const homeHeadScript = `${headScript};(()=>{
+const r=document.documentElement,s=r.style,q=matchMedia("${COCKPIT_QUERY}");
+s.fontSize="medium";const f=parseFloat(getComputedStyle(r).fontSize)/16||1;s.fontSize="";
+const set=()=>{
+if(q.matches){
+const k=Math.max(.85*f,Math.min(innerWidth/1440,innerHeight/900,1.35*f));
+r.dataset.layout="cockpit";s.setProperty("--k",k);s.setProperty("--ks",Math.max(f,k))
+}else{delete r.dataset.layout;s.removeProperty("--k");s.removeProperty("--ks")}
+};
+set();addEventListener("resize",set);q.addEventListener("change",set)
+})()`;

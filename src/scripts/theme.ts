@@ -1,6 +1,8 @@
 export type Theme = "light" | "dark";
 
 const KEY = "theme";
+/** The round key on the dashboard goes down first, the world changes after that. */
+const KEY_TRAVEL = 190;
 const root = document.documentElement;
 
 const isTheme = (value: unknown): value is Theme => value === "light" || value === "dark";
@@ -28,32 +30,47 @@ function syncButtons(theme: Theme) {
   }
 }
 
+const isCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+let pending: ReturnType<typeof setTimeout> | undefined;
+
 function apply(theme: Theme, animate: boolean) {
+  clearTimeout(pending);
   const update = () => {
     root.dataset["theme"] = theme;
     syncButtons(theme);
   };
-  if (animate && document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (animate && theme !== getTheme() && document.startViewTransition && !isCalm()) {
     document.startViewTransition(update);
   } else {
     update();
   }
 }
 
-export function setTheme(theme: Theme): void {
+/** `delay` in ms: the buttons switch at once, the page follows. Reduced motion skips the wait. */
+export function setTheme(theme: Theme, delay = 0): void {
   try {
     localStorage.setItem(KEY, theme);
   } catch {
     // See readStored.
   }
-  apply(theme, true);
+  if (delay === 0 || isCalm()) {
+    apply(theme, true);
+    return;
+  }
+  clearTimeout(pending);
+  syncButtons(theme);
+  pending = setTimeout(() => apply(theme, true), delay);
 }
 
 export function bindThemeButtons(): void {
   syncButtons(getTheme());
 
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]")) {
-    button.addEventListener("click", () => setTheme(getTheme() === "dark" ? "light" : "dark"));
+    button.addEventListener("click", () => {
+      // The button, not the page, knows the latest choice: the page may still wait for the key to go down.
+      const next: Theme = button.getAttribute("aria-pressed") === "true" ? "light" : "dark";
+      setTheme(next, button.dataset["themeToggle"] === "dash" ? KEY_TRAVEL : 0);
+    });
   }
 
   // Another tab changed the choice.

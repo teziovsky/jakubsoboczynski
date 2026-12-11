@@ -12,7 +12,7 @@ const { variant = "header" } = Astro.props;
   type="button"
   aria-label="Tryb ciemny"
   aria-pressed="true"
-  data-theme-toggle
+  data-theme-toggle={variant}
 >
   {variant === "dash" ? (
     <span class="cap">

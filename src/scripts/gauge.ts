@@ -63,7 +63,8 @@ export function createGauge(root: HTMLElement | SVGElement): { show(faceId: stri
     const counts = face.value !== "clock" && face.text === undefined;
     if (!animate || !counts) {
       valueEl.textContent = state.text;
-      shown = state.value;
+      // A time or a range is not a number to count on from.
+      shown = counts ? state.value : 0;
       return;
     }
     const start = face.from ?? shown;

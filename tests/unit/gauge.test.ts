@@ -290,6 +290,15 @@ describe("createGauge", () => {
     expect(g.value.textContent).not.toMatch(":");
   });
 
+  it("counts from zero after the clock, not from the hour", () => {
+    const g = fakeGauge([clockFace, toolsFace]);
+    g.gauge.show("clock");
+    expect(g.value.textContent).toBe("13:00");
+    g.gauge.show("tools");
+    frame();
+    expect(g.value.textContent).toBe("0");
+  });
+
   it("ignores unknown faces", () => {
     const g = fakeGauge([toolsFace]);
     g.gauge.show("nope");

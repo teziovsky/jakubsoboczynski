@@ -1,0 +1,324 @@
+/*
+ * The homepage as a cockpit: one screen, nothing scrolls. `data-layout`, `--k` and `--ks` come from the
+ * inline script in src/lib/head-script.ts. The drawing is in src/components/cockpit/dashboard.astro.
+ *
+ * Everything in the car hangs from the bottom of the window, the headline from the top. What is left
+ * between them is landscape, so a low window loses landscape first.
+ */
+:root[data-layout="cockpit"] {
+  /* One unit of the 1440x900 design: --u for the car, --t for text and the things around it. */
+  --u: calc(var(--k) * 1px);
+  --t: calc(var(--ks) * 1px);
+
+  /* Screen: from the wheel to the right edge. The tabs take its left column, panels the rest. */
+  --screen-left: calc(614 * var(--u));
+  --screen-right: calc(40 * var(--u));
+  --screen-bottom: calc(20 * var(--u));
+  --screen-width: calc(100vw - var(--screen-left) - var(--screen-right));
+  /* Text wraps more on a narrow screen. That happens only when the window has height to spare. */
+  --screen-height: calc(274 * var(--t) + clamp(0px, 724 * var(--t) - var(--screen-width), 26 * var(--t)));
+  /* In the narrowest windows the tabs give some width to the text. */
+  --tabs-width: clamp(186 * var(--t), 0.25 * var(--screen-width), 196 * var(--t));
+
+  /* How much higher than in the design the dashboard must be to hold the screen. */
+  --rise: calc(var(--screen-height) - 262 * var(--u));
+  /* The wheel follows, but only as far as its drawing continues below the window. */
+  --lift: min(var(--rise), 30 * var(--u));
+  /* Top edge of the dashboard where the road meets it. */
+  --dash-top: calc(100dvh - 306 * var(--u) - var(--rise));
+
+  /* Headline: moves up a little in a low window. */
+  --tight: clamp(0px, (900 * var(--u) + var(--rise) - 100dvh) * 0.2, 24 * var(--u));
+  --header-top: calc(52 * var(--u) - var(--tight));
+  --hero-top: calc(var(--header-top) + 72 * var(--u) - 0.3 * var(--tight));
+  --lead-size: max(17 * var(--t), 19 * var(--u));
+  --lead-bottom: calc(var(--hero-top) + 122 * var(--u) + 1.5 * var(--lead-size));
+
+  /*
+   * World: at least as wide as the window, larger only in a window so tall that plain sky would take
+   * over. It is moved so that the road runs under the dashboard, and lower when that keeps the
+   * peaks (y 300) below the lead; the start of the road (y 472) always stays in sight.
+   */
+  --world: max(100vw / 1440, var(--dash-top) / 760);
+  --world-x: calc(655 * (100vw / 1440 - var(--world)));
+  --world-y: calc(
+    var(--dash-top) -
+      clamp(508 * var(--world), 300 * var(--world) + var(--dash-top) - var(--lead-bottom), 594 * var(--world))
+  );
+}
+
+:root[data-layout="cockpit"] {
+  & .road-only,
+  & header [data-theme-toggle] {
+    display: none;
+  }
+
+  & main,
+  & footer {
+    padding: 0;
+  }
+
+  & [data-dashboard] {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    display: block;
+    overflow: hidden;
+  }
+
+  /* Headline on the windscreen */
+  & header,
+  & main {
+    position: absolute;
+    left: calc(112 * var(--u));
+  }
+
+  & header {
+    z-index: 1;
+    top: calc(var(--header-top) + 18 * var(--u) - 22px);
+    flex-wrap: nowrap;
+    gap: calc(40 * var(--u));
+    padding: 0;
+    font-size: calc(16 * var(--t));
+
+    & nav {
+      flex-wrap: nowrap;
+      gap: calc(26 * var(--u));
+      margin: 0;
+      padding-top: 3px;
+    }
+
+    & .brand {
+      font-size: calc(18 * var(--t));
+      white-space: nowrap;
+
+      & svg {
+        width: auto;
+        height: calc(31 * var(--t));
+      }
+    }
+  }
+
+  & main {
+    top: var(--hero-top);
+    width: calc(900 * var(--u));
+
+    & > h1,
+    & > .lead,
+    & > .app-links {
+      position: relative;
+      z-index: 1;
+    }
+
+    & > h1 {
+      max-width: none;
+      margin: 0;
+      font-size: calc(50 * var(--u));
+      line-height: 1.08;
+      text-wrap: balance;
+    }
+
+    & > .lead {
+      max-width: none;
+      margin: calc(14 * var(--u)) 0 0;
+      font-size: var(--lead-size);
+      line-height: 1.5;
+    }
+
+    & > .app-links {
+      margin-top: calc(18 * var(--u));
+      font-size: max(16 * var(--t), 17 * var(--u));
+
+      & a {
+        min-height: max(44 * var(--t), 47 * var(--u));
+        padding: 3px calc(18 * var(--t)) 0;
+      }
+    }
+  }
+
+  /* Tabs and sections share the screen, the contact from the footer included. */
+  & [data-section-tabs],
+  & [data-section] {
+    position: fixed;
+    bottom: var(--screen-bottom);
+    z-index: 1;
+    height: var(--screen-height);
+    color-scheme: dark;
+    font-size: calc(16 * var(--t));
+    line-height: 1.36;
+    color: var(--tx);
+  }
+
+  & [data-section-tabs] {
+    left: var(--screen-left);
+    display: flex;
+    flex-direction: column;
+    width: var(--tabs-width);
+    padding: calc(14 * var(--t)) 0;
+    border-right: 1px solid var(--ln2);
+  }
+
+  & [data-tab] {
+    flex: 1;
+    padding: calc(3 * var(--t)) 0 0 min(22 * var(--t), 0.11 * var(--tabs-width));
+    border-left: 2px solid transparent;
+    text-align: left;
+    color: var(--mu);
+    transition:
+      color 0.2s,
+      background 0.2s,
+      border-color 0.2s;
+
+    &[aria-selected="true"] {
+      border-color: var(--nd);
+      font-weight: 500;
+      color: var(--hd);
+    }
+
+    @media (hover: hover) {
+      &:not([aria-selected="true"]):hover {
+        border-color: color-mix(in srgb, var(--nd) 50%, transparent);
+        color: var(--hd);
+        background: linear-gradient(90deg, var(--hs), transparent);
+      }
+    }
+
+    &:not([aria-selected="true"]):active {
+      background: var(--hs);
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+
+  & [data-section] {
+    left: calc(var(--screen-left) + var(--tabs-width));
+    right: var(--screen-right);
+    max-width: none;
+    margin: 0;
+    padding: calc(18 * var(--t)) calc(22 * var(--t)) calc(14 * var(--t));
+
+    &:not([data-active]) {
+      display: none;
+    }
+
+    &:focus-visible {
+      border-radius: calc(12 * var(--u));
+      outline-offset: -4px;
+    }
+
+    & h2 {
+      margin: 0 0 calc(7 * var(--t));
+      font-size: calc(25 * var(--t));
+      font-weight: 500;
+      line-height: 1.14;
+      letter-spacing: -0.015em;
+      text-wrap: balance;
+    }
+
+    & p {
+      margin: 0;
+      color: inherit;
+      text-wrap: pretty;
+    }
+
+    & .items {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: calc(11 * var(--t)) calc(24 * var(--t));
+      margin: 0;
+    }
+
+    & li {
+      margin: 0;
+    }
+
+    & h3 {
+      margin: 0 0 1px;
+      font-size: inherit;
+      line-height: 1.3;
+    }
+
+    & .app-links {
+      gap: calc(10 * var(--t)) calc(20 * var(--t));
+      align-items: center;
+      margin-top: calc(14 * var(--t));
+    }
+
+    & .app-links a {
+      min-height: calc(44 * var(--t));
+
+      &.primary {
+        padding: 3px calc(15 * var(--t)) 0;
+      }
+
+      &:not(.primary) {
+        padding: 0;
+        box-shadow: none;
+        text-decoration: underline 1px;
+        text-underline-offset: 0.22em;
+        transition:
+          text-decoration-color 0.2s,
+          opacity 0.2s;
+
+        &:active {
+          opacity: 0.75;
+          transform: none;
+        }
+      }
+    }
+
+    @media (hover: hover) {
+      & .app-links a:not(.primary):hover {
+        background: none;
+        text-decoration: underline 2px var(--nd);
+        text-underline-offset: 0.32em;
+      }
+    }
+  }
+
+  /* The picture is the first to give up width: from a 16:10 view of the map down to a narrow strip of it. */
+  & #wayfold {
+    --picture: clamp(100 * var(--t), 0.62 * (var(--screen-width) - var(--tabs-width)) - 216 * var(--t), 370 * var(--t));
+    padding-right: calc(44 * var(--t) + var(--picture));
+
+    & h2 {
+      font-size: calc(23 * var(--t));
+    }
+
+    & picture {
+      position: absolute;
+      inset: calc(20 * var(--t)) calc(22 * var(--t)) calc(20 * var(--t)) auto;
+      width: var(--picture);
+      margin: 0;
+    }
+
+    & img {
+      width: 100%;
+      height: 100%;
+      border-radius: calc(8 * var(--t));
+      object-fit: cover;
+      object-position: 58% 50%;
+    }
+  }
+
+  & #kontakt {
+    & .email {
+      margin-top: calc(10 * var(--t));
+      font-size: calc(20 * var(--t));
+    }
+
+    & .email a {
+      text-decoration: underline 2px transparent;
+      text-underline-offset: 0.32em;
+      transition: text-decoration-color 0.2s;
+    }
+
+    @media (hover: hover) {
+      & .email a:hover {
+        text-decoration-color: var(--nd);
+      }
+    }
+  }
+}

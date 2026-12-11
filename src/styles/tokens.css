@@ -68,6 +68,7 @@
   --mir: #0b0c0e;
   --mir0: #0b0c0e;
   --mirs: 0 8px 22px #0006, inset 0 -1px 0 #ffffff2b;
+  --mkr: #6ea9ff;
   --p0: #2b2d32;
   --p1: #141518;
   --pils: #ffffff1a;
@@ -122,7 +123,6 @@
   --lane: #e9e3dccc;
   --lin: #f2e9e2;
   --lk: #a9ccff;
-  --mkr: #6ea9ff;
   --out: #12141ab8;
   --outl: #ffffff59;
   --sky: #2f3e64;
@@ -164,7 +164,6 @@
   --lane: #15181c;
   --lin: #1b1f24;
   --lk: #0b5ed7;
-  --mkr: #1c6fe6;
   --out: #ffffffc9;
   --outl: #14191f4d;
   --sky: #73a2ce;
@@ -202,7 +201,6 @@
     --lane: #15181c;
     --lin: #1b1f24;
     --lk: #0b5ed7;
-    --mkr: #1c6fe6;
     --out: #ffffffc9;
     --outl: #14191f4d;
     --sky: #73a2ce;

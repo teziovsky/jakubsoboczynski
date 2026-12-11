@@ -10,7 +10,8 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   font-family: var(--font-overpass), sans-serif;
-  font-size: 17px;
+  /* 17px, and more for visitors who set a larger default font */
+  font-size: 106.25%;
   line-height: 1.6;
   background: var(--bg);
   color: var(--tx);
@@ -21,8 +22,6 @@ body {
   min-height: 100dvh;
   background: var(--bg);
   color: var(--tx);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
 button {
@@ -44,4 +43,10 @@ button {
   html {
     scroll-behavior: smooth;
   }
+}
+
+/* Theme change, see src/scripts/theme.ts */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.55s;
 }

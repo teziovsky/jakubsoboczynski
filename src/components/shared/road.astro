@@ -16,7 +16,13 @@ const bed = domId(Astro.request, "rb");
 const blur = domId(Astro.request, "rf");
 ---
 
-<svg class={className} viewBox={viewBox} preserveAspectRatio={preserveAspectRatio} aria-hidden="true" focusable="false">
+<svg
+  class:list={["road", className]}
+  viewBox={viewBox}
+  preserveAspectRatio={preserveAspectRatio}
+  aria-hidden="true"
+  focusable="false"
+>
   <defs>
     <linearGradient id={bed} x1="0" y1="0" x2="0" y2="1">
       <stop style="stop-color:var(--be0)"></stop>

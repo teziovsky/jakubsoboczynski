@@ -12,7 +12,8 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 const other = lang === "pl" ? "en" : "pl";
 const nav = [
-  { href: getLocalizedPath("/wayfold/", lang), label: t("nav.wayfold") },
+  // In the cockpit Wayfold and the contact are on the screen, so the header leaves them out.
+  { href: getLocalizedPath("/wayfold/", lang), label: t("nav.wayfold"), class: "road-only" },
   { href: getLocalizedPath("/projekty/", lang), label: t("nav.projects") },
   { href: getLocalizedPath("/o-mnie/", lang), label: t("nav.about") },
   { href: getLocalizedPath("/uses/", lang), label: t("nav.uses") },
@@ -26,7 +27,9 @@ const nav = [
   </a>
   <nav aria-label={t("nav.aria-label")}>
     {nav.map((item) => (
-      <a href={item.href}>{item.label}</a>
+      <a href={item.href} class={item.class}>
+        {item.label}
+      </a>
     ))}
     <a
       href={getLocalizedPath(Astro.url.pathname, other)}
@@ -38,7 +41,7 @@ const nav = [
     </a>
   </nav>
   <ThemeButton />
-  <a class="write" href="#kontakt">
+  <a class="write road-only" href="#kontakt">
     {t("nav.contact")}
   </a>
 </header>
@@ -65,6 +68,49 @@ const nav = [
     min-height: 44px;
     color: var(--hd);
     text-decoration: none;
+  }
+
+  nav a {
+    position: relative;
+    transition: opacity 0.2s;
+  }
+
+  nav a::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 8px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--nd);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform 0.25s cubic-bezier(0.3, 0.8, 0.4, 1);
+  }
+
+  nav a:active {
+    opacity: 0.7;
+  }
+
+  .brand :global(svg) {
+    transform-origin: 80% 20%;
+    transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  @media (hover: hover) {
+    nav a:hover::after {
+      transform: scaleX(1);
+    }
+
+    .brand:hover :global(svg) {
+      transform: rotate(9deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    nav a::after,
+    .brand :global(svg) {
+      transition: none;
+    }
   }
 
   .brand {

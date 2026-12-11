@@ -1,0 +1,33 @@
+import { expect, test } from "@playwright/test";
+
+import { cockpitWindows, openCockpit } from "./helpers/cockpit";
+import { contrastBehindText } from "./helpers/contrast";
+
+test("the helper measures a known contrast and the worst spot", async ({ page }) => {
+  await page.setContent(`<body style="margin:0"><p style="margin:0;color:#fff;background:#767676;font:20px sans-serif">
+    text</p><p style="margin:0;width:200px;color:#fff;font:20px sans-serif;white-space:nowrap;overflow:hidden;
+    background:linear-gradient(90deg,#000 80%,#999 80%)">long enough to cross the light stripe</p></body>`);
+  expect(await contrastBehindText(page, page.locator("p").first())).toBeCloseTo(4.54, 1);
+  expect(await contrastBehindText(page, page.locator("p").last())).toBeLessThan(3);
+});
+
+for (const colorScheme of ["dark", "light"] as const) {
+  for (const size of cockpitWindows) {
+    test(`text on the landscape is readable (${size.width}x${size.height}, ${colorScheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await openCockpit(page, size);
+      await page.waitForLoadState("networkidle");
+
+      const texts = [
+        ...(await page.locator("header a:visible").all()).map((locator) => ({ locator, minimum: 4.5 })),
+        { locator: page.locator("h1"), minimum: 3 },
+        { locator: page.locator("main > .lead"), minimum: 4.5 },
+      ];
+      expect(texts).toHaveLength(7);
+      for (const { locator, minimum } of texts) {
+        const ratio = await contrastBehindText(page, locator);
+        expect.soft(ratio, (await locator.textContent())?.trim()).toBeGreaterThanOrEqual(minimum);
+      }
+    });
+  }
+}

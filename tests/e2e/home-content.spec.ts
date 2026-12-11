@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 
+// Content is checked in the road layout, where every section is visible; the cockpit has its own tests.
+test.use({ viewport: { width: 1024, height: 768 } });
+
 const headings = [
   "Wayfold to mapa Twoich podróży",
   "Doświadczenie",
@@ -48,6 +51,7 @@ test("all targets match the design", async ({ page }) => {
   expect(await href("Wszystkie projekty")).toBe("/projekty/");
   const contact = page.locator("#kontakt");
   expect(await href("Napisz do mnie", contact)).toBe("mailto:kontakt@jakubsoboczynski.pl");
+  await expect(contact.locator("a")).toHaveCount(4);
   expect(await href("LinkedIn", contact)).toBe("https://linkedin.com/in/jakubsoboczynski/");
   expect(await href("GitHub", contact)).toBe("https://github.com/teziovsky");
 
@@ -66,7 +70,7 @@ test("single-letter words are glued in frontmatter and in MDX bodies", async ({ 
 
 test("the two cockpit-omitted sentences are marked", async ({ page }) => {
   await page.goto("/");
-  const marked = await page.locator(".road-only").allTextContents();
+  const marked = await page.locator("p.road-only").allTextContents();
   expect(marked.map(normalize)).toEqual([
     "Działa na iPhonie i w przeglądarce. Wersja na Androida jest w przygotowaniu.",
     "Programuję zawodowo od 2021 roku.",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { headScript } from "@/lib/head-script";
+import { headScript, homeHeadScript } from "@/lib/head-script";
+import { COCKPIT_QUERY } from "@/scripts/layout";
 
 type Storage = { getItem: (key: string) => string | null };
 
@@ -34,5 +35,77 @@ describe("headScript", () => {
       },
     };
     expect(run({ storage, systemLight: true })).toBe("light");
+  });
+});
+
+describe("homeHeadScript", () => {
+  /** Runs the script in a fake window; `resize` changes the window and reports it like a browser does. */
+  function open(width: number, height: number, defaultFont = 16) {
+    const props = new Map<string, string>();
+    const style = {
+      fontSize: "",
+      setProperty: (name: string, value: unknown) => void props.set(name, String(value)),
+      removeProperty: (name: string) => void props.delete(name),
+    };
+    const documentElement = { dataset: {} as Record<string, string>, style };
+    const size = { width, height };
+    const listeners: (() => void)[] = [];
+    const matchMedia = (query: string) => ({
+      get matches() {
+        return query === COCKPIT_QUERY && size.width >= 80 * defaultFont && size.height >= 43.75 * defaultFont;
+      },
+      addEventListener: (_: string, listener: () => void) => void listeners.push(listener),
+    });
+    const scope = {
+      document: { documentElement },
+      localStorage: { getItem: () => null },
+      matchMedia,
+      addEventListener: (_: string, listener: () => void) => void listeners.push(listener),
+      // `medium` is the visitor's default; a page style sheet would say something else.
+      getComputedStyle: () => ({ fontSize: style.fontSize === "medium" ? `${defaultFont}px` : "17px" }),
+    };
+    const windowSize = {
+      get innerWidth() {
+        return size.width;
+      },
+      get innerHeight() {
+        return size.height;
+      },
+    };
+    new Function("scope", "size", `with (scope) with (size) {${homeHeadScript}}`)(scope, windowSize);
+    const read = () => ({
+      layout: documentElement.dataset["layout"],
+      k: props.has("--k") ? Number(props.get("--k")) : undefined,
+      ks: props.has("--ks") ? Number(props.get("--ks")) : undefined,
+    });
+    const resize = (w: number, h: number) => {
+      Object.assign(size, { width: w, height: h });
+      for (const listener of listeners) listener();
+      return read();
+    };
+    return { ...read(), theme: documentElement.dataset["theme"], leftover: style.fontSize, resize };
+  }
+
+  it("sets the theme and, from the threshold up, the cockpit with both scales", () => {
+    expect(open(1440, 900)).toMatchObject({ theme: "dark", layout: "cockpit", k: 1, ks: 1, leftover: "" });
+    expect(open(1279, 900)).toMatchObject({ theme: "dark", layout: undefined, k: undefined });
+  });
+
+  it("keeps the interior between 0.85 and 1.35 and never shrinks text", () => {
+    expect(open(1280, 700)).toMatchObject({ k: 0.85, ks: 1 });
+    expect(open(1920, 950).k).toBeCloseTo(950 / 900);
+    expect(open(1920, 950).ks).toBeCloseTo(950 / 900);
+    expect(open(3840, 2100)).toMatchObject({ k: 1.35, ks: 1.35 });
+  });
+
+  it("treats a larger default font like a zoomed page", () => {
+    expect(open(1600, 875, 20)).toMatchObject({ layout: "cockpit", k: 0.85 * 1.25, ks: 1.25 });
+    expect(open(1440, 780, 20).layout).toBeUndefined();
+  });
+
+  it("follows the window", () => {
+    const page = open(1440, 900);
+    expect(page.resize(1000, 900)).toEqual({ layout: undefined, k: undefined, ks: undefined });
+    expect(page.resize(1728, 1080)).toEqual({ layout: "cockpit", k: 1.2, ks: 1.2 });
   });
 });

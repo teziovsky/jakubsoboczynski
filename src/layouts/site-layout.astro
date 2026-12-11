@@ -4,7 +4,7 @@ import { SEO } from "astro-seo";
 import { Font } from "astro:assets";
 
 import { getLang, getLanguageAlternates } from "@/i18n/utils";
-import { headScript } from "@/lib/head-script";
+import { headScript, homeHeadScript } from "@/lib/head-script";
 import "@/styles/site.css";
 
 export type Props = {
@@ -13,9 +13,11 @@ export type Props = {
   description: string;
   image?: string;
   class?: string;
+  /** Homepage only: large windows get the cockpit layout, set before first paint. */
+  cockpit?: boolean;
 };
 
-const { title, description, image = "/og_image.png", class: className } = Astro.props;
+const { title, description, image = "/og_image.png", class: className, cockpit = false } = Astro.props;
 
 const { url } = Astro;
 const lang = getLang(url);
@@ -26,7 +28,7 @@ const absoluteImage = new URL(image, Astro.site).href;
 <!doctype html>
 <html lang={lang}>
   <Head>
-    <script is:inline set:html={headScript} />
+    <script is:inline set:html={cockpit ? homeHeadScript : headScript} />
     <noscript>
       <style>
         [data-theme-toggle] {
