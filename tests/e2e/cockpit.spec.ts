@@ -113,6 +113,20 @@ for (const size of cockpitWindows) {
       }
     });
 
+    test("every link and button is at least 44 px in both directions", async ({ page }) => {
+      await openCockpit(page, size);
+      for (const id of sectionIds) {
+        await tab(page, id).click();
+        const small = await page.locator("a:visible, button:visible").evaluateAll((elements) =>
+          elements
+            .map((element) => ({ element, box: element.getBoundingClientRect() }))
+            .filter(({ box }) => box.width < 43.99 || box.height < 43.99)
+            .map(({ element, box }) => `${element.textContent?.trim()}: ${box.width}x${box.height}`),
+        );
+        expect(small, id).toEqual([]);
+      }
+    });
+
     test("panorama spans the window and the road meets the dashboard", async ({ page }) => {
       await openCockpit(page, size);
       const world = await page.evaluate(() => {
@@ -315,6 +329,38 @@ test("changing the window size switches the layout and keeps the section", async
   expect(scale).toBeCloseTo(950 / 900, 3);
 });
 
+test("a page opened as the road becomes a working cockpit when the window grows", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openCockpit(page, { width: 1000, height: 800 });
+  await expect(page.locator("html")).not.toHaveAttribute("data-layout");
+  await page.setViewportSize(desktop);
+  await expect(page.locator("html")).toHaveAttribute("data-layout", "cockpit");
+  await expectNoScrolling(page, desktop);
+  await expect(page.getByRole("tabpanel")).toHaveAttribute("id", "wayfold");
+  await expect(page.locator("[data-gauge] .gv")).toHaveText("74");
+  await tab(page, "narzedzia").click();
+  await expect(page.getByRole("tabpanel")).toHaveAttribute("id", "narzedzia");
+  await expect(page.locator("[data-gauge] .gv")).toHaveText("5500");
+});
+
+test("a window that grows before the script runs still gets working tabs", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/home-view.*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(page.locator("footer")).toBeAttached();
+  await page.setViewportSize(desktop);
+  await expect(page.locator("html")).toHaveAttribute("data-layout", "cockpit");
+  release();
+  await expect(tab(page, "wayfold")).toHaveAttribute("aria-selected", "true");
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await expect(page.locator("[role=tab]")).toHaveCount(0);
+});
+
 test("layout is set before first paint", async ({ page }) => {
   await page.setViewportSize(desktop);
   await page.addInitScript(() => {
@@ -408,11 +454,14 @@ test.describe("larger default font", () => {
     run: (p: Page) => Promise<void>,
   ) {
     const browser = await chromium.launch({ args: ["--blink-settings=defaultFontSize=20"] });
-    const page = await browser.newPage({ viewport: size, baseURL });
-    await page.goto("/");
-    await page.evaluate(() => document.fonts.ready);
-    await run(page);
-    await browser.close();
+    try {
+      const page = await browser.newPage({ viewport: size, baseURL });
+      await page.goto("/");
+      await page.evaluate(() => document.fonts.ready);
+      await run(page);
+    } finally {
+      await browser.close();
+    }
   }
 
   test("larger default font uses the road", async ({ baseURL }) => {

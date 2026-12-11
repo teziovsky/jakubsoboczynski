@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { headScript, homeHeadScript } from "@/lib/head-script";
-import { COCKPIT_QUERY } from "@/scripts/layout";
+import { COCKPIT_QUERY, LAYOUT_EVENT } from "@/scripts/layout";
 
 type Storage = { getItem: (key: string) => string | null };
 
@@ -56,7 +56,10 @@ describe("homeHeadScript", () => {
       },
       addEventListener: (_: string, listener: () => void) => void listeners.push(listener),
     });
+    const reported: (string | undefined)[] = [];
     const scope = {
+      dispatchEvent: ({ type }: Event) =>
+        void (type === LAYOUT_EVENT && reported.push(documentElement.dataset["layout"] ?? "road")),
       document: { documentElement },
       localStorage: { getItem: () => null },
       matchMedia,
@@ -89,6 +92,7 @@ describe("homeHeadScript", () => {
       theme: documentElement.dataset["theme"],
       leftover: style.fontSize,
       fromHash: "fromHash" in documentElement.dataset,
+      reported,
       resize,
     };
   }
@@ -120,5 +124,15 @@ describe("homeHeadScript", () => {
     const page = open(1440, 900);
     expect(page.resize(1000, 900)).toEqual({ layout: undefined, k: undefined, ks: undefined });
     expect(page.resize(1728, 1080)).toEqual({ layout: "cockpit", k: 1.2, ks: 1.2 });
+  });
+
+  it("reports every crossing of the threshold once, with the layout already changed", () => {
+    const page = open(1440, 900);
+    page.resize(1600, 900);
+    expect(page.reported).toEqual([]);
+    page.resize(1000, 900);
+    page.resize(900, 900);
+    page.resize(1440, 900);
+    expect(page.reported).toEqual(["road", "cockpit"]);
   });
 });

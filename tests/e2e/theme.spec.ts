@@ -125,4 +125,12 @@ test.describe("without JavaScript", () => {
       await expect(page.locator("body")).toHaveCSS("background-color", background);
     });
   }
+
+  for (const path of ["/", "/404"]) {
+    test(`shows no theme button, because it could not work (${path})`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator("[data-theme-toggle]").first()).toBeAttached();
+      await expect(page.locator("[data-theme-toggle]:visible")).toHaveCount(0);
+    });
+  }
 });

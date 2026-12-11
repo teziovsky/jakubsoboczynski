@@ -45,6 +45,8 @@
     var(--dash-top) -
       clamp(508 * var(--world), 300 * var(--world) + var(--dash-top) - var(--lead-bottom), 594 * var(--world))
   );
+  /* How far the peaks still rise above the bottom of the lead when the world cannot go any lower. */
+  --peaks-over-lead: calc(var(--lead-bottom) - var(--dash-top) + 208 * var(--world));
 }
 
 :root[data-layout="cockpit"] {
@@ -74,6 +76,8 @@
   }
 
   & header {
+    --nav-space: calc(13 * var(--u));
+
     z-index: 1;
     top: calc(var(--header-top) + 18 * var(--u) - 22px);
     flex-wrap: nowrap;
@@ -83,9 +87,20 @@
 
     & nav {
       flex-wrap: nowrap;
-      gap: calc(26 * var(--u));
-      margin: 0;
+      gap: 0;
+      margin: 0 calc(-1 * var(--nav-space));
       padding-top: 3px;
+    }
+
+    /* The space between the words belongs to the links, so that short ones are wide enough to touch. */
+    & nav a {
+      justify-content: center;
+      min-width: 44px;
+      padding: 0 var(--nav-space);
+
+      &::after {
+        inset-inline: var(--nav-space);
+      }
     }
 
     & .brand {
@@ -310,12 +325,21 @@
   }
 
   & #kontakt {
+    /* The link is taller than its text; the margins around it are smaller by as much. */
     & .email {
-      margin-top: calc(10 * var(--t));
+      display: flex;
+      margin-top: calc(1 * var(--t));
       font-size: calc(20 * var(--t));
+
+      & + .app-links {
+        margin-top: calc(6 * var(--t));
+      }
     }
 
     & .email a {
+      display: inline-flex;
+      align-items: center;
+      min-height: calc(44 * var(--t));
       text-decoration: underline 2px transparent;
       text-underline-offset: 0.32em;
       transition: text-decoration-color 0.2s;

@@ -32,7 +32,8 @@ const absoluteImage = new URL(image, Astro.site).href;
     <noscript>
       <style>
         [data-theme-toggle] {
-          display: none;
+          /* Component styles are more specific than this rule. */
+          display: none !important;
         }
       </style>
     </noscript>

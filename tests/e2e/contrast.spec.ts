@@ -13,6 +13,9 @@ test("the helper measures a known contrast and the worst spot", async ({ page })
 
 /** Wide and low: the headline comes closest to the snow there. */
 const lowWindows = [
+  { width: 1600, height: 700 },
+  { width: 1728, height: 700 },
+  { width: 2560, height: 700 },
   { width: 1920, height: 720 },
   { width: 2560, height: 800 },
   { width: 2560, height: 950 },
