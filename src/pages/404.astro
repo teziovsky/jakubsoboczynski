@@ -1,10 +1,15 @@
 ---
+import Logo from "@/components/shared/logo.astro";
 import ThemeButton from "@/components/shared/theme-button.astro";
 import SiteLayout from "@/layouts/site-layout.astro";
 ---
 
 <SiteLayout title="Tej strony tu nie ma" description="Adres mógł się zmienić po przebudowie portfolio.">
   <header slot="header">
+    <a class="brand" href="/">
+      <Logo size={31} />
+      <span>Jakub Soboczyński</span>
+    </a>
     <ThemeButton />
   </header>
 
@@ -23,8 +28,24 @@ import SiteLayout from "@/layouts/site-layout.astro";
 <style>
   header {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
     padding: 16px 24px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    min-height: 44px;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--hd);
+    text-decoration: none;
+  }
+
+  .brand span {
+    padding-top: 3px;
   }
 
   .not-found {

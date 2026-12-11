@@ -1,0 +1,168 @@
+---
+import Logo from "@/components/shared/logo.astro";
+import { domId } from "@/lib/dom-id";
+import { wheelPaths } from "@/lib/geometry/wheel";
+
+export type Props = {
+  /** Applied to the group, e.g. `translate(214 780) scale(.684) translate(-300 -845)` for the phone. */
+  transform?: string;
+  class?: string;
+};
+
+const { transform, class: className } = Astro.props;
+
+// Reference geometry: wheel centre (300, 845), rim radius 234..275, drawn in a 1440x900 cockpit.
+const w = wheelPaths({ cx: 300, cy: 845, outer: 275, inner: 234, end: 120, b: 58, k: 0.55, g0: 46, g1: 106, mk: 0.01 });
+const f1 = (v: number) => v.toFixed(1);
+const id = {
+  rim: domId(Astro.request, "wr"),
+  vignette: domId(Astro.request, "wv"),
+  light: domId(Astro.request, "wh"),
+  shade: domId(Astro.request, "ws"),
+  fade: domId(Astro.request, "we"),
+  arm: domId(Astro.request, "wa"),
+  padFace: domId(Astro.request, "wp"),
+  padArm: domId(Astro.request, "wq"),
+  plate: domId(Astro.request, "wb"),
+  blur: domId(Astro.request, "wf"),
+  blurSoft: domId(Astro.request, "wg"),
+  hub: domId(Astro.request, "wd"),
+};
+const url = (name: string) => `url(#${name})`;
+const pads = [false, true].map((mirrored) => ({ transform: mirrored ? "translate(600 0) scale(-1 1)" : undefined }));
+---
+
+<g class={className} transform={transform} aria-hidden="true">
+  <defs>
+    <radialGradient id={id.rim} gradientUnits="userSpaceOnUse" cx="300" cy="845" r={w.gradientRadius}>
+      {w.rimStops.map(([offset, token]) => (
+        <stop offset={offset.toFixed(3)} style={`stop-color:var(--${token})`} />
+      ))}
+    </radialGradient>
+    <radialGradient id={id.light}>
+      <stop style="stop-color:var(--w3)" stop-opacity=".42"></stop>
+      <stop offset="1" style="stop-color:var(--w3)" stop-opacity="0"></stop>
+    </radialGradient>
+    <radialGradient id={id.vignette} gradientUnits="userSpaceOnUse" cx="300" cy="845" r={w.gradientRadius}>
+      {w.vignetteStops.map(([offset, color, opacity]) => (
+        <stop offset={offset.toFixed(3)} stop-color={color} stop-opacity={opacity} />
+      ))}
+    </radialGradient>
+    <linearGradient id={id.fade}>
+      <stop stop-color="#fff" stop-opacity="0"></stop>
+      <stop offset=".35" stop-color="#fff"></stop>
+      <stop offset=".65" stop-color="#fff"></stop>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"></stop>
+    </linearGradient>
+    <linearGradient id={id.shade} x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#000" stop-opacity="0"></stop>
+      <stop offset="1" stop-color="#000" stop-opacity=".42"></stop>
+    </linearGradient>
+    <linearGradient id={id.arm} x1="0" y1="0" x2="1" y2="1">
+      <stop style="stop-color:var(--al1)"></stop>
+      <stop offset=".4" style="stop-color:var(--al0)"></stop>
+      <stop offset="1" style="stop-color:var(--al1)"></stop>
+    </linearGradient>
+    <linearGradient id={id.padFace} x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#2a2c31"></stop>
+      <stop offset=".5" stop-color="#101114"></stop>
+      <stop offset="1" stop-color="#08090a"></stop>
+    </linearGradient>
+    <linearGradient id={id.plate} x1="0" y1="0" x2="0" y2="1">
+      <stop style="stop-color:var(--h0)"></stop>
+      <stop offset="1" style="stop-color:var(--h1)"></stop>
+    </linearGradient>
+    <filter id={id.blur}>
+      <feGaussianBlur stdDeviation="1.2"></feGaussianBlur>
+    </filter>
+    <filter id={id.blurSoft}>
+      <feGaussianBlur stdDeviation=".5"></feGaussianBlur>
+    </filter>
+    <filter id={id.hub} x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="1" stdDeviation="0" flood-color="#000"></feDropShadow>
+      <feDropShadow dx="0" dy="2" stdDeviation="1.5" flood-color="#000" flood-opacity=".6"></feDropShadow>
+    </filter>
+  </defs>
+
+  <!-- side pads with silver arms, and the plate behind the hub -->
+  {pads.map((pad) => (
+    <g transform={pad.transform}>
+      <path
+        d="M60 800Q112 791 160 795Q202 799 246 789V872Q202 875 160 867Q114 859 66 864Q54 830 60 800z"
+        fill={url(id.padFace)}
+      />
+      <path d="M60 800Q112 791 160 795Q202 799 246 789" fill="none" stroke="#fff" stroke-opacity=".28" />
+      <path d="M130 806V852M182 808V856" stroke="#fff" stroke-opacity=".09" />
+      <path d="M66 866Q114 861 160 870Q216 882 246 930L226 930Q200 896 156 888Q114 880 70 888z" fill={url(id.arm)} />
+      <path
+        d="M66 866Q114 861 160 870Q216 882 246 930"
+        fill="none"
+        stroke="#fff"
+        stroke-opacity=".5"
+        stroke-width=".8"
+      />
+    </g>
+  ))}
+  <path
+    d="M232 791Q264 776 300 776T368 791Q379 834 368 886L356 935H244L232 886Q221 834 232 791z"
+    fill={url(id.plate)}
+  />
+  <path d="M232 791Q264 776 300 776T368 791" fill="none" stroke="#fff" stroke-opacity="var(--wh)" />
+
+  <!-- rim -->
+  <path
+    d={w.ring}
+    fill-rule="evenodd"
+    fill="#000"
+    opacity=".38"
+    transform={`translate(0 ${f1(w.shadowOffset)})`}
+    filter={url(id.blur)}
+  ></path>
+  <path d={w.ring} fill-rule="evenodd" fill={url(id.rim)}></path>
+  {w.highlights.map((h) => (
+    <ellipse
+      cx={f1(h.x)}
+      cy={f1(h.y)}
+      rx={f1(h.rx)}
+      ry={f1(h.ry)}
+      transform={`rotate(${h.angle} ${f1(h.x)} ${f1(h.y)})`}
+      fill={url(id.light)}
+    />
+  ))}
+  <path d={w.panels} fill="#000" opacity=".1"></path>
+  <g fill="none" stroke-linecap="round">
+    <path
+      d={w.dots}
+      stroke="#fff"
+      stroke-opacity="var(--wp)"
+      stroke-width={f1(w.dotLightWidth)}
+      transform="translate(0 .8)"
+    ></path>
+    <path d={w.dots} stroke="var(--wd)" stroke-width={f1(w.dotWidth)}></path>
+  </g>
+  <path d={w.marker} fill="var(--mkr)"></path>
+  <path d={w.marker} fill={url(id.vignette)}></path>
+  <path d={w.ring} fill-rule="evenodd" fill={url(id.shade)}></path>
+  <g fill="none">
+    <path d={w.seams} stroke="#000" stroke-opacity=".75" stroke-width={f1(w.seamWidth)}></path>
+    <path
+      d={w.stitch}
+      stroke="var(--thr)"
+      stroke-opacity=".42"
+      stroke-width={f1(w.stitchWidth)}
+      stroke-dasharray={w.stitchDash.map(f1).join(" ")}
+    ></path>
+    <path
+      d={w.sheen}
+      stroke={url(id.fade)}
+      stroke-opacity="var(--wh)"
+      stroke-width={f1(w.sheenWidth)}
+      filter={url(id.blurSoft)}
+    ></path>
+  </g>
+
+  <!-- silver mark in the hub: 41 px tall, centred on x 300, top at y 808 -->
+  <g transform="translate(284.6 808)" filter={url(id.hub)}>
+    <Logo size={41} tone="silver" />
+  </g>
+</g>
