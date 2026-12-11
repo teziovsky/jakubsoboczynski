@@ -2,6 +2,8 @@ import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 import { defineCollection } from "astro:content";
 
+import { gaugeFaceSchema, linkSchema, sectionIds } from "./lib/content-schema";
+
 const sort = z.number().int().min(1);
 const lastModified = z.iso.datetime().optional();
 const minutesRead = z
@@ -64,7 +66,40 @@ const usesCollection = defineCollection({
   }),
 });
 
+const pageCollection = defineCollection({
+  // Keep "pl/index" as the id; the default id drops the file name of an index file.
+  loader: glob({
+    base: "./src/data/page",
+    pattern: "**/*.{md,mdx}",
+    generateId: ({ entry }) => entry.replace(/\.mdx?$/, ""),
+  }),
+  schema: z.object({
+    /** The complete document title, the layout adds nothing to it. */
+    title: z.string(),
+    description: z.string(),
+    heading: z.string(),
+    lead: z.string().optional(),
+    links: z.array(linkSchema).default([]),
+    image: z.string().optional(),
+  }),
+});
+
+const homeSectionCollection = defineCollection({
+  loader: glob({ base: "./src/data/home-section", pattern: "**/*.{md,mdx}" }),
+  schema: z.object({
+    order: sort,
+    id: z.enum(sectionIds),
+    menuLabel: z.string(),
+    heading: z.string(),
+    gauge: gaugeFaceSchema,
+    items: z.array(z.object({ title: z.string(), meta: z.string().optional(), text: z.string() })).default([]),
+    links: z.array(linkSchema).default([]),
+  }),
+});
+
 export const collections = {
+  page: pageCollection,
+  "home-section": homeSectionCollection,
   "about-me": aboutMeCollection,
   project: projectCollection,
   "social-link": socialLinkCollection,

@@ -1,0 +1,108 @@
+---
+import { getEntry, render } from "astro:content";
+
+import AppLinks from "@/components/shared/app-links.astro";
+import Logo from "@/components/shared/logo.astro";
+import type { Languages } from "@/i18n/ui";
+import { getLocalizedPath, useTranslations } from "@/i18n/utils";
+import { fixOrphans } from "@/lib/typography";
+
+export type Props = {
+  lang: Languages;
+};
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const other = lang === "pl" ? "en" : "pl";
+const contact = await getEntry("home-section", `${lang}/contact`);
+if (!contact) throw new Error(`Missing contact content for "${lang}"`);
+const { Content } = await render(contact);
+const nav = [
+  { href: getLocalizedPath("/projekty/", lang), label: t("nav.projects") },
+  { href: getLocalizedPath("/o-mnie/", lang), label: t("nav.about") },
+  { href: getLocalizedPath("/uses/", lang), label: t("nav.uses") },
+];
+---
+
+<footer>
+  <div id={contact.data.id} data-section={contact.data.id} class="contact">
+    <h2>{fixOrphans(contact.data.heading, lang)}</h2>
+    <Content />
+    <AppLinks links={contact.data.links} lang={lang} />
+  </div>
+  <div class="bottom">
+    <a class="brand" href={getLocalizedPath("/", lang)}>
+      <Logo size={31} />
+      <span>Jakub Soboczyński</span>
+    </a>
+    <nav aria-label={t("footer.nav.aria-label")}>
+      {nav.map((item) => (
+        <a href={item.href}>{item.label}</a>
+      ))}
+      <a
+        href={getLocalizedPath(Astro.url.pathname, other)}
+        hreflang={other}
+        lang={other}
+        aria-label={t("nav.language-name")}
+      >
+        {t("nav.language")}
+      </a>
+    </nav>
+  </div>
+</footer>
+
+<style>
+  footer {
+    padding: 48px 24px 24px;
+  }
+
+  .contact {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding-bottom: 48px;
+  }
+
+  h2 {
+    margin: 0 0 16px;
+    font-size: 1.75rem;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--hd);
+  }
+
+  .contact :global(p) {
+    margin: 0 0 8px;
+    color: var(--ld);
+  }
+
+  .contact :global(.email a) {
+    color: var(--hd);
+  }
+
+  .bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--hd);
+    text-decoration: none;
+  }
+
+  .brand {
+    gap: 13px;
+    font-weight: 500;
+  }
+</style>

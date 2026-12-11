@@ -1,0 +1,136 @@
+---
+import { getCollection, getEntry, render } from "astro:content";
+
+import SectionTabs from "@/components/cockpit/section-tabs.astro";
+import AppLinks from "@/components/shared/app-links.astro";
+import SiteFooter from "@/components/site/site-footer.astro";
+import SiteHeader from "@/components/site/site-header.astro";
+import { getLang } from "@/i18n/utils";
+import SiteLayout from "@/layouts/site-layout.astro";
+import { fixOrphans } from "@/lib/typography";
+
+const lang = getLang(Astro.url);
+const page = await getEntry("page", `${lang}/index`);
+if (!page) throw new Error(`Missing home page content for "${lang}"`);
+
+// The last section (contact) is rendered by the footer.
+const all = (await getCollection("home-section", (entry) => entry.id.startsWith(`${lang}/`))).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+const sections = await Promise.all(
+  all.slice(0, -1).map(async (entry) => ({ ...entry.data, Content: (await render(entry)).Content })),
+);
+const tabs = all.map(({ data }) => ({ id: data.id, menuLabel: data.menuLabel }));
+const { title, description, heading, lead, links } = page.data;
+---
+
+<SiteLayout title={title} description={description}>
+  <SiteHeader slot="header" lang={lang} />
+
+  <h1>{fixOrphans(heading, lang)}</h1>
+  {lead && <p class="lead">{fixOrphans(lead, lang)}</p>}
+  <AppLinks links={links} lang={lang} />
+
+  <div data-dashboard></div>
+
+  <SectionTabs sections={tabs} lang={lang} />
+
+  {sections.map((section) => (
+    <section id={section.id} data-section={section.id} aria-labelledby={`${section.id}-heading`}>
+      <h2 id={`${section.id}-heading`}>{fixOrphans(section.heading, lang)}</h2>
+      <section.Content />
+      {section.items.length > 0 && (
+        <ul class="items">
+          {section.items.map((item) => (
+            <li>
+              <h3>
+                <span>{fixOrphans(item.title, lang)}</span>
+                {item.meta && <span class="meta"> {fixOrphans(item.meta, lang)}</span>}
+              </h3>
+              <p>{fixOrphans(item.text, lang)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <AppLinks links={section.links} lang={lang} />
+    </section>
+  ))}
+
+  <SiteFooter slot="footer" lang={lang} />
+</SiteLayout>
+
+<style>
+  :global(main) {
+    padding: 16px 24px 0;
+  }
+
+  h1 {
+    max-width: 22em;
+    margin: 0 0 16px;
+    font-size: clamp(2.25rem, 6vw, 3.5rem);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.028em;
+    color: var(--hd);
+  }
+
+  .lead {
+    max-width: 40rem;
+    margin: 0;
+    font-size: 1.1765rem;
+    color: var(--ld);
+  }
+
+  section {
+    max-width: 40rem;
+    margin: 56px 0;
+  }
+
+  h2 {
+    margin: 0 0 16px;
+    font-size: 1.75rem;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--hd);
+  }
+
+  .items {
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    margin: 0 0 16px;
+  }
+
+  h3 {
+    margin: 0 0 4px;
+    font-size: 1.1765rem;
+    font-weight: 600;
+    color: var(--hd);
+  }
+
+  .meta {
+    font-weight: 400;
+    color: var(--mu);
+  }
+
+  section :global(p),
+  li p {
+    margin: 0 0 16px;
+    color: var(--ld);
+  }
+
+  section :global(picture),
+  section :global(img) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+  }
+
+  section :global(picture) {
+    margin: 0 0 16px;
+  }
+</style>

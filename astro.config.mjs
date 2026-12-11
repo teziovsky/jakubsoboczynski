@@ -11,6 +11,7 @@ import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import rehypeExternalLinks from "rehype-external-links";
 
+import { remarkFixOrphans } from "./src/lib/remark-fix-orphans.ts";
 import { remarkModifiedTime } from "./src/lib/remark-modified-time.mjs";
 import { remarkReadingTime } from "./src/lib/remark-reading-time.mjs";
 
@@ -28,7 +29,7 @@ export default defineConfig({
 
   markdown: {
     processor: unified({
-      remarkPlugins: [remarkModifiedTime, remarkReadingTime],
+      remarkPlugins: [remarkModifiedTime, remarkReadingTime, remarkFixOrphans],
       rehypePlugins: [[rehypeExternalLinks, { target: "_blank", rel: ["noopener", "noreferrer"] }]],
     }),
   },

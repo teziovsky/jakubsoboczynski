@@ -1,0 +1,69 @@
+---
+import type { Languages } from "@/i18n/ui";
+import { getLocalizedPath } from "@/i18n/utils";
+import type { Link } from "@/lib/content-schema";
+import { fixOrphans } from "@/lib/typography";
+
+export type Props = {
+  links: Link[];
+  lang: Languages;
+  class?: string;
+};
+
+const { links, lang, class: className } = Astro.props;
+
+const items = links.map(({ label, href, primary }) => {
+  const web = /^https?:\/\//.test(href);
+  return {
+    label: fixOrphans(label, lang),
+    primary: !!primary,
+    // Internal targets are stored in Polish, e.g. /projekty/.
+    href: href.startsWith("/") ? getLocalizedPath(href, lang) : href,
+    external: web,
+  };
+});
+---
+
+{items.length > 0 && (
+  <p class:list={["app-links", className]}>
+    {items.map((link) => (
+      <a
+        href={link.href}
+        class:list={{ primary: link.primary }}
+        data-primary={link.primary ? "" : undefined}
+        target={link.external ? "_blank" : undefined}
+        rel={link.external ? "noopener noreferrer" : undefined}
+      >
+        {link.label}
+      </a>
+    ))}
+  </p>
+)}
+
+<style>
+  .app-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 24px 0 0;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 18px;
+    border-radius: 6px;
+    font-weight: 500;
+    color: var(--hd);
+    text-decoration: none;
+    box-shadow: inset 0 0 0 2px var(--ln);
+  }
+
+  a.primary {
+    font-weight: 600;
+    color: var(--bt);
+    background: var(--bb);
+    box-shadow: none;
+  }
+</style>

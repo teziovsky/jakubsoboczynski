@@ -1,12 +1,5 @@
 ---
-import { languages } from "@/i18n/ui";
-import AboutMeView from "@/pages/_components/about-me-view.astro";
-
-export async function getStaticPaths() {
-  return Object.keys(languages).map((lang) => {
-    return { params: { lang } };
-  });
-}
+import HomeView from "@/pages/_components/home-view.astro";
 ---
 
-<AboutMeView />
+<HomeView />

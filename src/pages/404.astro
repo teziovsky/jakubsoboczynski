@@ -1,10 +1,18 @@
 ---
+import { getEntry } from "astro:content";
+
+import AppLinks from "@/components/shared/app-links.astro";
 import Logo from "@/components/shared/logo.astro";
 import ThemeButton from "@/components/shared/theme-button.astro";
 import SiteLayout from "@/layouts/site-layout.astro";
+import { fixOrphans } from "@/lib/typography";
+
+const page = await getEntry("page", "pl/404");
+if (!page) throw new Error("Missing 404 content");
+const { title, description, heading, lead, links } = page.data;
 ---
 
-<SiteLayout title="Tej strony tu nie ma" description="Adres mógł się zmienić po przebudowie portfolio.">
+<SiteLayout title={title} description={description}>
   <header slot="header">
     <a class="brand" href="/">
       <Logo size={31} />
@@ -14,14 +22,9 @@ import SiteLayout from "@/layouts/site-layout.astro";
   </header>
 
   <div class="not-found">
-    <h1>Tej strony tu nie ma</h1>
-    <p>Adres mógł się zmienić po przebudowie portfolio. Zacznij od strony głównej albo zobacz projekty.</p>
-    <p class="actions">
-      <a class="primary" href="/">
-        Strona główna
-      </a>
-      <a href="/projekty/">Projekty</a>
-    </p>
+    <h1>{fixOrphans(heading, "pl")}</h1>
+    {lead && <p>{fixOrphans(lead, "pl")}</p>}
+    <AppLinks links={links} lang="pl" />
   </div>
 </SiteLayout>
 
@@ -68,30 +71,5 @@ import SiteLayout from "@/layouts/site-layout.astro";
     font-size: 1.1765rem;
     line-height: 1.6;
     color: var(--ld);
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-
-  .actions a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 48px;
-    padding: 0 18px;
-    border-radius: 6px;
-    font-weight: 500;
-    color: var(--hd);
-    text-decoration: none;
-    box-shadow: inset 0 0 0 2px var(--ln);
-  }
-
-  .actions .primary {
-    font-weight: 600;
-    color: var(--bt);
-    background: var(--bb);
-    box-shadow: none;
   }
 </style>

@@ -39,6 +39,18 @@ export const ui = {
       "Szukana strona nie została znaleziona. Wróć do strony głównej i dowiedz się więcej na mój temat!",
     "404.title": "404",
     "404.go-back-button": "Zabierz mnie stąd",
+
+    "nav.aria-label": "Menu główne",
+    "nav.wayfold": "Wayfold",
+    "nav.projects": "Projekty",
+    "nav.about": "O mnie",
+    "nav.uses": "Uses",
+    "nav.contact": "Napisz do mnie",
+    "nav.language": "EN",
+    "nav.language-name": "English",
+
+    "home.tabs.aria-label": "Sekcje strony głównej",
+    "footer.nav.aria-label": "Strony",
   },
   en: {
     "sidebar.homepage": "Homepage",
@@ -71,6 +83,18 @@ export const ui = {
       "The page you were looking for was not found. Return to the home page and learn more about me!",
     "404.title": "404",
     "404.go-back-button": "Take me away from here",
+
+    "nav.aria-label": "Main menu",
+    "nav.wayfold": "Wayfold",
+    "nav.projects": "Projects",
+    "nav.about": "About me",
+    "nav.uses": "Uses",
+    "nav.contact": "Write to me",
+    "nav.language": "PL",
+    "nav.language-name": "Polski",
+
+    "home.tabs.aria-label": "Home page sections",
+    "footer.nav.aria-label": "Pages",
   },
 } as const;
 

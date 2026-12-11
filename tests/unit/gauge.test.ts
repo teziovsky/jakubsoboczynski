@@ -1,17 +1,51 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  type GaugeFace,
-  areasFace,
-  careerFace,
-  clockFace,
-  gaugeState,
-  homeFaces,
-  needleAngle,
-  toolsFace,
-} from "@/lib/gauge-state";
+import { type GaugeFace, gaugeState, needleAngle } from "@/lib/gauge-state";
 import { gaugeArc, gaugeLabelPoints, gaugePoint, gaugeTicks } from "@/lib/geometry/gauge";
 import { createGauge } from "@/scripts/gauge";
+
+// Same shapes as the homepage frontmatter, kept here so the tests do not depend on content.
+const wayfoldFace: GaugeFace = {
+  id: "wayfold",
+  scale: ["0", "20", "40", "60", "80", "100"],
+  minor: 5,
+  max: 100,
+  value: 74,
+  label: "dni do App Store",
+};
+const careerFace: GaugeFace = {
+  id: "career",
+  scale: ["0", "2", "4", "6", "8", "10"],
+  minor: 4,
+  max: 10,
+  value: { since: "2021-01-01" },
+  label: { one: "rok zawodowo", few: "lata zawodowo", many: "lat zawodowo", other: "lat zawodowo" },
+};
+const toolsFace: GaugeFace = {
+  id: "tools",
+  scale: ["0", "2000", "4000", "6000", "8000"],
+  minor: 5,
+  max: 8000,
+  value: 5500,
+  label: "instalacji",
+};
+const areasFace: GaugeFace = {
+  id: "areas",
+  scale: ["Web", "Mobilne", "Backend", "Wdrożenie"],
+  minor: 1,
+  max: 4,
+  value: 4,
+  label: "obszary",
+};
+const clockFace: GaugeFace = {
+  id: "clock",
+  scale: ["0", "6", "12", "18", "24"],
+  minor: 6,
+  max: 24,
+  value: "clock",
+  label: "u mnie teraz",
+};
+const homeFaces: GaugeFace[] = [wayfoldFace, careerFace, toolsFace, areasFace, clockFace];
 
 const secondsFace: GaugeFace = {
   id: "seconds",
