@@ -1,0 +1,31 @@
+---
+import type { Languages } from "@/i18n/ui";
+import { type GaugeFace, gaugeState } from "@/lib/gauge-state";
+
+export type Props = {
+  faces: GaugeFace[];
+  lang?: Languages;
+  /** Set when the gauge is a group inside someone else's SVG: the readout then sits outside it. */
+  id?: string;
+};
+
+const { faces, lang = "pl", id } = Astro.props;
+const first = faces[0];
+const state = first ? gaugeState(first, new Date(), lang) : undefined;
+---
+
+<!-- Text for screen readers: the dial itself is aria-hidden. Deliberately not a live region. -->
+<span class="gauge-readout" id={id} data-gauge-readout>
+  {state ? `${state.text} ${state.label}` : ""}
+</span>
+
+<style>
+  .gauge-readout {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

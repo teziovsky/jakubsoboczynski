@@ -1,0 +1,151 @@
+---
+import GaugeDial from "@/components/shared/gauge-dial.astro";
+import GaugeReadout from "@/components/shared/gauge-readout.astro";
+import type { Languages } from "@/i18n/ui";
+import { type GaugeFace, gaugeState } from "@/lib/gauge-state";
+
+export type Props = {
+  faces: GaugeFace[];
+  /**
+   * `dash`: an SVG `<g>` for the caller's SVG (default: cockpit, centre 300,708, radius 84 in 1440x900).
+   * `aside`: standalone dial of the subpage. `mini`: small dial of the phone sections.
+   */
+  size: "dash" | "aside" | "mini";
+  lang?: Languages;
+  cx?: number;
+  cy?: number;
+  r?: number;
+  /** Dash only: false leaves out the scale numbers. */
+  scaleLabels?: boolean;
+  /** Dash only: id of the `<GaugeReadout>` the caller placed beside its SVG. */
+  readoutId?: string;
+  class?: string;
+};
+
+const { faces, size, lang = "pl", cx, cy, r, scaleLabels, readoutId, class: className } = Astro.props;
+const first = faces[0];
+if (!first) throw new Error("Gauge needs at least one face");
+const state = gaugeState(first, new Date(), lang);
+const dial = { faces, state, size, cx, cy, r, scaleLabels };
+const data = { "data-gauge": "", "data-faces": JSON.stringify(faces), "data-lang": lang };
+---
+
+{size === "dash" ? (
+  <g class:list={["gauge", className]} data-readout={readoutId} {...data}>
+    <GaugeDial {...dial} />
+  </g>
+) : (
+  <div class:list={["gauge", `gauge-${size}`, className]} {...data}>
+    <svg viewBox={size === "aside" ? "0 0 260 260" : "0 0 100 100"} aria-hidden="true" focusable="false">
+      <GaugeDial {...dial} />
+    </svg>
+    <div class="text" aria-hidden="true">
+      <b class="gv">{state.text}</b>
+      <span class="gl">{state.label}</span>
+    </div>
+    <GaugeReadout faces={faces} lang={lang} />
+  </div>
+)}
+
+<style>
+  /* Instruments are dark in both themes, like the cockpit. */
+  .gauge-aside,
+  .gauge-mini {
+    position: relative;
+    color-scheme: dark;
+  }
+  .gauge-mini {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    background: var(--vms);
+    border-radius: 12px;
+    box-shadow: var(--vmss);
+    padding: 11px 16px;
+  }
+  .gauge-mini svg {
+    flex: none;
+    width: 88px;
+    height: 88px;
+  }
+  .gv {
+    display: block;
+    font-size: 38px;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--hd);
+  }
+  .gauge-mini .gv {
+    padding-top: 6px;
+    font-weight: 400;
+  }
+  .gl {
+    font-size: 15px;
+    color: var(--mu);
+  }
+  /* Aside, wide: a large free-standing dial with the value in the gap under the needle. */
+  .gauge-aside {
+    width: 320px;
+  }
+  .gauge-aside svg {
+    display: block;
+    width: 320px;
+    height: 320px;
+    filter: var(--dls);
+  }
+  .gauge-aside .text {
+    position: absolute;
+    inset: 206px 0 auto;
+    text-align: center;
+  }
+  .gauge-aside .gv {
+    font-weight: 500;
+  }
+  .gauge-aside .gl {
+    font-size: 16px;
+  }
+  /* Aside, narrow (the page wrapper is a container): a card, no scale numbers, heavier strokes. */
+  @container (max-width: 899px) {
+    .gauge-aside {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      width: auto;
+      background: var(--vms);
+      border-radius: 14px;
+      box-shadow: var(--vmss);
+      padding: 8px 16px 8px 9px;
+    }
+    .gauge-aside svg {
+      flex: none;
+      width: 76px;
+      height: 76px;
+      filter: none;
+    }
+    .gauge-aside .text {
+      position: static;
+      text-align: start;
+    }
+    .gauge-aside .gv {
+      padding-top: 5px;
+      font-size: 30px;
+      font-weight: 400;
+    }
+    .gauge-aside .gl {
+      font-size: 15px;
+    }
+    .gauge-aside :global(.scale) {
+      display: none;
+    }
+    .gauge-aside :global(.fc path) {
+      stroke-width: 3.4;
+    }
+    .gauge-aside :global(.arc) {
+      stroke-width: 6;
+    }
+    .gauge-aside :global(.nd2 path) {
+      stroke-width: 7;
+    }
+  }
+</style>
