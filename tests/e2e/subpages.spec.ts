@@ -700,6 +700,58 @@ test.describe("Uses page", () => {
     ).toHaveText(["Carbon Copy Cloner", "Dropbox"]);
   });
 
+  for (const size of [{ width: 1024, height: 768 }, desktop]) {
+    test(`two products in one name: no lone letter at a line end, a whole target each (${size.width}x${size.height})`, async ({
+      page,
+    }) => {
+      await open(page, "/uses/", size);
+      for (const product of ["ASUS ProArt PA278CGV", "Carbon Copy Cloner"]) {
+        const name = page.locator(".road-content li > .name > strong", { hasText: product });
+        await name.scrollIntoViewIfNeeded();
+        const probe = await name.evaluate((strong) => {
+          const [first, second] = [...strong.querySelectorAll("a")];
+          if (!first || !second) throw new Error("Expected two links");
+          const textBox = (node: Node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return range.getBoundingClientRect();
+          };
+          // The "i" between the links stays on the line of the second product.
+          const between = first.nextSibling;
+          if (!between?.textContent) throw new Error("Expected text between the links");
+          const letter = document.createRange();
+          const at = between.textContent.indexOf("i");
+          letter.setStart(between, at);
+          letter.setEnd(between, at + 1);
+          const hit = (x: number, y: number) => document.elementFromPoint(x, y)?.closest("a") ?? null;
+          const targets = [first, second].map((link) => {
+            const { left, right, top, bottom, height } = link.getBoundingClientRect();
+            const x = (left + right) / 2;
+            // The whole box answers to this link: neither the other one nor a neighbour covers it.
+            return { height, whole: [top + 1, (top + bottom) / 2, bottom - 1].every((y) => hit(x, y) === link) };
+          });
+          // The lines are a few px apart: the foot of the first name and the head of the second keep their links.
+          const firstText = textBox(first);
+          const secondText = textBox(second);
+          return {
+            letterTop: letter.getBoundingClientRect().top,
+            secondTop: secondText.top,
+            targets,
+            edges:
+              hit((firstText.left + firstText.right) / 2, firstText.bottom - 2) === first &&
+              hit((secondText.left + secondText.right) / 2, secondText.top + 2) === second,
+          };
+        });
+        expect(Math.abs(probe.letterTop - probe.secondTop), product).toBeLessThan(2);
+        for (const { height, whole } of probe.targets) {
+          expect(height, product).toBeGreaterThanOrEqual(44);
+          expect(whole, product).toBe(true);
+        }
+        expect(probe.edges, product).toBe(true);
+      }
+    });
+  }
+
   for (const size of [phone, desktop]) {
     for (const [name, id] of [
       ["Deskhand", "deskhand"],

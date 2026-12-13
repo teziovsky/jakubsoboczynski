@@ -11,6 +11,18 @@ test("the helper measures a known contrast and the worst spot", async ({ page })
   expect(await contrastBehindText(page, page.locator("p").last())).toBeLessThan(3);
 });
 
+test("the helper counts only what lies under the lines of text", async ({ page }) => {
+  // Two lines, the second one short. Light behind the empty end of the second line, then under its first letters.
+  const paragraph = (background: string) => `<p style="margin:0;width:320px;color:#fff;font:20px/30px sans-serif;
+    background:${background}">a long enough first line<br>end</p>`;
+  await page.setContent(`<body style="margin:0">
+    ${paragraph("linear-gradient(#fff,#fff) right bottom / 50% 50% no-repeat, #000")}
+    ${paragraph("linear-gradient(#fff,#fff) 4px bottom / 8px 50% no-repeat, #000")}
+  </body>`);
+  expect(await contrastBehindText(page, page.locator("p").first())).toBeGreaterThan(15);
+  expect(await contrastBehindText(page, page.locator("p").last())).toBeLessThan(3);
+});
+
 /** Wide and low: the headline comes closest to the snow there. */
 const lowWindows = [
   { width: 1600, height: 700 },

@@ -11,11 +11,13 @@ const name = end < 0 ? html : html.slice(0, end + close.length);
 const after = end < 0 ? "" : html.slice(end + close.length);
 const comma = after.startsWith(",");
 const description = (comma ? after.slice(1) : after).trim();
+// Two products in one name ("… i …"), each with its own link.
+const pair = (name.match(/<a\b/g) ?? []).length > 1;
 ---
 
 <!-- On one line: spaces between the tags would show around the comma. -->
 <!-- prettier-ignore -->
-<li><span class="name"><Fragment set:html={name} />{comma && <span class="comma">,</span>}</span>{description && <>{" "}<span class="desc" set:html={description} /></>}</li>
+<li class:list={{ pair }}><span class="name"><Fragment set:html={name} />{comma && <span class="comma">,</span>}</span>{description && <>{" "}<span class="desc" set:html={description} /></>}</li>
 
 <style>
   li {
@@ -64,6 +66,22 @@ const description = (comma ? after.slice(1) : after).trim();
       grid-template-columns: 250px 1fr;
       gap: 0 24px;
       padding: 14px 0 11px;
+    }
+
+    /*
+     * The two links of a pair can wrap onto two lines, closer than two 44 px targets. The first reaches up, the
+     * second down, they meet between the lines, and the item makes room so neither reaches a neighbour's link.
+     */
+    .pair {
+      padding: 20px 0 17px;
+    }
+
+    .pair .name :global(a:first-of-type) {
+      padding-block: calc(44px - 1.25em) calc(0.5lh - 0.7em);
+    }
+
+    .pair .name :global(a:last-of-type) {
+      padding-block: calc(0.5lh - 0.7em) calc(44px - 1.25em);
     }
 
     .comma {

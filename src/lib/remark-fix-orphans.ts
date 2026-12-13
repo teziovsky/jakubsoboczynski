@@ -7,10 +7,10 @@ const contentPath =
 
 type Node = { type: string; value?: string; children?: Node[] };
 
-function walk(node: Node, lang: Languages) {
-  if (node.type === "text" && node.value) node.value = fixOrphans(node.value, lang);
+function walk(node: Node, lang: Languages, followed = false) {
+  if (node.type === "text" && node.value) node.value = fixOrphans(node.value, lang, { followed });
   if (node.type === "code" || node.type === "inlineCode") return;
-  node.children?.forEach((child) => walk(child, lang));
+  node.children?.forEach((child, index, children) => walk(child, lang, index < children.length - 1));
 }
 
 /** Glues Polish single-letter words to the next word in MDX bodies. The language comes from the file path. */

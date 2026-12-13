@@ -14,6 +14,10 @@ const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a
  * Worst contrast between a text and what is painted behind it: the text is made transparent, its box is
  * captured, and the text color is compared with the 1% of pixels closest to it in luminance. Only pixels in the
  * line boxes of its text nodes count: not the empty end of a short last line, nor the padding of a link.
+ *
+ * Blind spots: a glyph that reaches outside its line box (a tight line-height, an italic overhang) is not
+ * sampled there; text drawn by a pseudo-element counts only when the element has no real text of its own, as
+ * its pixels lie outside the line boxes of the text nodes.
  */
 export async function contrastBehindText(page: Page, locator: Locator): Promise<number> {
   const { box, lines, color } = await locator.evaluate((element) => {

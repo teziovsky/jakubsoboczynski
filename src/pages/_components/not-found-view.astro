@@ -235,7 +235,15 @@ const ids = scenes.map(() => ({ shade: domId(Astro.request, "zs"), light: domId(
       & .road-hero .scene {
         --fog: calc(520 * var(--u));
         height: calc(800 * var(--u));
-        background: linear-gradient(transparent calc(673 * var(--u)), var(--fg) 0);
+        /*
+         * Below the panorama (673 units) the fog colour. In the light theme the lit ground meets it in a visible
+         * edge, so the fog rises over the last 73 units of the panorama; in the dark one the ground is dark already.
+         */
+        background: linear-gradient(
+          transparent calc(600 * var(--u)),
+          light-dark(var(--fg), transparent) calc(673 * var(--u)),
+          var(--fg) 0
+        );
 
         &.phone {
           display: none;
