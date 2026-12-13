@@ -12,6 +12,8 @@ type Motion = {
   minAngle: number;
   maxShift: number;
   minShift: number;
+  /** The largest difference seen between the angle of the wheel and that of its keys. */
+  skew: number;
   /** Frames seen since the recorder started. */
   frames: number;
   /** ms from the first frame that moved to the first one back at rest. */
@@ -19,7 +21,7 @@ type Motion = {
 };
 
 /**
- * Watches the wheel and the world on every frame: the angle of the wheel in degrees from its computed
+ * Watches the wheel, its keys and the world on every frame: the angle of the wheel in degrees from its computed
  * transform, and how far the worlds are moved sideways (the larger of the two, by sign).
  */
 async function record(page: Page) {
@@ -28,7 +30,12 @@ async function record(page: Page) {
       const { transform } = getComputedStyle(element);
       return transform === "none" ? new DOMMatrix() : new DOMMatrix(transform);
     };
-    const wheel = document.querySelector("[data-dashboard] [data-steer]") as Element;
+    const angle = (element: Element) => {
+      const { a, b } = matrix(element);
+      return (Math.atan2(b, a) * 180) / Math.PI;
+    };
+    const wheel = document.querySelector("[data-dashboard] svg[data-steer]") as Element;
+    const keys = document.querySelector("[data-dashboard] .keys[data-steer]") as Element;
     const worlds = [...document.querySelectorAll("[data-dashboard] [data-world]")];
     const motion = {
       angle: 0,
@@ -37,13 +44,14 @@ async function record(page: Page) {
       minAngle: 0,
       maxShift: 0,
       minShift: 0,
+      skew: 0,
       frames: 0,
       movedFor: 0,
     };
     let movedAt = 0;
     const frame = (time: number) => {
-      const { a, b } = matrix(wheel);
-      motion.angle = (Math.atan2(b, a) * 180) / Math.PI;
+      motion.angle = angle(wheel);
+      motion.skew = Math.max(motion.skew, Math.abs(motion.angle - angle(keys)));
       const shifts = worlds.map((world) => matrix(world).e);
       motion.shift = shifts.reduce((far, shift) => (Math.abs(shift) > Math.abs(far) ? shift : far), 0);
       motion.maxAngle = Math.max(motion.maxAngle, motion.angle);
@@ -84,12 +92,13 @@ test("a sideways scroll turns the wheel and the world a little, and both come ba
   await scroll(page, 120);
   await expect.poll(async () => (await motion(page)).movedFor, { timeout: 3000 }).toBeGreaterThan(0);
   const result = await motion(page);
-  // To the right, clockwise, and the world the same way by a few px.
+  // To the right, clockwise, the keys with the wheel, and the scenery slides left by a few px.
   expect(result.maxAngle).toBeGreaterThan(3);
   expect(result.minAngle).toBeGreaterThan(-1);
-  expect(result.maxShift).toBeGreaterThan(0.5);
-  expect(result.maxShift).toBeLessThanOrEqual(12);
-  expect(result.minShift).toBeGreaterThan(-0.5);
+  expect(result.skew).toBeLessThan(0.01);
+  expect(result.minShift).toBeLessThan(-0.5);
+  expect(result.minShift).toBeGreaterThanOrEqual(-12);
+  expect(result.maxShift).toBeLessThan(0.5);
   // Back within a second, and straight.
   expect(result.movedFor).toBeLessThan(1100);
   expect(result.angle).toBe(0);
@@ -108,13 +117,35 @@ test("a scroll to the left turns the other way", async ({ page }) => {
   const result = await motion(page);
   expect(result.minAngle).toBeLessThan(-3);
   expect(result.maxAngle).toBeLessThan(1);
-  expect(result.minShift).toBeLessThan(-0.5);
+  expect(result.skew).toBeLessThan(0.01);
+  expect(result.maxShift).toBeGreaterThan(0.5);
 });
 
-test("a long sideways scroll turns 25 degrees at most, and only the wheel and the world move", async ({ page }) => {
+/** The centre of a box. */
+type Point = { x: number; y: number };
+
+/** Where the OK key is, and the angle of the keys from their computed transform. */
+const okKey = (page: Page) =>
+  page.evaluate(() => {
+    const { left, top, width, height } = (
+      document.querySelector('[data-dashboard] [data-key="ok"]') as Element
+    ).getBoundingClientRect();
+    const { transform } = getComputedStyle(document.querySelector("[data-dashboard] .keys") as Element);
+    const { a, b } = transform === "none" ? new DOMMatrix() : new DOMMatrix(transform);
+    return { centre: { x: left + width / 2, y: top + height / 2 }, angle: (Math.atan2(b, a) * 180) / Math.PI };
+  });
+
+test("a long sideways scroll turns 25 degrees at most, the keys with the wheel, and nothing else", async ({ page }) => {
   await openCockpit(page, desktop);
   await record(page);
-  const watched = ["[data-dashboard] [data-hud]", '[data-tab="wayfold"]', '[data-key="ok"]', ".screen", "h1"];
+  const watched = [
+    "[data-dashboard] [data-hud]",
+    '[data-tab="wayfold"]',
+    ".screen",
+    "h1",
+    ".theme-key",
+    ".language-key",
+  ];
   const boxes = () =>
     page.evaluate(
       (selectors) =>
@@ -134,6 +165,14 @@ test("a long sideways scroll turns 25 degrees at most, and only the wheel and th
     ),
   );
   const still = await boxes();
+  // The centre of the wheel: (300, 845) in its viewBox of 620 x 375 units that starts at y 560.
+  const hub = await page.evaluate(() => {
+    const { left, top, width } = (
+      document.querySelector("[data-dashboard] svg[data-steer]") as Element
+    ).getBoundingClientRect();
+    return { x: left + (300 * width) / 620, y: top + (285 * width) / 620 };
+  });
+  const ok = (await okKey(page)).centre;
   // A swipe of 60 px every 16 ms for 600 ms, over the windscreen.
   await page.evaluate(
     () =>
@@ -151,7 +190,17 @@ test("a long sideways scroll turns 25 degrees at most, and only the wheel and th
   const turned = await motion(page);
   expect(turned.angle).toBeGreaterThan(15);
   expect(turned.maxAngle).toBeLessThanOrEqual(25);
-  expect(turned.maxShift).toBeLessThanOrEqual(12);
+  expect(turned.minShift).toBeGreaterThanOrEqual(-12);
+  expect(turned.skew).toBeLessThan(0.01);
+  // The OK key went round the centre of the wheel by the angle of the turn.
+  const now = await okKey(page);
+  expect(now.angle).toBeGreaterThan(15);
+  const radians = (now.angle * Math.PI) / 180;
+  const expected: Point = {
+    x: hub.x + (ok.x - hub.x) * Math.cos(radians) - (ok.y - hub.y) * Math.sin(radians),
+    y: hub.y + (ok.x - hub.x) * Math.sin(radians) + (ok.y - hub.y) * Math.cos(radians),
+  };
+  expect(Math.hypot(now.centre.x - expected.x, now.centre.y - expected.y)).toBeLessThan(1.5);
   const moved = await boxes();
   for (const [index, box] of still.entries()) expect.soft(moved[index], box.selector).toEqual(box);
   await expectSection(page, "wayfold");
@@ -174,7 +223,7 @@ test("over something that scrolls sideways itself, the wheel stays", async ({ pa
   await expect.poll(() => page.evaluate(() => document.getElementById("strip")?.scrollLeft)).toBe(120);
   await frames(page, 30);
   const result = await motion(page);
-  expect([result.maxAngle, result.minAngle, result.maxShift, result.minShift]).toEqual([0, 0, 0, 0]);
+  expect([result.maxAngle, result.minAngle, result.maxShift, result.minShift, result.skew]).toEqual([0, 0, 0, 0, 0]);
 });
 
 test("with reduced motion nothing turns", async ({ page }) => {
@@ -185,7 +234,7 @@ test("with reduced motion nothing turns", async ({ page }) => {
   await scroll(page, 120);
   await frames(page, 30);
   const result = await motion(page);
-  expect([result.maxAngle, result.minAngle, result.maxShift, result.minShift]).toEqual([0, 0, 0, 0]);
+  expect([result.maxAngle, result.minAngle, result.maxShift, result.minShift, result.skew]).toEqual([0, 0, 0, 0, 0]);
 });
 
 test("an upward or downward scroll still moves one card and does not turn the wheel", async ({ page }) => {
@@ -196,7 +245,7 @@ test("an upward or downward scroll still moves one card and does not turn the wh
   await expectSection(page, "doswiadczenie");
   await frames(page, 30);
   let result = await motion(page);
-  expect([result.maxAngle, result.minAngle, result.maxShift, result.minShift]).toEqual([0, 0, 0, 0]);
+  expect([result.maxAngle, result.minAngle, result.maxShift, result.minShift, result.skew]).toEqual([0, 0, 0, 0, 0]);
   // Diagonal, but mostly sideways: a turn, no card.
   await scroll(page, 120, 40);
   await expect.poll(async () => (await motion(page)).maxAngle).toBeGreaterThan(3);

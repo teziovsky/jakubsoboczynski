@@ -80,8 +80,8 @@ export function createSteering(): Steering {
 
 /** How far the world moves sideways at full turn, in units of the design: under 1 % of its width. */
 const WORLD_SHIFT = 12;
-/** The world moves the way the wheel turns. */
-const WORLD_SIGN = 1;
+/** The world slides against the turn: turning right, the view goes right and the scenery slides left. */
+const WORLD_SIGN = -1;
 
 /** Whether something between the target and the page can scroll sideways itself. */
 function scrollsSideways(target: EventTarget | null): boolean {
@@ -94,12 +94,13 @@ function scrollsSideways(target: EventTarget | null): boolean {
 }
 
 /**
- * Turns the steering wheel of the cockpit with a sideways scroll, and the world behind the windscreen a few
- * pixels with it. Decorative only: no focus, no announcement, and nothing at all with reduced motion.
+ * Turns the steering wheel of the cockpit with a sideways scroll, its keys with it, and the world behind the
+ * windscreen a few pixels the other way. Decorative only: no focus, no announcement, and nothing at all with reduced motion.
  * `feed` takes every wheel event of the cockpit.
  */
 export function createSteer(dashboard: HTMLElement): { feed(event: WheelEvent): void } {
-  const wheel = dashboard.querySelector<SVGElement>("[data-steer]");
+  // The wheel and the keys on its spokes.
+  const turning = [...dashboard.querySelectorAll<HTMLElement | SVGElement>("[data-steer]")];
   const worlds = [...dashboard.querySelectorAll<HTMLElement>("[data-world]")];
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   let steering = createSteering();
@@ -109,7 +110,8 @@ export function createSteer(dashboard: HTMLElement): { feed(event: WheelEvent): 
   let blocked = false;
 
   function show(angle: number) {
-    if (wheel) wheel.style.transform = angle ? `rotate(${angle.toFixed(2)}deg)` : "";
+    const turn = angle ? `rotate(${angle.toFixed(2)}deg)` : "";
+    for (const element of turning) element.style.transform = turn;
     const shift = ((WORLD_SIGN * angle) / MAX_ANGLE) * WORLD_SHIFT * scale;
     for (const world of worlds) world.style.transform = angle ? `translateX(${shift.toFixed(2)}px)` : "";
   }

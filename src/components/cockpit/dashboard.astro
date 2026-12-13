@@ -128,7 +128,7 @@ const flat = "M620 594Q1000 590 1440 622";
     <div class="screen"></div>
 
     <!-- Right before the tab list in the order of focus. -->
-    <div class="keys">
+    <div class="keys" data-steer>
       <WheelKeys keys={["up", "down", "ok", "cruise", "peaks", "email"]} email={email} lang={lang} />
     </div>
     <div class="round-key theme-key">
@@ -401,6 +401,8 @@ const flat = "M620 594Q1000 590 1440 622";
     display: grid;
     grid-template-columns: repeat(3, calc(52 * var(--u))) calc(140 * var(--u)) repeat(3, calc(52 * var(--u)));
     justify-items: center;
+    /* They sit on the spokes and turn with the wheel, about its centre: (300, 845), 12 units over their bottom. */
+    transform-origin: calc(226 * var(--u)) calc(100% - 12 * var(--u));
   }
 
   .keys > :global([data-key="cruise"]) {
@@ -439,12 +441,14 @@ const flat = "M620 594Q1000 590 1440 622";
 
     /* Moved by a sideways scroll, see steer.ts. */
     .world,
-    .steer {
+    .steer,
+    .keys {
       will-change: transform;
     }
 
     /* WebKit stalls for a few frames when the wheel goes from no transform to a turn. */
-    .steer {
+    .steer,
+    .keys {
       transform: rotate(0deg);
     }
 
