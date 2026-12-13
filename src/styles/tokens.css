@@ -153,7 +153,7 @@
 /* World, light */
 :root[data-theme="light"] {
   color-scheme: light;
-  --bd: radial-gradient(120% 75% at 50% 104%, #127552, #0e6b4b 58%, #0b6546);
+  --bd: radial-gradient(120% 75% at 50% 104%, #127552, #0e7350 58%, #0b6546);
   --bds: 0 14px 34px #14191f38;
   --be0: #a9adae;
   --be1: #b4b6b5;
@@ -191,7 +191,7 @@
 /* Same light values for visitors without JavaScript. Keep in sync with the block above. */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
-    --bd: radial-gradient(120% 75% at 50% 104%, #127552, #0e6b4b 58%, #0b6546);
+    --bd: radial-gradient(120% 75% at 50% 104%, #127552, #0e7350 58%, #0b6546);
     --bds: 0 14px 34px #14191f38;
     --be0: #a9adae;
     --be1: #b4b6b5;

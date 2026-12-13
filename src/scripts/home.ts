@@ -83,23 +83,39 @@ function followScroll() {
   });
 }
 
-// What had focus, as long as the visitor did not move it away; a key or a tab hidden by a new layout loses it.
+/**
+ * Whether an element can still hold focus: shown, and focusable by nature or by a tabindex. A new layout can
+ * hide a key or a tab, or take the tab stop away from a cockpit panel.
+ */
+const focusable = (element: HTMLElement) =>
+  element.checkVisibility() &&
+  (element.hasAttribute("tabindex") ||
+    element.matches("a[href], button:not(:disabled), input:not(:disabled), select, textarea, [contenteditable]"));
+
+// What had focus, as long as the visitor did not move it away; an element that stops being focusable loses it.
 let focused: HTMLElement | undefined;
+// Whether that element was in the window; the observer reports late, so after a layout change this still
+// tells how it was on the road.
+let focusSeen = false;
+const watchFocus = new IntersectionObserver(([entry]) => (focusSeen = entry?.isIntersecting ?? false));
 document.addEventListener("focusin", ({ target }) => {
   focused = target instanceof HTMLElement ? target : undefined;
+  watchFocus.disconnect();
+  focusSeen = false;
+  if (focused) watchFocus.observe(focused);
 });
 document.addEventListener("focusout", ({ target, relatedTarget }) => {
-  if (!relatedTarget && target === focused && focused.checkVisibility()) focused = undefined;
+  if (!relatedTarget && target === focused && focusable(focused)) focused = undefined;
 });
 
 /**
- * Focus that would be lost in a hidden element goes to the heading of the section being shown. A frame later,
+ * Focus that would be lost goes to the heading of the section being shown. A frame later,
  * so that the scroll spy has seen the new layout first; the heading is scrolled into view if needed.
  */
 function keepFocus() {
   requestAnimationFrame(() => {
     const active = document.activeElement;
-    if (!focused || focused.checkVisibility() || (active !== focused && active !== document.body)) return;
+    if (!focused || focusable(focused) || (active !== focused && active !== document.body)) return;
     // The contact in the footer has no heading id of its own.
     const id = sections.current();
     const heading = [
@@ -120,6 +136,10 @@ onLayoutChange((layout) => {
   if (layout === "cockpit") {
     stopSpy?.();
     stopSpy = undefined;
+    // Focus in view on a sign opens its section, so that it stays where the visitor was.
+    const holder = focused?.closest<HTMLElement>("[data-section]")?.dataset["section"] as SectionId | undefined;
+    if (focusSeen && holder && holder !== sections.current() && sections.ids.includes(holder))
+      sections.select(holder, "user");
   } else {
     // First the chosen section comes into view, only then the scroll position may choose.
     reveal();

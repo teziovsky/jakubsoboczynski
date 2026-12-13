@@ -185,6 +185,7 @@ test("resizing keeps the section", async ({ page }) => {
 
   // The section scrolled to on the road is the one the cockpit opens.
   await page.setViewportSize(desks[0] ?? desktop);
+  // The road reveals the chosen section when its layout event fires; scrolling before that would be undone.
   await expect(sign(page, "narzedzia")).toBeInViewport();
   await scrollToShare(sign(page, "pomoc"), 0.3);
   await expect(section(page, "pomoc")).toHaveAttribute("data-active", "");
@@ -221,11 +222,37 @@ test("focus on a key or a tab that disappears moves to the section heading", asy
 
   // A phone key, then the window becomes wide.
   await page.locator(".road-car [data-key=email]").focus();
+  // Focus scrolls smoothly to the key; a visitor resizes only after it is there.
   await expect(page.locator(".road-car [data-key=email]")).toBeInViewport();
   await page.setViewportSize(desks[0] ?? desktop);
   await expect(page.locator(":focus")).toBeVisible();
   await expect(page.locator(":focus")).toBeInViewport();
   await expect(page.locator(":focus")).toHaveAttribute("id", /-heading$/);
+});
+
+test("focus on a cockpit panel moves to its heading on the road", async ({ page }) => {
+  await openCockpit(page, desktop);
+  await page.locator("[data-tab=pomoc]").click();
+  await page.keyboard.press("Tab");
+  await expect(page.locator(":focus")).toHaveAttribute("id", "pomoc");
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await expect(page.locator(":focus")).toHaveAttribute("id", "pomoc-heading");
+  await expect(page.locator(":focus")).toBeInViewport();
+});
+
+test("focus on a sign keeps its section in the cockpit", async ({ page }) => {
+  await openCockpit(page, { width: 1000, height: 800 });
+  // The last link of a sign near the top of the window, while the road already reads the next section.
+  const link = sign(page, "narzedzia").locator("a").last();
+  await link.evaluate((element) =>
+    scrollTo({ top: element.getBoundingClientRect().top + scrollY - 80, behavior: "instant" }),
+  );
+  await expect(section(page, "pomoc")).toHaveAttribute("data-active", "");
+  await link.evaluate((element: HTMLElement) => element.focus({ preventScroll: true }));
+  await expect(link).toBeInViewport();
+  await page.setViewportSize(desktop);
+  await expect(page.locator("[data-tab=narzedzia]")).toHaveAttribute("aria-selected", "true");
+  await expect(link).toBeFocused();
 });
 
 test("without JavaScript: all content, links and no dead keys", async ({ browser }) => {
