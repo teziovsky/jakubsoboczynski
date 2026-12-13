@@ -32,6 +32,7 @@ function syncButtons(theme: Theme) {
 
 const isCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 let pending: ReturnType<typeof setTimeout> | undefined;
+let fading: ViewTransition | undefined;
 
 function apply(theme: Theme, animate: boolean) {
   clearTimeout(pending);
@@ -41,8 +42,15 @@ function apply(theme: Theme, animate: boolean) {
   };
   if (animate && theme !== getTheme() && document.startViewTransition && !isCalm()) {
     // The slower fade of a theme change (site.css); a page change keeps the browser's own.
+    // A second change during the fade skips the first; only the latest one takes the class away.
     root.classList.add("theme-fade");
-    document.startViewTransition(update).finished.finally(() => root.classList.remove("theme-fade"));
+    const transition = document.startViewTransition(update);
+    fading = transition;
+    transition.finished
+      .finally(() => {
+        if (fading === transition) root.classList.remove("theme-fade");
+      })
+      .catch(() => {});
   } else {
     update();
   }

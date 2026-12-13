@@ -149,33 +149,37 @@ const defineRootFades = () => {
       )
       .map(({ effect }) => Number(effect?.getComputedTiming().duration));
 };
-type Faded = Window & { rootFades: () => number[]; transition: ViewTransition; fades?: number[] | "none" };
+type Seen = { durations: number[]; marked: boolean; after?: boolean };
+type Faded = Window & { rootFades: () => number[]; seen?: Seen; fades?: number[] | "none" | "skipped" };
 
 test("a theme change fades slowly and leaves no trace on the page", async ({ page, browserName }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.addInitScript(defineRootFades);
-  // Keep hold of the transition the theme starts.
+  // Read the transition the theme starts in the page itself, as it runs: a round trip could miss the fade.
   await page.addInitScript(() => {
     const start = document.startViewTransition?.bind(document);
     if (!start) return;
     document.startViewTransition = ((update?: ViewTransitionUpdateCallback) => {
       const transition = start(update);
-      (window as unknown as Faded).transition = transition;
+      const store = window as unknown as Faded;
+      transition.ready.then(() => {
+        const seen: Seen = {
+          durations: store.rootFades(),
+          marked: document.documentElement.classList.contains("theme-fade"),
+        };
+        store.seen = seen;
+        transition.finished.then(() =>
+          setTimeout(() => (seen.after = document.documentElement.classList.contains("theme-fade"))),
+        );
+      });
       return transition;
     }) as typeof document.startViewTransition;
   });
   await page.goto("/o-mnie/");
   test.skip(!(await page.evaluate(() => "startViewTransition" in document)), `${browserName} has no view transitions`);
   await page.locator("header").getByRole("button", { name: "Tryb ciemny" }).click();
-  const seen = await page.evaluate(async () => {
-    const { transition, rootFades } = window as unknown as Faded;
-    await transition.ready;
-    const durations = rootFades();
-    const marked = document.documentElement.classList.contains("theme-fade");
-    await transition.finished;
-    await new Promise((done) => setTimeout(done));
-    return { durations, marked, after: document.documentElement.classList.contains("theme-fade") };
-  });
+  await expect.poll(() => page.evaluate(() => (window as unknown as Faded).seen?.after)).toBeDefined();
+  const seen = (await page.evaluate(() => (window as unknown as Faded).seen)) as Seen;
   expect(seen.marked).toBe(true);
   expect(seen.durations.length).toBeGreaterThan(0);
   expect(seen.durations.every((duration) => duration === 550)).toBe(true);
@@ -190,7 +194,11 @@ test("a page change fades at the browser's own pace, not the theme's", async ({ 
       const store = window as unknown as Faded;
       const transition = (event as Event & { viewTransition: ViewTransition | null }).viewTransition;
       if (!transition) store.fades = "none";
-      else transition.ready.then(() => (store.fades = store.rootFades()));
+      else
+        transition.ready.then(
+          () => (store.fades = store.rootFades()),
+          () => (store.fades = "skipped"),
+        );
     });
   });
   await page.goto("/o-mnie/");
@@ -199,7 +207,8 @@ test("a page change fades at the browser's own pace, not the theme's", async ({ 
   await expect.poll(() => page.evaluate(() => (window as unknown as Faded).fades)).toBeDefined();
   const fades = await page.evaluate(() => (window as unknown as Faded).fades ?? "none");
   test.skip(fades === "none", `${browserName} runs no view transition between pages`);
-  const durations = fades === "none" ? [] : fades;
+  test.skip(fades === "skipped", `${browserName} skipped the view transition between pages`);
+  const durations = typeof fades === "string" ? [] : fades;
   expect(durations.length).toBeGreaterThan(0);
   expect(durations.every((duration) => duration !== 550)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.classList.contains("theme-fade"))).toBe(false);
