@@ -143,12 +143,13 @@ const id = "visor-menu";
   .visor {
     /* The reset of the popover styles of the browser. */
     position: fixed;
-    inset: 5px 0 auto;
+    /* Anchored to the right, so the cross stays over the two bars at every width. */
+    inset: 5px 7px auto auto;
     width: min(calc(100% - 14px), 30rem);
     max-width: none;
     height: auto;
     max-height: none;
-    margin: 0 auto;
+    margin: 0;
     padding: 0 24px 26px;
     border: 0;
     overflow: visible;

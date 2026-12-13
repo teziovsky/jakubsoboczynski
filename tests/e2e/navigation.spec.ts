@@ -4,6 +4,7 @@ import { openCockpit } from "./helpers/cockpit";
 import { contrastBehindText } from "./helpers/contrast";
 
 const phone = { width: 390, height: 844 };
+const tablet = { width: 820, height: 1180 };
 const desk = { width: 1024, height: 768 };
 
 const menuButton = (page: Page) => page.locator("header > .menu-button");
@@ -59,12 +60,21 @@ test.describe("visor menu on a phone", () => {
   });
 
   test("the cross stands where the two bars are", async ({ page }) => {
+    await crossOverBars(page);
+  });
+
+  test("the cross stands where the two bars are on a tablet", async ({ page }) => {
+    await openCockpit(page, tablet);
+    await crossOverBars(page);
+  });
+
+  async function crossOverBars(page: Page) {
     const bars = await menuButton(page).evaluate((element) => element.getBoundingClientRect().toJSON() as DOMRect);
     await openMenu(page);
     const cross = await closeButton(page).evaluate((element) => element.getBoundingClientRect().toJSON() as DOMRect);
     expect(Math.abs(cross.x - bars.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(cross.y - bars.y)).toBeLessThanOrEqual(1);
-  });
+  }
 
   test("focus goes back to the menu button after Escape", async ({ page }) => {
     await menuButton(page).focus();
