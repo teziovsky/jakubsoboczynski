@@ -36,7 +36,10 @@ function copyFromField(text: string): boolean {
 }
 
 export type WheelKeys = {
-  /** Makes a choice the way the up and down keys do: it stops the cruise and says where it went. */
+  /**
+   * Makes a choice the way the up and down keys do and says where it went. A choice made as "user" stops the
+   * cruise, and then the HUD says that instead.
+   */
   choose(select: () => void): void;
 };
 

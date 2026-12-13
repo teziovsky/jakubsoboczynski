@@ -64,6 +64,73 @@ test("quick notches move only one card", async ({ page }) => {
   await expectSection(page, "doswiadczenie");
 });
 
+/** Notches `every` ms apart for `duration` ms, as a wheel turned on and on, over the point (x, y). */
+const turnOn = (page: Page, every: number, duration: number, x: number, y: number) =>
+  page.evaluate(
+    ({ every, duration, x, y }) =>
+      new Promise<void>((resolve) => {
+        const start = performance.now();
+        const notch = () => {
+          (document.elementFromPoint(x, y) ?? document.body).dispatchEvent(
+            new WheelEvent("wheel", { deltaY: 100, bubbles: true }),
+          );
+          if (performance.now() - start < duration) setTimeout(notch, every);
+          else resolve();
+        };
+        notch();
+      }),
+    { every, duration, x, y },
+  );
+
+/** The id of the chosen card. */
+const chosen = (page: Page) =>
+  page.locator("[data-tab][aria-selected=true]").evaluate((tab) => (tab as HTMLElement).dataset["tab"]);
+
+for (const [where, point] of [
+  ["over the windscreen", { x: 720, y: 300 }],
+  ["over the screen", { x: 1100, y: 700 }],
+] as const) {
+  test(`the wheel keeps working while it keeps turning, ${where}`, async ({ page }) => {
+    await openCockpit(page, desktop);
+    // No pause and no click in between: every notch 120 ms after the last one for 1.3 s.
+    await turnOn(page, 120, 1300, point.x, point.y);
+    // A move at once and one per cooldown after it: two or three cards on.
+    expect(["narzedzia", "pomoc"]).toContain(await chosen(page));
+  });
+}
+
+test("focus in the card the wheel hides goes to the new tab", async ({ page }) => {
+  await openCockpit(page, desktop);
+  await page.locator('[data-section="wayfold"] [data-primary]').focus();
+  await wheel(page, 120);
+  await expectSection(page, "doswiadczenie");
+  await expect(tab(page, "doswiadczenie")).toBeFocused();
+});
+
+test("focus elsewhere stays where it is", async ({ page }) => {
+  await openCockpit(page, desktop);
+  await page.locator('[data-dashboard] [data-key="down"]').focus();
+  await wheel(page, 120);
+  await expectSection(page, "doswiadczenie");
+  await expect(page.locator('[data-dashboard] [data-key="down"]')).toBeFocused();
+});
+
+test("a zoomed-in page pans instead of moving cards", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "only Chromium can set the pinch zoom from a test");
+  await openCockpit(page, desktop);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: 2 });
+  await expect.poll(() => page.evaluate(() => visualViewport?.scale)).toBe(2);
+  await burst(page, 1);
+  await page.waitForTimeout(200);
+  await expectSection(page, "wayfold");
+  await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1 });
+  await expect.poll(() => page.evaluate(() => visualViewport?.scale)).toBe(1);
+  await page.waitForTimeout(700);
+  await burst(page, 1);
+  await expectSection(page, "doswiadczenie");
+});
+
 test("the wheel stops at the first card", async ({ page }) => {
   await openCockpit(page, desktop);
   await wheel(page, -120);
@@ -100,6 +167,7 @@ test("the wheel stops the cruise like the keys do", async ({ page }) => {
 
 test("on the road the wheel scrolls the page", async ({ page }) => {
   await countWheelListeners(page);
+  // Too small for the cockpit, so this opens the road layout.
   await openCockpit(page, road);
   expect(await wheelListeners(page)).toBe(0);
   await expect(page.locator("[aria-selected=true]")).toHaveCount(0);

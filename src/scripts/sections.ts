@@ -72,8 +72,11 @@ export function createSections(root: HTMLElement): Sections {
   };
 
   function choose(item: typeof active, by: SelectedBy) {
+    // Focus in the panel that is about to be hidden would be lost; the keys and the tabs keep their own.
+    const stranded = item !== active && active.panel.contains(document.activeElement);
     active = item;
     render();
+    if (stranded && getLayout() === "cockpit") item.tab.focus({ preventScroll: true });
     for (const listener of listeners) listener(item.id, by);
   }
 
