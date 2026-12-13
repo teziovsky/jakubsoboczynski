@@ -110,8 +110,10 @@ const Tag = href ? "a" : "button";
       background: #ffffff66;
     }
 
+    /* The dashboard is dark in both themes, so the brighter dark-theme
+       link blue, not the theme's --lk. */
     .rk:is([aria-pressed="true"], [data-on]):hover i {
-      background: var(--lk);
+      background: #a9ccff;
       box-shadow: 0 0 10px var(--lc);
     }
   }
