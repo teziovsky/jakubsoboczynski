@@ -41,4 +41,21 @@ for (const colorScheme of ["dark", "light"] as const) {
       }
     });
   }
+
+  for (const size of [...cockpitWindows, ...lowWindows.slice(0, 5)]) {
+    test(`peak names are readable (${size.width}x${size.height}, ${colorScheme})`, async ({ page }) => {
+      test.slow(); // WebKit needs over a second for each picture of a large window.
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await openCockpit(page, size);
+      await page.waitForLoadState("networkidle");
+      await page.locator("[data-key=peaks]").click();
+
+      const labels = await page.locator("[data-label] > span").all();
+      expect(labels).toHaveLength(16);
+      for (const locator of [...labels, ...(await page.locator("header a:visible").all())]) {
+        const ratio = await contrastBehindText(page, locator);
+        expect.soft(ratio, (await locator.textContent())?.trim()).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
 }

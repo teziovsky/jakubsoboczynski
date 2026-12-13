@@ -1,6 +1,11 @@
+import type { RoadParams } from "@/lib/geometry/road";
+import { createCruise } from "@/scripts/cruise";
 import { createGauge } from "@/scripts/gauge";
+import { createHud } from "@/scripts/hud";
 import { getLayout, onLayoutChange } from "@/scripts/layout";
+import { createRoadMotion } from "@/scripts/road-motion";
 import { createSections } from "@/scripts/sections";
+import { bindWheelKeys } from "@/scripts/wheel-keys";
 
 const sections = createSections(document.body);
 
@@ -14,4 +19,17 @@ if (dial) {
   sections.onChange(show);
   onLayoutChange(show);
   show();
+}
+
+const display = document.querySelector<HTMLElement>("[data-hud]");
+if (display) {
+  const hud = createHud(display);
+  const cruise = createCruise(sections, hud);
+  bindWheelKeys({ sections, hud, cruise });
+
+  const dashes = document.querySelector<SVGPathElement>("[data-world] [data-road]");
+  if (dashes) {
+    const road = createRoadMotion(dashes, JSON.parse(dashes.dataset["road"] ?? "") as RoadParams);
+    cruise.onChange((running) => road.run(running));
+  }
 }

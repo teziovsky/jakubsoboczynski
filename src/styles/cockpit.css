@@ -47,6 +47,24 @@
   );
   /* How far the peaks still rise above the bottom of the lead when the world cannot go any lower. */
   --peaks-over-lead: calc(var(--lead-bottom) - var(--dash-top) + 208 * var(--world));
+
+  /* Names of the peaks: from the highest summit up to the top of the row. */
+  --peak-label-rise: calc(44 * var(--t) + 5 * var(--world));
+  /* Below 1440 px the names stand closer than their letters allow, so one of them moves a row up. */
+  --peak-upper-row: clamp(0px, (1440 * var(--t) - 100vw - 1px) * 1000, 42 * var(--t));
+  --look-up: 0px;
+}
+
+/*
+ * While the names are shown, the view moves down where it has to, so that they stand under the menu.
+ * The highest summit is at y 293 of the world.
+ */
+:root[data-layout="cockpit"][data-peaks="true"] {
+  --look-up: max(
+    0px,
+    var(--header-top) + 18 * var(--u) + 26px - var(--world-y) - 293 * var(--world) + var(--peak-label-rise) +
+      var(--peak-upper-row)
+  );
 }
 
 :root[data-layout="cockpit"] {
@@ -123,6 +141,14 @@
     & > .app-links {
       position: relative;
       z-index: 1;
+      transition:
+        opacity 0.25s,
+        visibility 0.25s;
+
+      [data-peaks="true"] & {
+        opacity: 0;
+        visibility: hidden;
+      }
     }
 
     & > h1 {
@@ -174,6 +200,7 @@
   }
 
   & [data-tab] {
+    position: relative;
     flex: 1;
     padding: calc(3 * var(--t)) 0 0 min(22 * var(--t), 0.11 * var(--tabs-width));
     border-left: 2px solid transparent;
@@ -205,6 +232,32 @@
     &:focus-visible {
       outline-offset: -2px;
     }
+  }
+
+  /* Cruise control: the mark of the active tab fills up, and its end shows the next section (cruise.ts). */
+  &[data-cruise] [data-tab][aria-selected="true"] {
+    border-color: var(--ln);
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 -2px;
+      width: 2px;
+      background: var(--nd);
+      transform-origin: 50% 0;
+      animation: cruise var(--cruise-time) linear both;
+    }
+  }
+
+  &[data-away] [data-tab]::after,
+  &:has([data-section]:is(:hover, :focus-within)) [data-tab]::after {
+    animation-play-state: paused !important;
+  }
+
+  /* The button opened with the OK key goes down together with it. */
+  & [data-primary][data-pressed] {
+    transform: translateY(2px);
+    box-shadow: inset 0 2px 5px #0004;
   }
 
   & [data-section] {
@@ -350,5 +403,11 @@
         text-decoration-color: var(--nd);
       }
     }
+  }
+}
+
+@keyframes cruise {
+  from {
+    transform: scaleY(0);
   }
 }

@@ -5,6 +5,8 @@ export type SelectedBy = "user" | "cruise";
 export type SectionListener = (id: SectionId, by: SelectedBy) => void;
 
 export type Sections = {
+  /** All sections in their order; the last one is the contact. */
+  readonly ids: readonly SectionId[];
   current(): SectionId;
   select(id: SectionId, by: SelectedBy): void;
   next(): void;
@@ -121,6 +123,7 @@ export function createSections(root: HTMLElement): Sections {
   delete document.documentElement.dataset["fromHash"];
 
   return {
+    ids: items.map(({ id }) => id),
     current: () => active.id,
     select(id, by) {
       const item = find(id);

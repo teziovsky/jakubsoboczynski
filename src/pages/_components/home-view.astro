@@ -25,6 +25,11 @@ const sections = await Promise.all(
 const tabs = all.map(({ data }) => ({ id: data.id, menuLabel: data.menuLabel }));
 // On the dashboard a reading belongs to a section, so it takes its id.
 const faces = all.map(({ data }) => ({ ...data.gauge, id: data.id }));
+const email = all
+  .flatMap(({ data }) => data.links)
+  .find(({ href }) => href.startsWith("mailto:"))
+  ?.href.slice("mailto:".length);
+if (!email) throw new Error(`Missing e-mail address for "${lang}"`);
 const { title, description, heading, lead, links } = page.data;
 ---
 
@@ -35,7 +40,7 @@ const { title, description, heading, lead, links } = page.data;
   {lead && <p class="lead">{fixOrphans(lead, lang)}</p>}
   <AppLinks links={links} lang={lang} />
 
-  <Dashboard faces={faces} lang={lang} />
+  <Dashboard faces={faces} email={email} lang={lang} />
 
   <SectionTabs sections={tabs} lang={lang} />
 

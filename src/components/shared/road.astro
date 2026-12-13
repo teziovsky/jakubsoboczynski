@@ -37,7 +37,10 @@ const blur = domId(Astro.request, "rf");
   <g fill="var(--lin)" filter={`url(#${blur})`} opacity=".78">
     <path d={paths.left}></path>
     <path d={paths.right}></path>
-    <!-- data-road carries the params for the script that slides the dashes -->
-    <path class="road-dashes" d={paths.dashes} data-road={JSON.stringify(params)}></path>
   </g>
+  <!--
+    data-road carries the params for the script that slides the dashes. They stay out of the blurred group:
+    Safari would blur all of it again for every frame.
+  -->
+  <path class="road-dashes" d={paths.dashes} fill="var(--lin)" opacity=".78" data-road={JSON.stringify(params)}></path>
 </svg>

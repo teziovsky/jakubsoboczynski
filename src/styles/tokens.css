@@ -127,6 +127,7 @@
   --outl: #ffffff59;
   --sky: #2f3e64;
   --sky2: #344369;
+  --halo: 0 0 0.4em var(--sky), 0 0 0.4em var(--sky), 0 0 0.8em var(--sky), 0 0 0.8em var(--sky), 0 0 0.8em var(--sky);
   --ground: image-set(
     url("../assets/world/asphalt.avif") type("image/avif"),
     url("../assets/world/asphalt.webp") type("image/webp")
@@ -168,6 +169,7 @@
   --outl: #14191f4d;
   --sky: #73a2ce;
   --sky2: #77a5cf;
+  --halo: none;
   --ground: image-set(
     url("../assets/world/concrete.avif") type("image/avif"),
     url("../assets/world/concrete.webp") type("image/webp")
@@ -205,6 +207,7 @@
     --outl: #14191f4d;
     --sky: #73a2ce;
     --sky2: #77a5cf;
+    --halo: none;
     --ground: image-set(
       url("../assets/world/concrete.avif") type("image/avif"),
       url("../assets/world/concrete.webp") type("image/webp")

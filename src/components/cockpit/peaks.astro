@@ -1,0 +1,170 @@
+---
+import type { Peak } from "@/lib/peaks";
+
+/**
+ * Names of the summits with lines down to them, shown while <html> has `data-peaks="true"`.
+ * The parent lays the list exactly over the panorama. Everything else can be set with custom properties:
+ *  --peaks-width          width of the panorama; needed by the two limits below and for the positions
+ *  --peaks-from, -to      the visible part of the panorama: a name that does not fit in it is not shown
+ *  --upper-row            how much higher than the others the names marked `upper` stand
+ *  --label-rise           from the highest summit up to the top of the names
+ */
+export type Props = {
+  peaks: Peak[];
+};
+
+const { peaks } = Astro.props;
+const highest = Math.min(...peaks.map(({ y }) => y));
+---
+
+<ul class="peaks" style={`--highest:${highest}`}>
+  {peaks.map(({ name, elevation, x, y, left, upper }, index) => (
+    <li class:list={{ left, upper }} style={`--x:${x};--y:${y};--i:${index};--letters:${name.length}`} data-peak>
+      <div data-label>
+        <span class="name">{name}</span> <span>{elevation}&nbsp;m</span>
+      </div>
+      <i data-summit></i>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .peaks {
+    --gap: calc(7 * var(--t, 1px));
+
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--hd);
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  li {
+    --at: calc(var(--x) * var(--peaks-width));
+    /* Enough for the widest letters; the name itself decides how much it takes. */
+    --label-width: calc(var(--gap) + var(--letters) * 8.4 * var(--t, 1px));
+
+    position: absolute;
+    left: var(--at);
+    top: calc(var(--highest) * 100% - var(--label-rise, 46 * var(--t, 1px)));
+    bottom: calc((1 - var(--y)) * 100% + 5 * var(--world, 1px));
+    width: 0;
+    /* The sine of this angle is the sign of the smaller distance to the limits: 1 when the name fits. */
+    opacity: sin(
+      atan2(
+        min(var(--at) - var(--peaks-from, 0px), var(--peaks-to, var(--peaks-width)) - var(--at) - var(--label-width)),
+        0.01px
+      )
+    );
+  }
+
+  li.left {
+    opacity: sin(
+      atan2(
+        min(var(--at) - var(--peaks-from, 0px) - var(--label-width), var(--peaks-to, var(--peaks-width)) - var(--at)),
+        0.01px
+      )
+    );
+  }
+
+  li.upper {
+    top: calc(var(--highest) * 100% - var(--label-rise, 46 * var(--t, 1px)) - var(--upper-row, 0px));
+  }
+
+  /* The line grows from the summit up, then the name appears. */
+  li::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 -0.5px;
+    width: 1px;
+    background: currentColor;
+    opacity: 0.8;
+    transform: scaleY(0);
+    transform-origin: 50% 100%;
+  }
+
+  i {
+    position: absolute;
+    left: calc(-2.5 * var(--t, 1px));
+    bottom: calc(-2.5 * var(--t, 1px));
+    width: calc(5 * var(--t, 1px));
+    height: calc(5 * var(--t, 1px));
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0;
+  }
+
+  [data-label] {
+    position: absolute;
+    top: 0;
+    left: var(--gap);
+    margin: 0;
+    font-size: calc(14 * var(--t, 1px));
+    line-height: 1.25;
+    white-space: nowrap;
+    /* In the dark theme white letters need help where a cloud passes behind them. */
+    text-shadow: var(--halo);
+    opacity: 0;
+  }
+
+  .left [data-label] {
+    right: var(--gap);
+    left: auto;
+    text-align: right;
+  }
+
+  span {
+    display: block;
+  }
+
+  .name {
+    font-size: calc(15 * var(--t, 1px));
+    font-weight: 600;
+  }
+
+  /* The attribute is missing until the first press, so nothing fades out while the page loads. */
+  :global([data-peaks]) .peaks {
+    transition: visibility 0s 0.25s;
+
+    & li::before {
+      transition: transform 0.25s;
+    }
+
+    & i {
+      transition: opacity 0.2s;
+    }
+
+    & [data-label] {
+      transition: opacity 0.25s;
+    }
+  }
+
+  :global([data-peaks="true"]) .peaks {
+    visibility: visible;
+    transition-delay: 0s;
+
+    & li::before {
+      transform: none;
+      transition: transform 0.4s cubic-bezier(0.3, 0.8, 0.4, 1) calc(0.12s + var(--i) * 0.05s);
+    }
+
+    & i {
+      opacity: 1;
+      transition-delay: calc(0.08s + var(--i) * 0.05s);
+    }
+
+    & [data-label] {
+      opacity: 1;
+      transition: opacity 0.3s calc(0.25s + var(--i) * 0.05s);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .peaks,
+    .peaks *,
+    .peaks li::before {
+      transition: none !important;
+    }
+  }
+</style>

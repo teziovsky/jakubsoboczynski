@@ -50,6 +50,24 @@ export const ui = {
     "nav.language-name": "English",
 
     "home.tabs.aria-label": "Sekcje strony głównej",
+
+    // Keys on the steering wheel and what they say on the windscreen; {} is the name of a button or the address.
+    "keys.up": "Poprzednia sekcja",
+    "keys.down": "Następna sekcja",
+    "keys.ok": "Otwórz",
+    "keys.ok.open": "Otwórz: {}",
+    "keys.ok.contact": "Przejdź do kontaktu",
+    "keys.cruise": "Tempomat: pokaż wszystkie sekcje po kolei",
+    "keys.peaks": "Nazwy szczytów",
+    "keys.email": "Kopiuj adres e-mail",
+    "hud.opening": "Otwieram: {}",
+    "hud.cruise-on": "Tempomat: pokazuję sekcje po kolei",
+    "hud.cruise-off": "Tempomat wyłączony",
+    "hud.cruise-end": "Koniec trasy",
+    "hud.peaks-on": "Widok z Podhala na Tatry",
+    "hud.peaks-off": "Nazwy szczytów ukryte",
+    "hud.copied": "Skopiowano: {}",
+
     "footer.nav.aria-label": "Strony",
   },
   en: {
@@ -94,6 +112,23 @@ export const ui = {
     "nav.language-name": "Polski",
 
     "home.tabs.aria-label": "Home page sections",
+
+    "keys.up": "Previous section",
+    "keys.down": "Next section",
+    "keys.ok": "Open",
+    "keys.ok.open": "Open: {}",
+    "keys.ok.contact": "Go to contact",
+    "keys.cruise": "Cruise control: show all sections in turn",
+    "keys.peaks": "Names of the peaks",
+    "keys.email": "Copy the e-mail address",
+    "hud.opening": "Opening: {}",
+    "hud.cruise-on": "Cruise control: showing sections in turn",
+    "hud.cruise-off": "Cruise control off",
+    "hud.cruise-end": "End of the route",
+    "hud.peaks-on": "The Tatras seen from Podhale",
+    "hud.peaks-off": "Names of the peaks hidden",
+    "hud.copied": "Copied: {}",
+
     "footer.nav.aria-label": "Pages",
   },
 } as const;

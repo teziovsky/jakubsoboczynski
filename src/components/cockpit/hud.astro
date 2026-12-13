@@ -1,0 +1,53 @@
+---
+/**
+ * The head-up display: short words on the windscreen above the wheel, driven by src/scripts/hud.ts.
+ * Its parent places it: the bottom edge sits at the given point, centered.
+ */
+---
+
+<div class="hud" data-hud>
+  <!-- Names of the keys, for the eyes only: the keys carry them themselves. -->
+  <span aria-hidden="true" data-hud-hint></span>
+  <!-- What a key has done. -->
+  <span role="status"></span>
+</div>
+
+<style>
+  .hud {
+    width: max-content;
+    padding: calc(9 * var(--t, 1px)) calc(15 * var(--t, 1px)) calc(6 * var(--t, 1px));
+    border-radius: calc(8 * var(--t, 1px));
+    background: var(--out);
+    box-shadow: inset 0 0 0 1px var(--outl);
+    backdrop-filter: blur(8px);
+    font-size: calc(16 * var(--t, 1px));
+    font-weight: 500;
+    line-height: 1.35;
+    white-space: nowrap;
+    color: var(--hd);
+    opacity: 0;
+    transform: translate(-50%, 6px);
+    pointer-events: none;
+    transition:
+      opacity 0.2s,
+      transform 0.25s;
+  }
+
+  .hud[data-on] {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  /* An address to be copied by hand: one click selects all of it. */
+  .hud[data-keep] {
+    pointer-events: auto;
+    -webkit-user-select: all;
+    user-select: all;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hud {
+      transition: none;
+    }
+  }
+</style>

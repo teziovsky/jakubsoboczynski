@@ -1,5 +1,8 @@
 ---
+import Hud from "@/components/cockpit/hud.astro";
+import Peaks from "@/components/cockpit/peaks.astro";
 import SteeringWheel from "@/components/cockpit/steering-wheel.astro";
+import WheelKeys from "@/components/cockpit/wheel-keys.astro";
 import GaugeReadout from "@/components/shared/gauge-readout.astro";
 import Gauge from "@/components/shared/gauge.astro";
 import Road from "@/components/shared/road.astro";
@@ -7,6 +10,7 @@ import ThemeButton from "@/components/shared/theme-button.astro";
 import type { Languages } from "@/i18n/ui";
 import { domId } from "@/lib/dom-id";
 import type { GaugeFace } from "@/lib/gauge-state";
+import { widePeaks } from "@/lib/peaks";
 
 /**
  * The drawing of the cockpit: the world behind the windscreen and the car around it. Only the cockpit
@@ -16,10 +20,12 @@ import type { GaugeFace } from "@/lib/gauge-state";
 export type Props = {
   /** One reading per section; the id is the id of the section. */
   faces: GaugeFace[];
+  /** The address the envelope key copies. */
+  email: string;
   lang: Languages;
 };
 
-const { faces, lang } = Astro.props;
+const { faces, email, lang } = Astro.props;
 
 const readout = domId(Astro.request, "gr");
 const edgeLeft = domId(Astro.request, "ce");
@@ -43,9 +49,11 @@ const flat = "M620 594Q1000 590 1440 622";
         params={{ horizon: 472, bottom: 735, spread: 2.35, centerX: 655, bend: -70, bendLength: 34 }}
       />
       <div class="headlights"></div>
-      <!-- Peak names go here, in the same units. -->
     </div>
     <div class="haze"></div>
+    <div class="world">
+      <Peaks peaks={widePeaks} />
+    </div>
   </div>
 
   <div class="car">
@@ -115,10 +123,17 @@ const flat = "M620 594Q1000 590 1440 622";
     <!-- The one backdrop for the tabs and every section. -->
     <div class="screen"></div>
 
-    <!-- The six wheel keys go here, right before the tab list in the order of focus. -->
+    <!-- Right before the tab list in the order of focus. -->
+    <div class="keys">
+      <WheelKeys keys={["up", "down", "ok", "cruise", "peaks", "email"]} email={email} lang={lang} />
+    </div>
     <div class="theme-key">
       <ThemeButton variant="dash" />
     </div>
+  </div>
+
+  <div class="hud-place">
+    <Hud />
   </div>
 </div>
 
@@ -130,6 +145,7 @@ const flat = "M620 594Q1000 590 1440 622";
   .glass,
   .glass > div,
   .car > *,
+  .hud-place,
   .dash > *,
   .frame > * {
     position: absolute;
@@ -147,18 +163,24 @@ const flat = "M620 594Q1000 590 1440 622";
     top: var(--world-y);
     width: calc(1440 * var(--world));
     height: calc(900 * var(--world));
+    translate: 0 var(--look-up);
   }
 
   .world > *,
-  .world :global(.road) {
+  .world :global(.road),
+  .world :global(.peaks) {
     position: absolute;
     left: 0;
     width: 100%;
   }
 
-  .panorama {
+  .panorama,
+  .world :global(.peaks) {
     top: calc(36 * var(--world));
     height: calc(640 * var(--world));
+  }
+
+  .panorama {
     background:
       linear-gradient(var(--sky), transparent calc(94 * var(--world))),
       var(--pano-wide) 0 0 / 100% 100% no-repeat;
@@ -174,6 +196,15 @@ const flat = "M620 594Q1000 590 1440 622";
   .world :global(.road) {
     top: 0;
     height: 100%;
+  }
+
+  .world :global(.peaks) {
+    --peaks-width: calc(1440 * var(--world));
+    /* Inner edges of the pillars at the height of the names. */
+    --peaks-from: calc(50 * var(--u) - var(--world-x));
+    --peaks-to: calc(100vw - 50 * var(--u) - var(--world-x));
+    --label-rise: var(--peak-label-rise);
+    --upper-row: var(--peak-upper-row);
   }
 
   .world > .headlights {
@@ -193,11 +224,12 @@ const flat = "M620 594Q1000 590 1440 622";
      * tan(atan2()) divides a length by a length.
      */
     --over: max(0, tan(atan2(var(--peaks-over-lead), 40 * var(--u))));
+    --haze-bottom: calc(var(--lead-bottom) + 70 * var(--u));
 
     left: 0;
     top: 0;
     width: calc(1500 * var(--u));
-    height: calc(var(--lead-bottom) + 70 * var(--u));
+    height: var(--haze-bottom);
     background: linear-gradient(
       transparent calc(25% * (1 - var(--over))),
       var(--sky) calc(100% - 85 * var(--u)),
@@ -206,6 +238,11 @@ const flat = "M620 594Q1000 590 1440 622";
     );
     opacity: calc(0.62 + 0.23 * min(var(--over), 1));
     mask-image: linear-gradient(90deg, #000 60%, #0007 78%, #0002 90%, transparent);
+  }
+
+  /* Without the headline only the menu needs it, and the mountains are seen clearly. */
+  :global([data-peaks="true"]) .haze {
+    --haze-bottom: calc(var(--header-top) + 18 * var(--u) + 22px + 70 * var(--u));
   }
 
   /* The car */
@@ -340,10 +377,39 @@ const flat = "M620 594Q1000 590 1440 622";
     box-shadow: var(--scrs);
   }
 
+  /* Three keys on each arm, with the hub between them. */
+  .keys {
+    left: calc(74 * var(--u));
+    bottom: calc(43 * var(--u) + var(--lift));
+    display: grid;
+    grid-template-columns: repeat(3, calc(52 * var(--u))) calc(140 * var(--u)) repeat(3, calc(52 * var(--u)));
+    justify-items: center;
+  }
+
+  .keys > :global([data-key="cruise"]) {
+    grid-column: 5;
+  }
+
   .theme-key {
     left: calc(14 * var(--u));
     bottom: calc(200 * var(--u) + var(--rise));
     transform: scale(var(--k));
     transform-origin: 0 100%;
+  }
+
+  /* On the windscreen above the wheel: 21 units over the hump of the dashboard. */
+  .hud-place {
+    left: calc(300 * var(--u));
+    bottom: calc(369 * var(--u) + var(--rise));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .world {
+      transition: translate 0.4s cubic-bezier(0.3, 0.8, 0.4, 1);
+    }
+
+    :global([data-peaks]) .haze {
+      transition: height 0.3s;
+    }
   }
 </style>
