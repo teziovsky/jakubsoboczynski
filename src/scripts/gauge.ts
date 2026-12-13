@@ -6,13 +6,21 @@ const DURATION = 800;
 const REFRESH = 15_000;
 
 const easeOut = (k: number) => 1 - (1 - k) ** 3;
+/** A time or a range is not a number to count. */
+const counts = (face: GaugeFace) => face.value !== "clock" && face.text === undefined;
 
 /**
  * Drives a gauge drawn by `gauge.astro`: all scales are already in the HTML, this picks one,
  * turns the needle (CSS transition), fills the arc and counts the number.
  * Without it the server HTML shows the first face with its final value.
  */
-export function createGauge(root: HTMLElement | SVGElement): { show(faceId: string): void } {
+export type Gauge = {
+  show(faceId: string): void;
+  /** Rests at zero, for a gauge that waits until it comes into view; the text for screen readers stays. */
+  zero(): void;
+};
+
+export function createGauge(root: HTMLElement | SVGElement): Gauge {
   const faces: GaugeFace[] = JSON.parse(root.dataset["faces"] ?? "[]");
   const lang = (root.dataset["lang"] ?? "pl") as Languages;
   const groups = [...root.querySelectorAll<SVGElement>("[data-face]")];
@@ -60,11 +68,10 @@ export function createGauge(root: HTMLElement | SVGElement): { show(faceId: stri
     if (labelEl) labelEl.textContent = state.label;
     if (readout) readout.textContent = `${state.text} ${state.label}`;
     if (!valueEl) return;
-    const counts = face.value !== "clock" && face.text === undefined;
-    if (!animate || !counts) {
+    if (!animate || !counts(face)) {
       valueEl.textContent = state.text;
       // A time or a range is not a number to count on from.
-      shown = counts ? state.value : 0;
+      shown = counts(face) ? state.value : 0;
       return;
     }
     const start = face.from ?? shown;
@@ -81,6 +88,14 @@ export function createGauge(root: HTMLElement | SVGElement): { show(faceId: stri
   }
 
   return {
+    zero() {
+      const [face] = faces;
+      if (started || reduced() || !face) return;
+      stop();
+      rewind();
+      shown = 0;
+      if (valueEl && counts(face)) valueEl.textContent = "0";
+    },
     show(faceId) {
       const face = faces.find((f) => f.id === faceId);
       if (!face) return;

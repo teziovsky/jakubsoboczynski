@@ -30,3 +30,14 @@ return was!==r.dataset.layout
 if(${JSON.stringify(sectionIds)}.includes(location.hash.slice(1)))r.dataset.fromHash="";
 set();addEventListener("resize",update);q.addEventListener("change",update)
 })()`;
+
+/** A panorama for the layout whose media query matches first; the last one has none and always matches. */
+export type PanoramaSource = { query?: string; dark: string; light: string };
+
+/**
+ * Starts the download of the one panorama the page is going to show, in its theme, before the style sheet asks
+ * for it. Runs after the theme script. Only AVIF: a browser without it skips the preload, and every browser
+ * that can preload one also shows it. The URLs must be the ones the CSS ends up with, see home-view.astro.
+ */
+export const panoramaPreload = (sources: PanoramaSource[]): string =>
+  `(()=>{const p=${JSON.stringify(sources)}.find(s=>!s.query||matchMedia(s.query).matches);if(!p)return;const l=document.createElement("link");l.rel="preload";l.as="image";l.type="image/avif";l.fetchPriority="high";l.href=document.documentElement.dataset.theme==="light"?p.light:p.dark;document.head.append(l)})()`;

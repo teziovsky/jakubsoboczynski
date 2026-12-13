@@ -216,7 +216,7 @@ test("a panel without links can be reached with Tab", async ({ page }) => {
 
 test("gauge follows the section", async ({ page }) => {
   await openCockpit(page, desktop);
-  const gauge = page.locator("[data-gauge]");
+  const gauge = page.locator("[data-dashboard] [data-gauge]");
   await expect(gauge.locator(".gv")).toHaveText("74");
   await tab(page, "narzedzia").click();
   await expect(gauge.locator(".gv")).toHaveText("5500");
@@ -231,7 +231,7 @@ test("opens section from the address", async ({ page }) => {
   await expect(tab(page, "kontakt")).toHaveAttribute("aria-selected", "true");
   await expect(panel(page, "kontakt")).toBeVisible();
   await expect(panel(page, "wayfold")).toBeHidden();
-  await expect(page.locator("[data-gauge] .gl")).toHaveText("u mnie teraz");
+  await expect(page.locator("[data-dashboard] [data-gauge] .gl")).toHaveText("u mnie teraz");
 });
 
 test("the section from the address shows before the script runs", async ({ page }) => {
@@ -337,10 +337,10 @@ test("a page opened as the road becomes a working cockpit when the window grows"
   await expect(page.locator("html")).toHaveAttribute("data-layout", "cockpit");
   await expectNoScrolling(page, desktop);
   await expect(page.getByRole("tabpanel")).toHaveAttribute("id", "wayfold");
-  await expect(page.locator("[data-gauge] .gv")).toHaveText("74");
+  await expect(page.locator("[data-dashboard] [data-gauge] .gv")).toHaveText("74");
   await tab(page, "narzedzia").click();
   await expect(page.getByRole("tabpanel")).toHaveAttribute("id", "narzedzia");
-  await expect(page.locator("[data-gauge] .gv")).toHaveText("5500");
+  await expect(page.locator("[data-dashboard] [data-gauge] .gv")).toHaveText("5500");
 });
 
 test("a window that grows before the script runs still gets working tabs", async ({ page }) => {
@@ -438,7 +438,7 @@ test("reduced motion: the theme and the gauge change at once", async ({ page }) 
     click("[data-tab=narzedzia]");
     return {
       theme: document.documentElement.dataset["theme"],
-      value: document.querySelector("[data-gauge] .gv")?.textContent,
+      value: document.querySelector("[data-dashboard] [data-gauge] .gv")?.textContent,
     };
   });
   expect(after).toEqual({ theme: "light", value: "5500" });

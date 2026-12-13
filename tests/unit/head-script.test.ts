@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { headScript, homeHeadScript } from "@/lib/head-script";
-import { COCKPIT_QUERY, LAYOUT_EVENT } from "@/scripts/layout";
+import { headScript, homeHeadScript, panoramaPreload } from "@/lib/head-script";
+import { COCKPIT_QUERY, LAYOUT_EVENT, WIDE_QUERY } from "@/scripts/layout";
 
 type Storage = { getItem: (key: string) => string | null };
 
@@ -134,5 +134,40 @@ describe("homeHeadScript", () => {
     page.resize(900, 900);
     page.resize(1440, 900);
     expect(page.reported).toEqual(["road", "cockpit"]);
+  });
+});
+
+describe("panoramaPreload", () => {
+  const sources = [
+    { query: COCKPIT_QUERY, dark: "/wide-dark.avif", light: "/wide-light.avif" },
+    { query: WIDE_QUERY, dark: "/sub-dark.avif", light: "/sub-light.avif" },
+    { dark: "/phone-dark.avif", light: "/phone-light.avif" },
+  ];
+
+  /** Runs the script in a fake page with the given theme and the media queries that match. */
+  function preload(theme: string, matching: string[]) {
+    const links: Record<string, string>[] = [];
+    const scope = {
+      document: {
+        documentElement: { dataset: { theme } },
+        createElement: () => ({}) as Record<string, string>,
+        head: { append: (link: Record<string, string>) => void links.push(link) },
+      },
+      matchMedia: (query: string) => ({ matches: matching.includes(query) }),
+    };
+    new Function("scope", `with (scope) {${panoramaPreload(sources)}}`)(scope);
+    return links;
+  }
+
+  it("asks for the AVIF panorama of the first layout that matches, in the current theme", () => {
+    expect(preload("dark", [COCKPIT_QUERY, WIDE_QUERY])).toEqual([
+      { rel: "preload", as: "image", type: "image/avif", fetchPriority: "high", href: "/wide-dark.avif" },
+    ]);
+    expect(preload("light", [WIDE_QUERY])[0]?.["href"]).toBe("/sub-light.avif");
+    expect(preload("dark", [])[0]?.["href"]).toBe("/phone-dark.avif");
+  });
+
+  it("asks for exactly one", () => {
+    expect(preload("light", [COCKPIT_QUERY, WIDE_QUERY])).toHaveLength(1);
   });
 });

@@ -5,11 +5,11 @@ import { cockpitWindows, openCockpit, sectionIds } from "./helpers/cockpit";
 const desktop = { width: 1440, height: 900 };
 const ADDRESS = "kontakt@jakubsoboczynski.pl";
 
-const key = (page: Page, id: string) => page.locator(`[data-key="${id}"]`);
+const key = (page: Page, id: string) => page.locator(`[data-dashboard] [data-key="${id}"]`);
 const tab = (page: Page, id: string) => page.locator(`[data-tab="${id}"]`);
 const status = (page: Page) => page.getByRole("status");
-const hint = (page: Page) => page.locator("[data-hud-hint]");
-const hud = (page: Page) => page.locator("[data-hud]");
+const hint = (page: Page) => page.locator("[data-dashboard] [data-hud-hint]");
+const hud = (page: Page) => page.locator("[data-dashboard] [data-hud]");
 const expectSection = (page: Page, id: string) => expect(tab(page, id)).toHaveAttribute("aria-selected", "true");
 const expectCruise = (page: Page, on: boolean) =>
   expect(key(page, "cruise")).toHaveAttribute("aria-pressed", String(on));
@@ -241,7 +241,7 @@ const headline = (page: Page) => page.locator("main > h1, main > .lead, main > .
 test("peaks hide the headline, Escape brings it back", async ({ page }) => {
   await openCockpit(page, desktop);
   const peaks = key(page, "peaks");
-  const list = page.locator("[data-peak]");
+  const list = page.locator("[data-dashboard] [data-peak]");
   const expectPeaks = async (on: boolean) => {
     await expect(peaks).toHaveAttribute("aria-pressed", String(on));
     for (const element of await headline(page).all()) await expect(element).toBeVisible({ visible: !on });
@@ -275,7 +275,9 @@ for (const width of [1440, 2560]) {
     await openCockpit(page, { width, height: width === 1440 ? 900 : 1300 });
     await key(page, "peaks").click();
     const panorama = await box(page.locator("[data-panorama]"));
-    const summit = await box(page.locator("[data-peak]", { hasText: "Świnica" }).locator("[data-summit]"));
+    const summit = await box(
+      page.locator("[data-dashboard] [data-peak]", { hasText: "Świnica" }).locator("[data-summit]"),
+    );
     expect((summit.x + summit.width / 2 - panorama.x) / panorama.width).toBeCloseTo(0.7042, 3);
     // The dot is drawn 5 units above the summit, so it does not cover it.
     const height = (summit.y + summit.height / 2 - panorama.y) / panorama.height;
@@ -304,7 +306,7 @@ for (const size of peakWindows) {
         return { left, top, right, bottom };
       };
       const unit = Number(document.documentElement.style.getPropertyValue("--k"));
-      const shown = [...document.querySelectorAll("[data-peak]")].filter(
+      const shown = [...document.querySelectorAll("[data-dashboard] [data-peak]")].filter(
         (e) => Number(getComputedStyle(e).opacity) > 0,
       );
       return {

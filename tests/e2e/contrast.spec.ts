@@ -48,9 +48,9 @@ for (const colorScheme of ["dark", "light"] as const) {
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       await openCockpit(page, size);
       await page.waitForLoadState("networkidle");
-      await page.locator("[data-key=peaks]").click();
+      await page.locator("[data-dashboard] [data-key=peaks]").click();
 
-      const labels = await page.locator("[data-label] > span").all();
+      const labels = await page.locator("[data-dashboard] [data-label] > span").all();
       expect(labels).toHaveLength(16);
       for (const locator of [...labels, ...(await page.locator("header a:visible").all())]) {
         const ratio = await contrastBehindText(page, locator);

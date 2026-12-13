@@ -4,7 +4,7 @@ import { SEO } from "astro-seo";
 import { Font } from "astro:assets";
 
 import { getLang, getLanguageAlternates } from "@/i18n/utils";
-import { headScript, homeHeadScript } from "@/lib/head-script";
+import { type PanoramaSource, headScript, homeHeadScript, panoramaPreload } from "@/lib/head-script";
 import "@/styles/site.css";
 
 export type Props = {
@@ -15,20 +15,25 @@ export type Props = {
   class?: string;
   /** Homepage only: large windows get the cockpit layout, set before first paint. */
   cockpit?: boolean;
+  /** The panoramas of the page per layout; the head script preloads the one in use. */
+  panoramas?: PanoramaSource[];
 };
 
-const { title, description, image = "/og_image.png", class: className, cockpit = false } = Astro.props;
+const { title, description, image = "/og_image.png", class: className, cockpit = false, panoramas } = Astro.props;
 
 const { url } = Astro;
 const lang = getLang(url);
 const canonicalURL = new URL(url.pathname, Astro.site);
 const absoluteImage = new URL(image, Astro.site).href;
+const inline = [cockpit ? homeHeadScript : headScript, panoramas && panoramaPreload(panoramas)]
+  .filter(Boolean)
+  .join(";");
 ---
 
 <!doctype html>
 <html lang={lang}>
   <Head>
-    <script is:inline set:html={cockpit ? homeHeadScript : headScript} />
+    <script is:inline set:html={inline} />
     <noscript>
       <style>
         [data-theme-toggle] {

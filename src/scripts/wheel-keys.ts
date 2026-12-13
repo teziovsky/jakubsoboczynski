@@ -40,7 +40,9 @@ export function bindWheelKeys({ sections, hud, cruise }: { sections: Sections; h
   const keys = [...document.querySelectorAll<HTMLButtonElement>("[data-key]")];
   const find = (id: string) => keys.find((key) => key.dataset["key"] === id);
   const ok = find("ok");
-  const peaks = find("peaks");
+  // The cockpit and the phone have one each.
+  const peaksKeys = keys.filter((key) => key.dataset["key"] === "peaks");
+  const peaks = peaksKeys[0];
   let hinted: HTMLButtonElement | undefined;
 
   const mainLink = () =>
@@ -90,7 +92,7 @@ export function bindWheelKeys({ sections, hud, cruise }: { sections: Sections; h
   const peaksShown = () => root.dataset["peaks"] === "true";
   function showPeaks(on: boolean) {
     root.dataset["peaks"] = String(on);
-    peaks?.setAttribute("aria-pressed", String(on));
+    for (const key of peaksKeys) key.setAttribute("aria-pressed", String(on));
   }
   function togglePeaks() {
     showPeaks(!peaksShown());

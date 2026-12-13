@@ -22,3 +22,14 @@ export const widePeaks: Peak[] = [
   { name: "Świnica", elevation: 2302, x: 0.7042, y: 0.4369 },
   { name: "Kasprowy Wierch", elevation: 1987, x: 0.8681, y: 0.4796, left: true },
 ];
+
+/**
+ * Summits on the phone panorama (390 x 620 units), from left to right. The names stand in two rows, the
+ * upper one 52 units higher, see phone-dashboard.astro.
+ */
+export const phonePeaks: Peak[] = [
+  { name: "Mięguszowiecki Szczyt", elevation: 2438, x: 42.7 / 390, y: 408.2 / 620, upper: true },
+  { name: "Koszysta", elevation: 2193, x: 166 / 390, y: 397.4 / 620, left: true },
+  { name: "Granaty", elevation: 2240, x: 208.7 / 390, y: 402.2 / 620, upper: true },
+  { name: "Świnica", elevation: 2302, x: 281.3 / 390, y: 407.6 / 620 },
+];

@@ -1,0 +1,252 @@
+---
+import Hud from "@/components/cockpit/hud.astro";
+import Peaks from "@/components/cockpit/peaks.astro";
+import SteeringWheel from "@/components/cockpit/steering-wheel.astro";
+import WheelKeys from "@/components/cockpit/wheel-keys.astro";
+import GaugeReadout from "@/components/shared/gauge-readout.astro";
+import Gauge from "@/components/shared/gauge.astro";
+import Road from "@/components/shared/road.astro";
+import ThemeButton from "@/components/shared/theme-button.astro";
+import type { Languages } from "@/i18n/ui";
+import { domId } from "@/lib/dom-id";
+import type { GaugeFace } from "@/lib/gauge-state";
+import { phonePeaks } from "@/lib/peaks";
+
+/**
+ * The car on the phone: the panorama, the road and the top of the wheel under the headline, cut by the
+ * bottom of the hero. Drawn in the units of the 390 px wide design (--u, at most 1.25 px), where y 0 is the
+ * top of the page; the box itself starts under the header, at y 76. The parent places the box.
+ * Wider than 390 units the dashboard runs on to the sides and the panorama continues as its mirror image.
+ */
+export type Props = {
+  /** The reading on the dial. */
+  face: GaugeFace;
+  /** The address the envelope key copies. */
+  email: string;
+  lang: Languages;
+};
+
+const { face, email, lang } = Astro.props;
+
+const readout = domId(Astro.request, "gr");
+const dash = domId(Astro.request, "pd");
+const edge = domId(Astro.request, "pe");
+const hood = domId(Astro.request, "ph");
+const beam = domId(Astro.request, "pb");
+// Wide enough for the dashboard to reach the sides in any phone layout.
+const viewBox = "-400 0 1190 812";
+const top = "M-400 626C-200 625-60 622 0 613Q40 606 80 595Q140 582 214 582Q310 582 390 622C440 647 560 656 790 658";
+---
+
+<div class="road-car road-only">
+  <div class="pano"></div>
+  <div class="fog"></div>
+  <Road
+    class="scene"
+    viewBox={viewBox}
+    preserveAspectRatio="xMidYMin slice"
+    params={{ horizon: 502, bottom: 640, spread: 2.5, centerX: 196, bend: -22, bendLength: 20 }}
+  />
+  <svg class="scene" viewBox={viewBox} preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id={beam}>
+        <stop stop-color="#ffe9c4" style="stop-opacity:var(--bm)"></stop>
+        <stop offset="1" stop-color="#ffe9c4" stop-opacity="0"></stop>
+      </radialGradient>
+      <linearGradient id={dash} x1="0" y1="0" x2="0" y2="1">
+        <stop style="stop-color:var(--ds0)"></stop>
+        <stop offset=".3" style="stop-color:var(--ds1)"></stop>
+        <stop offset="1" style="stop-color:var(--ds2)"></stop>
+      </linearGradient>
+      <linearGradient id={edge} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="390" y2="0">
+        <stop style="stop-color:var(--ed0)" stop-opacity=".05"></stop>
+        <stop offset=".6" style="stop-color:var(--ed0)" stop-opacity=".35"></stop>
+        <stop offset="1" style="stop-color:var(--ed1)" stop-opacity=".6"></stop>
+      </linearGradient>
+      <linearGradient id={hood} x1="0" y1="0" x2="0" y2="1">
+        <stop style="stop-color:var(--cl0)"></stop>
+        <stop offset="1" style="stop-color:var(--cl1)"></stop>
+      </linearGradient>
+    </defs>
+    <ellipse cx="195" cy="580" rx="150" ry="40" fill={`url(#${beam})`}></ellipse>
+    <path d={`${top}V812H-400z`} fill={`url(#${dash})`}></path>
+    <path d={top} fill="none" stroke={`url(#${edge})`} stroke-width="1.4"></path>
+    <path d="M123 812V684Q123 621 214 621T305 684V812z" fill={`url(#${hood})`}></path>
+    <Gauge faces={[face]} lang={lang} size="dash" cx={214} cy={684} r={60} scaleLabels={false} readoutId={readout} />
+    <SteeringWheel transform="translate(214 780) scale(.684) translate(-300 -845)" />
+  </svg>
+  <GaugeReadout faces={[face]} lang={lang} id={readout} />
+
+  <div class="peaks-place">
+    <Peaks peaks={phonePeaks} />
+  </div>
+  <div class="theme-key">
+    <ThemeButton variant="dash" />
+  </div>
+  <div class="keys">
+    <WheelKeys keys={["peaks", "email"]} email={email} lang={lang} />
+  </div>
+  <div class="hud-place">
+    <Hud />
+  </div>
+</div>
+
+<style>
+  .road-car {
+    display: none;
+  }
+
+  @media (max-width: 899.98px) {
+    :global(:root:not([data-layout="cockpit"])) {
+      /* One unit of the 390 px design, and the same as a number. */
+      --u: min(100vw / 390, 1.25px);
+      --s: tan(atan2(var(--u), 1px));
+    }
+
+    .road-car {
+      --t: 1px;
+
+      position: relative;
+      display: block;
+      height: calc(736 * var(--u));
+      /* Sideways the drawing is wider than the window; up, the sky reaches the top of the page. */
+      overflow-x: clip;
+    }
+
+    .road-car::before {
+      content: "";
+      position: absolute;
+      inset: auto 0 100%;
+      height: 100vh;
+      background: var(--sky);
+    }
+
+    /* Global: the road and the readout are child components, without this component's scope. */
+    .road-car > :global(*) {
+      position: absolute;
+    }
+
+    /* The panorama: 390 x 620 units from the top of the page, mirrored on both sides when the window is wider. */
+    .pano {
+      left: calc(50% - 195 * var(--u));
+      top: calc(-76 * var(--u));
+      width: calc(390 * var(--u));
+      height: calc(620 * var(--u));
+    }
+
+    .pano,
+    .pano::before,
+    .pano::after {
+      background:
+        linear-gradient(var(--sky), transparent calc(60 * var(--u))),
+        var(--pano-phone) 0 0 / 100% 100% no-repeat;
+    }
+
+    .pano::before,
+    .pano::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: scaleX(-1);
+    }
+
+    .pano::before {
+      right: 100%;
+      left: auto;
+      width: 100%;
+    }
+
+    .pano::after {
+      left: 100%;
+      width: 100%;
+    }
+
+    .fog {
+      left: 0;
+      right: 0;
+      top: calc((490 - 76) * var(--u));
+      height: calc(130 * var(--u));
+      background: linear-gradient(transparent, var(--fg));
+      opacity: var(--fgo);
+    }
+
+    .road-car :global(.scene) {
+      left: 0;
+      top: calc(-76 * var(--u));
+      width: 100%;
+      height: calc(812 * var(--u));
+    }
+
+    /* The dial keeps its text readable when the drawing is smaller than the design. */
+    .road-car :global(.gv) {
+      font-size: max(21px, 16px / var(--s));
+    }
+
+    .road-car :global(.gl) {
+      font-size: calc(14px / var(--s));
+    }
+
+    .peaks-place {
+      left: calc(50% - 195 * var(--u));
+      top: calc(-76 * var(--u));
+      width: calc(390 * var(--u));
+      height: calc(620 * var(--u));
+    }
+
+    .peaks-place :global(.peaks) {
+      --world: var(--u);
+      --peaks-width: calc(390 * var(--u));
+      /* Only names that fit in the window, 8 px from its edges. */
+      --peaks-from: calc(195 * var(--u) - 50vw + 8px);
+      --peaks-to: calc(195 * var(--u) + 50vw - 8px);
+      --label-rise: calc(67.4 * var(--u));
+      --upper-row: calc(52 * var(--u));
+
+      position: absolute;
+      inset: 0;
+    }
+
+    .theme-key {
+      left: calc(50% - 187 * var(--u));
+      top: calc((614 - 76) * var(--u));
+      transform: scale(var(--s));
+      transform-origin: 0 0;
+    }
+
+    .keys :global([data-key]) {
+      position: absolute;
+      top: calc((748 - 76) * var(--u));
+      width: max(70 * var(--u), 44px);
+      height: max(48 * var(--u), 44px);
+    }
+
+    .keys {
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .keys :global([data-key]) {
+      pointer-events: auto;
+    }
+
+    .keys :global([data-key="peaks"]) {
+      left: calc(50% - 117 * var(--u));
+    }
+
+    .keys :global([data-key="email"]) {
+      left: calc(50% + 85 * var(--u));
+    }
+
+    .hud-place {
+      left: 50%;
+      top: calc((532 - 76) * var(--u));
+    }
+
+    /* Long results wrap instead of running out of a narrow window. */
+    .hud-place :global(.hud) {
+      max-width: calc(100vw - 32px);
+      white-space: normal;
+      text-align: center;
+    }
+  }
+</style>

@@ -1,0 +1,152 @@
+/*
+ * The road: a page that scrolls, with a panorama at the top and the content on the asphalt below it. The
+ * homepage uses it for windows too small for the cockpit, the other pages always. Rules are scoped to
+ * `:not([data-layout="cockpit"])`, so the cockpit (src/styles/cockpit.css) never sees them.
+ *
+ * Below 900 px (WIDE_QUERY in src/scripts/layout.ts) one column; from 900 px a sticky gauge on the left,
+ * the dashed line of the road and the content on the right, with the proportions of the 1440 px design.
+ *
+ *   .road-hero      the panorama behind the header and the headline (pano-sub); its parent places it
+ *   .road-page      the road; a container as wide as the window, so <Gauge size="aside"> becomes a card in a
+ *                   narrow one
+ *   .road-aside     the gauge column, the gauge in it sticks
+ *   .road-content   the content column
+ */
+:root:not([data-layout="cockpit"]) {
+  /* Side margin and the space on both sides of the line: 112 and 60 px at 1440 px, less in narrower windows. */
+  --road-pad: clamp(24px, 11.2vw - 49px, 112px);
+  --road-gap: clamp(24px, 6.4vw - 32px, 60px);
+
+  & body {
+    background: var(--ground) 0 0 / 240px;
+  }
+
+  /* Header and footer stay above the panorama and the road. */
+  & header,
+  & footer {
+    position: relative;
+    z-index: 2;
+  }
+
+  & footer {
+    background: var(--ft);
+  }
+
+  /* Short words in the menus still make a target large enough for a finger. */
+  & header nav a,
+  & footer nav a {
+    justify-content: center;
+    min-width: 44px;
+  }
+
+  & footer .email a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  & .road-hero {
+    position: relative;
+    pointer-events: none;
+
+    /* Sky up to the top of the page, whatever the height of the header. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: auto 0 100%;
+      height: 100vh;
+      background: var(--sky2);
+    }
+
+    /* The panorama fades into the asphalt. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--pano-sub) 62% 20px / auto 560px no-repeat var(--sky2);
+      mask-image: linear-gradient(#000 58%, transparent);
+    }
+  }
+
+  & .road-page {
+    position: relative;
+    z-index: 1;
+    container-type: inline-size;
+  }
+
+  /* In one column the whole aside sticks to the top as a bar, in two columns the gauge inside it. */
+  & .road-aside {
+    position: sticky;
+    top: 10px;
+    z-index: 3;
+  }
+}
+
+@media (max-width: 899.98px) {
+  :root:not([data-layout="cockpit"]) .road-page {
+    padding: 96px 16px 110px;
+    /* Dark where the road leaves the hero, and the dashed middle line. */
+    background:
+      linear-gradient(var(--bg), transparent 120px),
+      repeating-linear-gradient(transparent 0 30px, var(--lane) 30px 92px, transparent 92px 124px) 50% 0 / 6px 100%
+        no-repeat;
+    box-shadow:
+      0 -1px 0 var(--ln),
+      0 -12px 28px #0007;
+  }
+}
+
+@media (min-width: 900px) {
+  :root:not([data-layout="cockpit"]) {
+    & header {
+      padding-inline: var(--road-pad);
+    }
+
+    & .road-hero::after {
+      /* 42 px under the top of the hero and as wide as the window, like the 1440 px design. */
+      background-position: 0 42px;
+      background-size: 100% auto;
+      mask-image: linear-gradient(#000 calc(100% - 19.24vw), transparent);
+    }
+
+    & .road-page {
+      display: grid;
+      /*
+       * The side margins are tracks, not padding: the container (and so the gauge) then measures the whole
+       * width of the window. Each margin track also gets a gap next to it, hence the subtraction.
+       */
+      grid-template-columns:
+        calc(var(--road-pad) - var(--road-gap)) [aside] clamp(320px, 23.6vw, 340px) [line] clamp(20px, 2.8vw, 40px)
+        [content] minmax(0, 660px) calc(var(--road-pad) - var(--road-gap));
+      column-gap: var(--road-gap);
+      margin-top: -20px;
+      padding: 0 0 130px;
+      font-size: clamp(1rem, 0.62rem + 0.588vw, 1.1176rem);
+
+      /* The middle line of the road between the columns. */
+      &::before {
+        content: "";
+        grid-area: 1 / line;
+        justify-self: center;
+        width: 6px;
+        margin-top: 30px;
+        background: repeating-linear-gradient(var(--lane) 0 58px, transparent 58px 122px);
+      }
+    }
+
+    & .road-aside {
+      position: static;
+      grid-area: 1 / aside;
+    }
+
+    & .road-aside > .gauge-aside {
+      position: sticky;
+      /* As in the design, but never lower than the window allows. */
+      top: clamp(24px, 100vh - 344px, 230px);
+    }
+
+    & .road-content {
+      grid-area: 1 / content;
+    }
+  }
+}

@@ -1,13 +1,16 @@
+import type { SectionId } from "@/lib/content-schema";
 import type { RoadParams } from "@/lib/geometry/road";
 import { createCruise } from "@/scripts/cruise";
 import { createGauge } from "@/scripts/gauge";
-import { createHud } from "@/scripts/hud";
-import { getLayout, onLayoutChange } from "@/scripts/layout";
+import { type Hud, createHud } from "@/scripts/hud";
+import { WIDE_QUERY, getLayout, onLayoutChange } from "@/scripts/layout";
 import { createRoadMotion } from "@/scripts/road-motion";
+import { createScrollSpy } from "@/scripts/scroll-spy";
 import { createSections } from "@/scripts/sections";
 import { bindWheelKeys } from "@/scripts/wheel-keys";
 
 const sections = createSections(document.body);
+const wide = matchMedia(WIDE_QUERY);
 
 const dial = document.querySelector<SVGElement>("[data-dashboard] [data-gauge]");
 if (dial) {
@@ -21,9 +24,14 @@ if (dial) {
   show();
 }
 
-const display = document.querySelector<HTMLElement>("[data-hud]");
-if (display) {
-  const hud = createHud(display);
+// The cockpit and the phone have a HUD each; only the one in sight is shown and read out.
+const displays = [...document.querySelectorAll<HTMLElement>("[data-hud]")].map(createHud);
+if (displays.length > 0) {
+  const hud: Hud = {
+    hint: (text) => displays.forEach((display) => display.hint(text)),
+    hideHint: () => displays.forEach((display) => display.hideHint()),
+    announce: (text, options) => displays.forEach((display) => display.announce(text, options)),
+  };
   const cruise = createCruise(sections, hud);
   bindWheelKeys({ sections, hud, cruise });
 
@@ -33,3 +41,97 @@ if (display) {
     cruise.onChange((running) => road.run(running));
   }
 }
+
+// The small dials on the road, the one in the phone hero included, start once they are well in view.
+const waiting = new Map(
+  [...document.querySelectorAll<HTMLElement>(".section-gauge, .road-car [data-gauge]")].map((element) => [
+    element as Element,
+    createGauge(element),
+  ]),
+);
+const starting = new IntersectionObserver(
+  (entries) => {
+    for (const { target, intersectionRatio } of entries) {
+      const gauge = waiting.get(target);
+      if (!gauge) continue;
+      // The first report comes for every dial, also those still out of view.
+      if (intersectionRatio < 0.75) {
+        gauge.zero();
+        continue;
+      }
+      starting.unobserve(target);
+      waiting.delete(target);
+      gauge.show(JSON.parse((target as HTMLElement).dataset["faces"] ?? "[]")[0]?.id ?? "");
+    }
+  },
+  { threshold: 0.75 },
+);
+for (const element of waiting.keys()) starting.observe(element);
+
+// On the road the section being read is the chosen one, so the cockpit opens it when the window grows.
+const panels = sections.ids.flatMap((id) => document.querySelector<HTMLElement>(`[data-section="${id}"]`) ?? []);
+const aside = document.querySelector<HTMLElement>(".road-aside [data-gauge]");
+const asideGauge = aside ? createGauge(aside) : undefined;
+let stopSpy: (() => void) | undefined;
+
+function followScroll() {
+  stopSpy?.();
+  stopSpy = createScrollSpy(panels, (panel) => {
+    const id = panel.dataset["section"] as SectionId;
+    if (id !== sections.current()) sections.select(id, "user");
+    if (wide.matches) asideGauge?.show(id);
+  });
+}
+
+// What had focus, as long as the visitor did not move it away; a key or a tab hidden by a new layout loses it.
+let focused: HTMLElement | undefined;
+document.addEventListener("focusin", ({ target }) => {
+  focused = target instanceof HTMLElement ? target : undefined;
+});
+document.addEventListener("focusout", ({ target, relatedTarget }) => {
+  if (!relatedTarget && target === focused && focused.checkVisibility()) focused = undefined;
+});
+
+/**
+ * Focus that would be lost in a hidden element goes to the heading of the section being shown. A frame later,
+ * so that the scroll spy has seen the new layout first; the heading is scrolled into view if needed.
+ */
+function keepFocus() {
+  requestAnimationFrame(() => {
+    const active = document.activeElement;
+    if (!focused || focused.checkVisibility() || (active !== focused && active !== document.body)) return;
+    // The contact in the footer has no heading id of its own.
+    const id = sections.current();
+    const heading = [
+      document.getElementById(`${id}-heading`),
+      ...document.querySelectorAll<HTMLElement>(`[data-section="${id}"] h2`),
+    ].find((element) => element?.checkVisibility());
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus();
+  });
+}
+
+function reveal() {
+  document.querySelector(`[data-section="${sections.current()}"]`)?.scrollIntoView({ behavior: "instant" });
+}
+
+onLayoutChange((layout) => {
+  if (layout === "cockpit") {
+    stopSpy?.();
+    stopSpy = undefined;
+  } else {
+    // First the chosen section comes into view, only then the scroll position may choose.
+    reveal();
+    followScroll();
+  }
+  keepFocus();
+});
+
+wide.addEventListener("change", () => {
+  if (getLayout() === "cockpit") return;
+  if (wide.matches) asideGauge?.show(sections.current());
+  keepFocus();
+});
+
+if (getLayout() === "road") followScroll();
