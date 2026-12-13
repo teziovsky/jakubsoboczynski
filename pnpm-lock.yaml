@@ -212,9 +212,6 @@ importers:
       astro:
         specifier: ^7.4.14
         version: 7.4.14(@astrojs/markdown-remark@7.3.10(supports-color@10.2.2))(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)
-      astro-capo:
-        specifier: ^0.0.1
-        version: 0.0.1(astro@7.4.14(@astrojs/markdown-remark@7.3.10(supports-color@10.2.2))(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
       astro-icon:
         specifier: ^1.2.0
         version: 1.2.0
@@ -1938,11 +1935,6 @@ packages:
   astring@1.9.0:
     resolution: {integrity: sha512-LElXdjswlqjWrPpJFg1Fx4wpkOCxj1TDHlSV4PlaRxHGWko024xICaa97ZkMfs6DRKlCguiAI+rbXv5GWwXIkg==}
     hasBin: true
-
-  astro-capo@0.0.1:
-    resolution: {integrity: sha512-KyQD1mzgEQnbqrKpYdoIZMAYejkOcIJocdGuQBH9Yzr4KqGzIR8P2DDNbV/FQXaSyq900lCZwWJH45tBIQCG8w==}
-    peerDependencies:
-      astro: '>= 2.8'
 
   astro-compress@2.4.4:
     resolution: {integrity: sha512-o9wLcIRlFs0croNntu4tiZv1NnqGmVeRq5QkACzJ4g2w45/BCbLVQqGE18g3rX4fZOQqpvlUX86ewQ/EV2FvQQ==}
@@ -5484,11 +5476,6 @@ snapshots:
   assertion-error@2.0.1: {}
 
   astring@1.9.0: {}
-
-  astro-capo@0.0.1(astro@7.4.14(@astrojs/markdown-remark@7.3.10(supports-color@10.2.2))(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)):
-    dependencies:
-      astro: 7.4.14(@astrojs/markdown-remark@7.3.10(supports-color@10.2.2))(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)
-      ultrahtml: 1.7.0
 
   astro-compress@2.4.4(@astrojs/markdown-remark@7.3.10(supports-color@10.2.2))(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1):
     dependencies:

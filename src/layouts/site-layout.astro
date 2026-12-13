@@ -1,5 +1,4 @@
 ---
-import { Head } from "astro-capo";
 import { SEO } from "astro-seo";
 import { Font } from "astro:assets";
 
@@ -32,8 +31,13 @@ const inline = [cockpit ? homeHeadScript : headScript, panoramas && panoramaPrel
 
 <!doctype html>
 <html lang={lang}>
-  <Head>
+  <head>
+    {/* A literal <head>, not a component: only then does Astro put every stylesheet here and none in the body. */}
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
     <script is:inline set:html={inline} />
+    <Font cssVariable="--font-overpass" preload />
     <noscript>
       <style>
         [data-theme-toggle] {
@@ -44,7 +48,6 @@ const inline = [cockpit ? homeHeadScript : headScript, panoramas && panoramaPrel
     </noscript>
     <SEO
       canonical={canonicalURL.href}
-      charset="UTF-8"
       description={description}
       languageAlternates={getLanguageAlternates(url.pathname, Astro.site)}
       openGraph={{
@@ -57,7 +60,6 @@ const inline = [cockpit ? homeHeadScript : headScript, panoramas && panoramaPrel
         },
         image: { alt: "Jakub Soboczyński" },
       }}
-      title={title}
       twitter={{
         card: "summary_large_image",
         title,
@@ -66,10 +68,7 @@ const inline = [cockpit ? homeHeadScript : headScript, panoramas && panoramaPrel
         creator: "@teziovsky",
       }}
       extend={{
-        meta: [
-          { name: "viewport", content: "width=device-width, initial-scale=1" },
-          { name: "generator", content: Astro.generator },
-        ],
+        meta: [{ name: "generator", content: Astro.generator }],
         link: [
           { rel: "icon", type: "image/svg+xml", media: "(prefers-color-scheme: dark)", href: "/favicon-dark.svg" },
           { rel: "icon", type: "image/svg+xml", media: "(prefers-color-scheme: light)", href: "/favicon-light.svg" },
@@ -77,8 +76,7 @@ const inline = [cockpit ? homeHeadScript : headScript, panoramas && panoramaPrel
         ],
       }}
     />
-    <Font cssVariable="--font-overpass" preload />
-  </Head>
+  </head>
 
   <body class={className}>
     <slot name="header" />

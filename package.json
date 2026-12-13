@@ -59,7 +59,6 @@
     "@iconify-json/tabler": "^1.2.49",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.14",
-    "astro-capo": "^0.0.1",
     "astro-icon": "^1.2.0",
     "astro-robots-txt": "^1.0.0",
     "astro-seo": "^1.2.0",

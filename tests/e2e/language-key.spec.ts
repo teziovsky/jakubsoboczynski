@@ -128,9 +128,7 @@ test("the globe and the lamp look like the moon and the lamp of the theme key", 
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await openCockpit(page, desktop);
   const look = (selector: string) =>
-    page.locator(selector).evaluate(async (key) => {
-      // The caps still ease in from unstyled colours right after loading (styles that arrive late, a separate fix).
-      await Promise.all(key.getAnimations({ subtree: true }).map(({ finished }) => finished));
+    page.locator(selector).evaluate((key) => {
       const icon = key.querySelector("svg") as SVGSVGElement;
       const lamp = key.querySelector("i") as HTMLElement;
       const { width, height } = icon.getBoundingClientRect();

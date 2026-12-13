@@ -10,7 +10,7 @@ const { variant = "header" } = Astro.props;
 ---
 
 {variant === "dash" ? (
-  <RoundKey aria-label="Tryb ciemny" aria-pressed="true" data-theme-toggle={variant}>
+  <RoundKey aria-label="Tryb ciemny" data-theme-toggle={variant}>
     <svg
       width="20"
       height="20"
@@ -25,7 +25,7 @@ const { variant = "header" } = Astro.props;
     </svg>
   </RoundKey>
 ) : (
-  <button class="th" type="button" aria-label="Tryb ciemny" aria-pressed="true" data-theme-toggle={variant}>
+  <button class="th" type="button" aria-label="Tryb ciemny" data-theme-toggle={variant}>
     <svg
       width="20"
       height="20"
@@ -58,7 +58,9 @@ const { variant = "header" } = Astro.props;
       color 0.2s;
   }
 
-  .th[aria-pressed="true"] {
+  /* Until src/scripts/theme.ts sets aria-pressed, the theme chosen in the head decides, so nothing changes then. */
+  .th[aria-pressed="true"],
+  :global(:root[data-theme="dark"]) .th:not([aria-pressed]) {
     color: var(--nd);
     background: color-mix(in srgb, var(--nd) 16%, transparent);
   }

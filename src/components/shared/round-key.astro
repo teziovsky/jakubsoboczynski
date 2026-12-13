@@ -7,7 +7,8 @@ export type Props = Omit<HTMLAttributes<"a">, "type"> & Omit<HTMLAttributes<"but
 /**
  * A round key on the dashboard: a metal ring with a cap in it, 60 px across, scaled by its parent. The cap holds
  * the face (the slot, an icon) over a lamp. The cap goes down when the key is pressed, and stays down with the
- * lamp lit while `aria-pressed` is true, or, for a link that is not a toggle, with `data-on`.
+ * lamp lit while `aria-pressed` is true, or, for a link that is not a toggle, with `data-on`. The theme key
+ * leaves `aria-pressed` out of the markup: until its script sets it, the theme chosen in the head decides.
  */
 const { href, class: className, ...rest } = Astro.props;
 const Tag = href ? "a" : "button";
@@ -82,8 +83,10 @@ const Tag = href ? "a" : "button";
       box-shadow 0.25s 0.06s;
   }
 
-  /* The dashboard is dark in both themes, so the dark-theme link blue, not the theme's --lk. */
-  .rk:is([aria-pressed="true"], [data-on]) .cap {
+  /* The dashboard is dark in both themes, so the dark-theme link blue, not the theme's --lk.
+     The theme key is down in the dark theme until src/scripts/theme.ts sets aria-pressed, so nothing moves then. */
+  .rk:is([aria-pressed="true"], [data-on]) .cap,
+  :global(:root[data-theme="dark"]) .rk[data-theme-toggle]:not([aria-pressed]) .cap {
     transform: translateY(1px) scale(0.965);
     color: #a9ccff;
     background: radial-gradient(circle at 50% 85%, #26292f, #17191d 60%, #101114);
@@ -93,11 +96,13 @@ const Tag = href ? "a" : "button";
       0 0 0 1px #000;
   }
 
-  .rk:is([aria-pressed="true"], [data-on]) .cap > :global(svg) {
+  .rk:is([aria-pressed="true"], [data-on]) .cap > :global(svg),
+  :global(:root[data-theme="dark"]) .rk[data-theme-toggle]:not([aria-pressed]) .cap > :global(svg) {
     filter: drop-shadow(0 0 5px var(--lg));
   }
 
-  .rk:is([aria-pressed="true"], [data-on]) i {
+  .rk:is([aria-pressed="true"], [data-on]) i,
+  :global(:root[data-theme="dark"]) .rk[data-theme-toggle]:not([aria-pressed]) i {
     background: var(--lc);
     box-shadow: 0 0 7px var(--lc);
   }

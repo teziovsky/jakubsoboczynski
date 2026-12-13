@@ -155,15 +155,6 @@ test("a long sideways scroll turns 25 degrees at most, the keys with the wheel, 
         }),
       watched,
     );
-  // Transitions that run on load (a style that came late) end first.
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
-        .map((animation) => animation.finished),
-    ),
-  );
   const still = await boxes();
   // The centre of the wheel: (300, 845) in its viewBox of 620 x 375 units that starts at y 560.
   const hub = await page.evaluate(() => {
