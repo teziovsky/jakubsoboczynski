@@ -66,6 +66,9 @@ const usesCollection = defineCollection({
   }),
 });
 
+/** A picture with its alt text; the file lies next to the entry or in src/assets. */
+const shot = (image: ImageFunction) => z.object({ src: image(), alt: z.string() });
+
 const pageCollection = defineCollection({
   // Keep "pl/index" as the id; the default id drops the file name of an index file.
   loader: glob({
@@ -73,14 +76,53 @@ const pageCollection = defineCollection({
     pattern: "**/*.{md,mdx}",
     generateId: ({ entry }) => entry.replace(/\.mdx?$/, ""),
   }),
+  schema: ({ image }) =>
+    z.object({
+      /** The complete document title, the layout adds nothing to it. */
+      title: z.string(),
+      description: z.string(),
+      heading: z.string(),
+      lead: z.string().optional(),
+      links: z.array(linkSchema).default([]),
+      image: z.string().optional(),
+      /** About page: the portrait beside the introduction; left out, the text takes its place. */
+      photo: shot(image).optional(),
+      /** About page: the heading and the first sentence above the jobs (collection `job`). */
+      experience: z.object({ heading: z.string(), text: z.string().optional() }).optional(),
+      /** About page: one school, its year on the road and its courses. */
+      education: z
+        .object({
+          heading: z.string(),
+          school: z.string(),
+          year: z.number().int(),
+          items: z.array(z.string()),
+          gauge: gaugeFaceSchema,
+        })
+        .optional(),
+      /** About page: the technologies by area, on a sign; `links` of the page follow it. */
+      stack: z
+        .object({
+          heading: z.string(),
+          gauge: gaugeFaceSchema,
+          groups: z.array(z.object({ label: z.string(), items: z.array(z.string()) })),
+        })
+        .optional(),
+    }),
+});
+
+const jobCollection = defineCollection({
+  loader: glob({ base: "./src/data/job", pattern: "**/*.{md,mdx}" }),
+  // The body is what the job was: a sentence or a list.
   schema: z.object({
-    /** The complete document title, the layout adds nothing to it. */
-    title: z.string(),
-    description: z.string(),
-    heading: z.string(),
-    lead: z.string().optional(),
-    links: z.array(linkSchema).default([]),
-    image: z.string().optional(),
+    order: sort,
+    role: z.string(),
+    company: z.string(),
+    /** The year it started, on the sign by the road. */
+    year: z.number().int(),
+    /** As the text puts it, e.g. "kwiecień 2024 do dziś". */
+    period: z.string(),
+    tech: z.array(z.string()).default([]),
+    gauge: gaugeFaceSchema,
   }),
 });
 
@@ -112,9 +154,6 @@ const wayfoldSectionCollection = defineCollection({
     links: z.array(linkSchema).default([]),
   }),
 });
-
-/** A shot of an app; the file lies next to the entry or in src/assets/shots. */
-const shot = (image: ImageFunction) => z.object({ src: image(), alt: z.string() });
 
 const appCollection = defineCollection({
   loader: glob({ base: "./src/data/app", pattern: "**/*.{md,mdx}" }),
@@ -158,6 +197,7 @@ export const collections = {
   app: appCollection,
   extension: extensionCollection,
   page: pageCollection,
+  job: jobCollection,
   "home-section": homeSectionCollection,
   "wayfold-section": wayfoldSectionCollection,
   "about-me": aboutMeCollection,

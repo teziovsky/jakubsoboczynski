@@ -17,6 +17,7 @@ const name = ({ width, height }: Size) => `${width}x${height}`;
 const subpages = [
   { path: "/wayfold/", current: "Wayfold", english: "/en/wayfold/" },
   { path: "/projekty/", current: "Projekty", english: "/en/projekty/" },
+  { path: "/o-mnie/", current: "O mnie", english: "/en/o-mnie/" },
 ];
 
 async function open(page: Page, path: string, size: Size) {
@@ -439,6 +440,152 @@ test.describe("Projects page", () => {
   });
 });
 
+test.describe("About page", () => {
+  const jobs = (page: Page) => page.locator("#doswiadczenie li[data-gauge]");
+  /** The text of each child of an element, with non-breaking spaces turned into plain ones. */
+  const pieces = (locator: Locator) =>
+    locator.evaluate((element) =>
+      [...element.children].map((child) => (child.textContent ?? "").replace(/\u00a0/g, " ").trim()),
+    );
+
+  test("headings, title and the intro", async ({ page }) => {
+    await open(page, "/o-mnie/", desktop);
+    await expect(page.locator("main :is(h1, h2)")).toHaveText([
+      "Lubię budować całe produkty",
+      "Doświadczenie",
+      "Wykształcenie",
+      "Z czym pracuję",
+    ]);
+    await expect(page).toHaveTitle("O mnie | Jakub Soboczyński");
+    const intro = page.locator(".road-intro");
+    await expect(intro.locator("p").first()).toHaveText(/^Cześć, jestem Jakub\./);
+    await expect(intro.getByRole("link", { name: "Wayfold" })).toHaveAttribute("href", "/wayfold/");
+    await expect(page.locator("#doswiadczenie > p").first()).toHaveText("Programuję zawodowo od 2021 roku.");
+  });
+
+  test("jobs go from the newest start, each with its year", async ({ page }) => {
+    await open(page, "/o-mnie/", desktop);
+    await expect(jobs(page).locator(".company")).toHaveText(["Serio Studio", "Air Analytics Tech IoT", "IDcom Group"]);
+    await expect(jobs(page).locator(".km")).toHaveText(["2024", "2022", "2021"]);
+    await expect(jobs(page).locator("h3").first()).toHaveText("Frontend Developer, Serio Studio");
+  });
+
+  test("Serio Studio shows only its role, period, one sentence and technologies", async ({ page }) => {
+    await open(page, "/o-mnie/", desktop);
+    const job = jobs(page).first();
+    expect(await pieces(job)).toEqual([
+      "2024",
+      "Frontend Developer, Serio Studio",
+      "kwiecień 2024 do dziś",
+      "Rozwijam wielojęzyczne aplikacje w Vue 3 z czatem AI.",
+      "Vue 3, TypeScript, Pinia, PrimeVue, Auth0",
+    ]);
+    await expect(job.locator("img, picture, a")).toHaveCount(0);
+  });
+
+  test("education and the stack come from the approved text", async ({ page }) => {
+    await open(page, "/o-mnie/", desktop);
+    const school = page.locator("#wyksztalcenie li[data-gauge]");
+    // The year, the school and its list: no period line of its own.
+    expect((await pieces(school)).slice(0, 2)).toEqual(["2017", "Uniwersytet WSB Merito Poznań"]);
+    await expect(school.locator(":scope > *")).toHaveCount(3);
+    await expect(school.locator("ul li")).toHaveText([
+      "Informatyka, magister inżynier, specjalizacja Internet Rzeczy, 2021–2022",
+      "Informatyka, inżynier, 2017–2021",
+    ]);
+    await expect(page.locator("#z-czym-pracuje dt")).toHaveText(["Frontend", "Mobile i macOS", "Backend", "Wdrożenia"]);
+    await expect(page.locator("#z-czym-pracuje dd").first()).toHaveText(
+      "Vue, Nuxt, React, TanStack, Astro, TypeScript, Tailwind CSS",
+    );
+    const linkedin = page.locator("main").getByRole("link", { name: "Zobacz profil na LinkedIn" });
+    await expect(linkedin).toHaveAttribute("href", "https://linkedin.com/in/jakubsoboczynski/");
+    await expect(linkedin).toHaveAttribute("target", "_blank");
+    // The contact is only in the footer.
+    await expect(page.locator("main").getByRole("link", { name: "Napisz do mnie" })).toHaveCount(0);
+  });
+
+  test("without a photo neither the headline nor the intro has an image", async ({ page }) => {
+    await open(page, "/o-mnie/", desktop);
+    await expect(page.locator(".road-intro p").first()).toBeVisible();
+    await expect(page.locator("main > :not(.road-page) :is(img, picture)")).toHaveCount(0);
+    await expect(page.locator(".road-intro :is(img, picture, .photo)")).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText("Tu trafi");
+  });
+
+  // The test clock, not the day the site was built or the tests run, decides the years.
+  for (const { at, years, label } of [
+    { at: "2026-12-15T12:00:00+01:00", years: "5", label: "lat" },
+    { at: "2027-12-15T12:00:00+01:00", years: "6", label: "lat" },
+  ]) {
+    test(`the gauge at IDcom Group shows ${years} on ${at.slice(0, 10)}`, async ({ page }) => {
+      await page.clock.setFixedTime(new Date(at));
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await open(page, "/o-mnie/", desktop);
+      await scrollToShare(jobs(page).nth(2), 0.3);
+      await expect(jobs(page).nth(2)).toHaveAttribute("data-reading", "");
+      await expect(gauge(page).locator(".gv")).toHaveText(years);
+      await expect(gauge(page).locator(".gl")).toHaveText(label);
+      await expect(gauge(page).locator("[data-gauge-readout]")).toHaveText(`${years} ${label}`);
+    });
+  }
+
+  for (const size of [phone, desktop]) {
+    test(`the gauge follows the jobs (${name(size)})`, async ({ page }) => {
+      await page.clock.setFixedTime(new Date("2026-12-15T12:00:00+01:00"));
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await open(page, "/o-mnie/", size);
+      const steps: [Locator, string, string][] = [
+        [jobs(page).nth(0), "2", "lata"],
+        [jobs(page).nth(1), "6", "miesięcy"],
+        [page.locator("#wyksztalcenie li[data-gauge]"), "5", "lat studiów"],
+        [page.locator("#z-czym-pracuje"), "5", "lat zawodowo"],
+      ];
+      for (const [target, value, label] of steps) {
+        await scrollToShare(target, 0.3);
+        await expect(gauge(page).locator(".gl"), label).toHaveText(label);
+        await expect(gauge(page).locator(".gv"), label).toHaveText(value);
+      }
+    });
+  }
+
+  test("on a phone the intro comes before the gauge bar", async ({ page }) => {
+    await open(page, "/o-mnie/", phone);
+    const [intro, bar, heading] = await Promise.all([
+      box(page.locator(".road-intro")),
+      box(gauge(page)),
+      box(page.locator("#doswiadczenie h2")),
+    ]);
+    expect(bar.top).toBeGreaterThanOrEqual(intro.bottom);
+    expect(heading.top).toBeGreaterThanOrEqual(bar.bottom);
+  });
+
+  test("from 900 px the intro is in the text column, the gauge below it beside the jobs", async ({ page }) => {
+    await open(page, "/o-mnie/", desktop);
+    const [intro, aside, content] = await Promise.all([
+      box(page.locator(".road-intro > *").last()),
+      box(page.locator(".road-aside")),
+      box(page.locator(".road-content")),
+    ]);
+    expect(intro.left).toBe(content.left);
+    expect(aside.right).toBeLessThan(content.left);
+    expect(aside.top).toBeGreaterThanOrEqual(intro.bottom);
+    expect(content.top).toBeGreaterThanOrEqual(intro.bottom);
+  });
+
+  for (const colorScheme of ["dark", "light"] as const) {
+    test(`the years pass contrast, also the one being read (${colorScheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await open(page, "/o-mnie/", desktop);
+      await scrollToShare(jobs(page).nth(1), 0.3);
+      const year = page.locator("li[data-reading] > .km");
+      await expect(year).toHaveText("2022");
+      expect(await contrastBehindText(page, year)).toBeGreaterThanOrEqual(4.5);
+      // And one that is not being read, in its light colours.
+      expect(await contrastBehindText(page, jobs(page).nth(0).locator(".km"))).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});
+
 for (const { path, current, english } of subpages) {
   test.describe(`every subpage: ${path}`, () => {
     const menuButton = (page: Page) => page.locator("header > .menu-button");
@@ -482,7 +629,8 @@ for (const { path, current, english } of subpages) {
           await open(page, path, size);
           await page.waitForLoadState("networkidle");
           const main = page.locator("main");
-          const content = main.locator(".road-content");
+          // The content column and, where a page has one, the intro above it.
+          const content = main.locator(":is(.road-content, .road-intro)");
           // The first and the last of each kind of list item, where the page has them.
           const ends = async (selector: string) => {
             const all = await content.locator(selector).all();
@@ -494,7 +642,7 @@ for (const { path, current, english } of subpages) {
             ...(await main.locator(".app-links a").all()).map((locator) => ({ locator, minimum: 4.5 })),
             ...(await content.locator("h2").all()).map((locator) => ({ locator, minimum: 3 })),
             ...(await content.locator("dt, dd").all()).map((locator) => ({ locator, minimum: 4.5 })),
-            ...(await content.locator("section > p:not(.app-links)").all()).map((locator) => ({
+            ...(await content.locator(":is(section, .road-intro > *) > p:not(.app-links)").all()).map((locator) => ({
               locator,
               minimum: 4.5,
             })),
@@ -503,11 +651,14 @@ for (const { path, current, english } of subpages) {
               ...(await ends("li p")),
               ...(await ends(".item h3")),
               ...(await ends(".item p")),
+              ...(await ends("li > .km")),
             ].map((locator) => ({ locator, minimum: 4.5 })),
             ...(await main.locator(".road-aside :is(.gv, .gl)").all()).map((locator) => ({ locator, minimum: 4.5 })),
           ];
           for (const { locator, minimum } of texts) {
             await locator.scrollIntoViewIfNeeded();
+            // Scrolling may change what the gauge marks as read (a year sign turns blue): let it settle first.
+            await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
             const ratio = await contrastBehindText(page, locator);
             expect.soft(ratio, (await locator.textContent())?.trim().slice(0, 40)).toBeGreaterThanOrEqual(minimum);
           }

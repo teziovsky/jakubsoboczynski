@@ -24,6 +24,9 @@ export type Props = {
  * Every page but the homepage: the headline on the panorama, then the road (src/styles/road.css).
  *
  *   slot "hero"    h1, p.lead and <AppLinks>, in this order; they go straight into <main>
+ *   slot "intro"   optional, the first row of the road, before the gauge: an element with class `side` goes in the
+ *                  gauge column (from 900 px), the other one in the content column; on a phone they come before
+ *                  the gauge bar
  *   slot "aside"   the gauge column, e.g. <Gauge size="aside">; left out, the content takes the whole road
  *                  and the line runs down its middle (`.road-page.full`)
  *   default slot   the content column: <section>s; elements with `data-gauge` drive the aside gauge, and
@@ -32,6 +35,7 @@ export type Props = {
 const { title, description, current } = Astro.props;
 const lang = getLang(Astro.url);
 const aside = Astro.slots.has("aside");
+const intro = Astro.slots.has("intro");
 
 // The same files and breakpoint as the style sheets (tokens.css, road.css and footer.css): pano-sub from
 // 900 px, pano-phone below, in the headline and in the footer alike. One panorama per layout.
@@ -50,6 +54,11 @@ const panoramas: PanoramaSource[] = [
   </div>
 
   <div class:list={["road-page", { full: !aside }]}>
+    {intro && (
+      <div class="road-intro">
+        <slot name="intro" />
+      </div>
+    )}
     {aside && (
       <div class="road-aside">
         <slot name="aside" />

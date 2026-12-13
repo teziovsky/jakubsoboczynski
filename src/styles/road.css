@@ -10,6 +10,8 @@
  *   .road-page      the road; <Gauge size="aside"> in it is a card below 900 px
  *   .road-aside     the gauge column, the gauge in it sticks
  *   .road-page.full no gauge column: the content takes the whole road, the line runs down its middle
+ *   .road-intro     optional first row, before the gauge: its `.side` child in the gauge column, the other in the
+ *                   content column; the gauge and the content move to the second row
  *   .road-content   the content column
  *
  * Subpages (<SubpageLayout>, src/components/site/subpage-layout.astro; rules at the end): the headline, the
@@ -19,6 +21,8 @@
   /* Side margin and the space on both sides of the line: 112 and 60 px at 1440 px, less in narrower windows. */
   --road-pad: clamp(24px, 11.2vw - 49px, 112px);
   --road-gap: clamp(24px, 6.4vw - 32px, 60px);
+  /* The track of the middle line, between the two gaps. */
+  --road-line: clamp(20px, 2.8vw, 40px);
 
   & body {
     background: var(--ground) 0 0 / 240px;
@@ -111,7 +115,7 @@
       display: grid;
       /* The side margins are tracks, each with a gap next to it, hence the subtraction. */
       grid-template-columns:
-        calc(var(--road-pad) - var(--road-gap)) [aside] clamp(320px, 23.6vw, 340px) [line] clamp(20px, 2.8vw, 40px)
+        calc(var(--road-pad) - var(--road-gap)) [aside] clamp(320px, 23.6vw, 340px) [line] var(--road-line)
         [content] minmax(0, 660px) calc(var(--road-pad) - var(--road-gap));
       column-gap: var(--road-gap);
       margin-top: -20px;
@@ -142,6 +146,31 @@
 
     & .road-content {
       grid-area: 1 / content;
+    }
+
+    /* The intro is the first row (130 px above the second at 1440 px), the line runs past both. */
+    & .road-page:has(> .road-intro) {
+      row-gap: clamp(90px, 9vw, 130px);
+
+      &::before {
+        grid-row: 1 / span 2;
+      }
+    }
+
+    & .road-intro {
+      display: contents;
+
+      & > * {
+        grid-area: 1 / content;
+      }
+
+      & > .side {
+        grid-area: 1 / aside;
+      }
+
+      & ~ :is(.road-aside, .road-content) {
+        grid-row: 2;
+      }
     }
 
     /* Without the gauge column the content takes the whole road, and the line runs down its middle, under it. */
@@ -213,6 +242,11 @@
     margin-bottom: 68px;
   }
 
+  /* A headline alone keeps the room of the lead and the buttons, so the mountains stay below it. */
+  & main:not(:has(> .lead, > .app-links)) > h1 {
+    margin-bottom: var(--alone-pad);
+  }
+
   /* On the panorama the second button is a dark glass, like the contact button of the header. */
   & main > .app-links a:not(.primary) {
     background: var(--out);
@@ -260,7 +294,7 @@
     color: var(--hd);
   }
 
-  & .road-content p {
+  & :is(.road-content, .road-intro) p {
     margin: 12px 0 0;
   }
 
@@ -290,7 +324,7 @@
   }
 
   /* Links in a sentence: as tall as a finger, without moving the lines apart. */
-  & .road-content p:not(.app-links) > a {
+  & :is(.road-content, .road-intro) p:not(.app-links) > a {
     padding-block: 12px;
     color: var(--hd);
     text-decoration-color: var(--nd);
@@ -305,7 +339,7 @@
   }
 
   @media (hover: hover) {
-    & .road-content p:not(.app-links) > a:hover {
+    & :is(.road-content, .road-intro) p:not(.app-links) > a:hover {
       text-decoration-thickness: 2px;
     }
 
@@ -397,6 +431,7 @@
       --text-pad: 22px;
       --h1-top: 12px;
       --below-text: 230px;
+      --alone-pad: 130px;
       /* The panorama in units of the 390 px design, at most 1.25 px. */
       --fu: min(100vw / 390, 1.25px);
 
@@ -456,9 +491,13 @@
         box-shadow: none;
       }
 
-      /* The bar reaches up into the panorama. */
+      /* The bar reaches up into the panorama, or follows the intro. */
       & .road-aside {
         margin: -58px -6px 40px;
+      }
+
+      & .road-intro + .road-aside {
+        margin-top: 90px;
       }
     }
   }
@@ -487,6 +526,7 @@
      * wider windows keep the highest peak on the left (20.5vw over the road) 10 px under the lead.
      */
     --below-text: max(15.8vw, 20.5vw - 67px);
+    --alone-pad: 140px;
 
     & main > h1 {
       max-width: 900px;
