@@ -40,7 +40,9 @@ function apply(theme: Theme, animate: boolean) {
     syncButtons(theme);
   };
   if (animate && theme !== getTheme() && document.startViewTransition && !isCalm()) {
-    document.startViewTransition(update);
+    // The slower fade of a theme change (site.css); a page change keeps the browser's own.
+    root.classList.add("theme-fade");
+    document.startViewTransition(update).finished.finally(() => root.classList.remove("theme-fade"));
   } else {
     update();
   }

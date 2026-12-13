@@ -5,7 +5,7 @@ import AppLinks from "@/components/shared/app-links.astro";
 import Logo from "@/components/shared/logo.astro";
 import Road from "@/components/shared/road.astro";
 import type { Languages } from "@/i18n/ui";
-import { getLocalizedPath, useTranslations } from "@/i18n/utils";
+import { getLocalizedPath, languageLinkName, useTranslations } from "@/i18n/utils";
 import { fixOrphans } from "@/lib/typography";
 import "@/styles/footer.css";
 
@@ -73,7 +73,7 @@ const nav = [
         href={alternate ?? getLocalizedPath(Astro.url.pathname, other)}
         hreflang={other}
         lang={other}
-        aria-label={`${t("nav.language")}, ${t("nav.language-name")}`}
+        aria-label={languageLinkName(lang)}
       >
         <span class="board" aria-hidden="true" />
         <span class="label">{t("nav.language")}</span>

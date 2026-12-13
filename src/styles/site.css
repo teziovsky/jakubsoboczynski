@@ -65,8 +65,8 @@ button {
   }
 }
 
-/* Theme change, see src/scripts/theme.ts */
-::view-transition-old(root),
-::view-transition-new(root) {
+/* Theme change only, see src/scripts/theme.ts; a page change keeps the browser's own fade. */
+html.theme-fade::view-transition-old(root),
+html.theme-fade::view-transition-new(root) {
   animation-duration: 0.55s;
 }

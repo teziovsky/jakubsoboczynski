@@ -350,7 +350,7 @@
     margin-top: 64px;
     font-size: 0.875rem;
     line-height: 1.5;
-    color: light-dark(#3b4249, #a9aeba);
+    color: var(--mu);
   }
 
   @media (hover: hover) {

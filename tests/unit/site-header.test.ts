@@ -3,7 +3,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { describe, expect, test } from "vitest";
 
 import SiteHeader from "@/components/site/site-header.astro";
-import { getLocalizedPath } from "@/i18n/utils";
+import { getLocalizedPath, languageLinkName } from "@/i18n/utils";
 
 type Props = { variant?: "home" | "subpage"; current?: "wayfold" | "projects" | "about" | "uses" };
 type Anchor = { text: string; attrs: Record<string, string> };
@@ -117,4 +117,9 @@ describe("home header", () => {
     expect(controls).toHaveLength(2);
     expect(controls.filter((tag) => /popovertargetaction="?hide"?/.test(tag))).toHaveLength(1);
   });
+});
+
+test("the language link is named by what it shows first, then by the language", () => {
+  expect(languageLinkName("pl")).toBe("EN, English");
+  expect(languageLinkName("en")).toBe("PL, Polski");
 });

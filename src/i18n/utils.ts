@@ -13,6 +13,15 @@ export function useTranslations(lang: keyof typeof ui) {
   };
 }
 
+/**
+ * The name of the link to the other language: what it shows ("EN") first, then the language, so speech input can
+ * say what it sees (WCAG 2.5.3).
+ */
+export function languageLinkName(lang: keyof typeof ui) {
+  const t = useTranslations(lang);
+  return `${t("nav.language")}, ${t("nav.language-name")}`;
+}
+
 /** Normalize a pathname to a trailing-slash form (except bare empty). */
 function withTrailingSlash(pathname: string) {
   if (!pathname || pathname === "/") return "/";

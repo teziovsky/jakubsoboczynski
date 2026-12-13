@@ -276,12 +276,19 @@ test("a sideways swipe does not go back a page in the cockpit, elsewhere it stil
 
 test("a window made narrower than 80em in the middle of a turn leaves nothing turned", async ({ page }) => {
   await openCockpit(page, desktop);
-  await swipe(page, 300);
-  expect(await inlineTransforms(page)).not.toEqual([]);
+  // Sideways scrolling goes on until the window has changed, so the wheel cannot have sprung back by itself.
+  await page.evaluate(() => {
+    const target = document.elementFromPoint(720, 300) ?? document.body;
+    const push = () => target.dispatchEvent(new WheelEvent("wheel", { deltaX: 60, bubbles: true }));
+    (window as unknown as { steering: ReturnType<typeof setInterval> }).steering = setInterval(push, 16);
+  });
+  await expect.poll(() => inlineTransforms(page)).not.toEqual([]);
   // The road layout: the cockpit and its wheel are gone, and nothing may stay turned for when they come back.
-  // Checked at once: left alone, the wheel would take over half a second to spring back by itself.
   await page.setViewportSize(road);
-  await expect.poll(() => inlineTransforms(page), { timeout: 150 }).toEqual([]);
+  await page.evaluate(() =>
+    clearInterval((window as unknown as { steering: ReturnType<typeof setInterval> }).steering),
+  );
+  await expect.poll(() => inlineTransforms(page), { timeout: 300 }).toEqual([]);
   await page.setViewportSize(desktop);
   await expect.poll(() => inlineTransforms(page)).toEqual([]);
 });
