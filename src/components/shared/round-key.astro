@@ -6,8 +6,8 @@ export type Props = Omit<HTMLAttributes<"a">, "type"> & Omit<HTMLAttributes<"but
 
 /**
  * A round key on the dashboard: a metal ring with a cap in it, 60 px across, scaled by its parent. The cap holds
- * the face (the slot, an icon) over a lamp. The cap goes down when the key is pressed, or while `aria-pressed` is
- * true; the lamp is lit while `aria-pressed` is true, or for a link that is not a toggle, with `data-on`.
+ * the face (the slot, an icon) over a lamp. The cap goes down when the key is pressed, and stays down with the
+ * lamp lit while `aria-pressed` is true, or, for a link that is not a toggle, with `data-on`.
  */
 const { href, class: className, ...rest } = Astro.props;
 const Tag = href ? "a" : "button";
@@ -82,9 +82,10 @@ const Tag = href ? "a" : "button";
       box-shadow 0.25s 0.06s;
   }
 
-  .rk[aria-pressed="true"] .cap {
+  /* The dashboard is dark in both themes, so the dark-theme link blue, not the theme's --lk. */
+  .rk:is([aria-pressed="true"], [data-on]) .cap {
     transform: translateY(1px) scale(0.965);
-    color: var(--lk);
+    color: #a9ccff;
     background: radial-gradient(circle at 50% 85%, #26292f, #17191d 60%, #101114);
     box-shadow:
       inset 0 3px 5px #000b,
@@ -92,7 +93,7 @@ const Tag = href ? "a" : "button";
       0 0 0 1px #000;
   }
 
-  .rk[aria-pressed="true"] .cap > :global(svg) {
+  .rk:is([aria-pressed="true"], [data-on]) .cap > :global(svg) {
     filter: drop-shadow(0 0 5px var(--lg));
   }
 
