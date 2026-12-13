@@ -1,0 +1,64 @@
+---
+// `?url` gives the same files the style sheet uses (tokens.css), so the preload is not a second download.
+import phoneDark from "@/assets/world/pano-phone-dark.avif?url";
+import phoneLight from "@/assets/world/pano-phone-light.avif?url";
+import subDark from "@/assets/world/pano-sub-dark.avif?url";
+import subLight from "@/assets/world/pano-sub-light.avif?url";
+import { getLang } from "@/i18n/utils";
+import SiteLayout from "@/layouts/site-layout.astro";
+import type { PanoramaSource } from "@/lib/head-script";
+import { WIDE_QUERY } from "@/scripts/layout";
+import "@/styles/road.css";
+
+import SiteFooter from "./site-footer.astro";
+import SiteHeader, { type Props as HeaderProps } from "./site-header.astro";
+
+export type Props = {
+  title: string;
+  description: string;
+  /** The page being shown, marked in the header. */
+  current: NonNullable<HeaderProps["current"]>;
+};
+
+/*
+ * Every page but the homepage: the headline on the panorama, then the road (src/styles/road.css).
+ *
+ *   slot "hero"    h1, p.lead and <AppLinks>, in this order; they go straight into <main>
+ *   slot "aside"   the gauge column, e.g. <Gauge size="aside">; left out, the column stays empty
+ *   default slot   the content column: <section>s; elements with `data-gauge` drive the aside gauge
+ *                  (src/scripts/subpage.ts)
+ */
+const { title, description, current } = Astro.props;
+const lang = getLang(Astro.url);
+
+// The same files and breakpoint as the style sheets (tokens.css, road.css and footer.css): pano-sub from
+// 900 px, pano-phone below, in the headline and in the footer alike. One panorama per layout.
+const panoramas: PanoramaSource[] = [
+  { query: WIDE_QUERY, dark: subDark, light: subLight },
+  { dark: phoneDark, light: phoneLight },
+];
+---
+
+<SiteLayout title={title} description={description} class="subpage" panoramas={panoramas}>
+  <SiteHeader slot="header" lang={lang} variant="subpage" current={current} />
+
+  <slot name="hero" />
+  <div class="road-hero" aria-hidden="true">
+    <div class="pano"></div>
+  </div>
+
+  <div class="road-page">
+    <div class="road-aside">
+      <slot name="aside" />
+    </div>
+    <div class="road-content">
+      <slot />
+    </div>
+  </div>
+
+  <SiteFooter slot="footer" lang={lang} />
+</SiteLayout>
+
+<script>
+  import "@/scripts/subpage";
+</script>

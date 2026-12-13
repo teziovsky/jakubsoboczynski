@@ -214,8 +214,11 @@ if (variant === "home") {
     }
   }
 
-  /* Below about 1000 px (less with a classic scrollbar) the row only fits with smaller gaps. */
-  @media (min-width: 900px) and (max-width: 999.98px) {
+  /*
+   * Below about 1000 px (less with a classic scrollbar) the row only fits with smaller gaps. In em, so a larger
+   * default font, which makes "Napisz do mnie" wider, widens the band too (1250 px at 20 px).
+   */
+  @media (min-width: 900px) and (max-width: 62.49em) {
     header {
       gap: 0 20px;
     }

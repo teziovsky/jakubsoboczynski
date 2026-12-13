@@ -11,8 +11,8 @@
  *   .road-aside     the gauge column, the gauge in it sticks
  *   .road-content   the content column
  *
- * Subpages (`<SiteLayout class="subpage">`, rules at the end): the headline, the lead and the buttons on the
- * panorama, then the road with the sticky gauge, which is a bar at the top of a phone.
+ * Subpages (<SubpageLayout>, src/components/site/subpage-layout.astro; rules at the end): the headline, the
+ * lead and the buttons on the panorama, then the road with the sticky gauge, which is a bar at the top of a phone.
  */
 :root:not([data-layout="cockpit"]) {
   /* Side margin and the space on both sides of the line: 112 and 60 px at 1440 px, less in narrower windows. */
@@ -146,8 +146,9 @@
 }
 
 /*
- * Subpages. <main> holds, in this order: h1, p.lead, the app links, .road-hero (with a div.pano inside) and
- * .road-page. The hero lies under the first four rows; the fourth keeps the mountains clear of the text.
+ * Subpages (<SubpageLayout>). <main> holds, in this order: h1, p.lead, the app links, .road-hero (with a div.pano
+ * inside) and .road-page. The hero lies under the first four rows; the fourth keeps the mountains clear of the
+ * text. Anything else put in the hero slot needs a row of its own here.
  */
 :root:not([data-layout="cockpit"]) .subpage {
   & main {
@@ -245,6 +246,74 @@
 
   & .road-content .app-links {
     margin-top: 22px;
+  }
+
+  /*
+   * Content blocks any subpage can use inside a section:
+   *   ol.items / div.items   a list of steps or cases, each an h3 and an optional p; a step the aside gauge
+   *                          shows gets `data-reading` (src/scripts/subpage.ts)
+   *   dl.facts               short facts on a <RoadSign>: dt the label, dd the value (may be left out)
+   *   div.shots              two screenshots side by side
+   */
+  & .road-content .items {
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+
+    & > * {
+      padding: 17px 0 18px;
+      border-top: 1px solid var(--ln);
+    }
+
+    & h3 {
+      transition: color 0.3s;
+    }
+
+    /* --act, darker in the light theme: #0a4fb5 measures about 4.1:1 on the darkest grains of the concrete. */
+    & [data-reading] h3 {
+      color: light-dark(#083f91, var(--act));
+    }
+  }
+
+  & .road-content .facts {
+    margin: 16px 0 0;
+
+    & dt {
+      margin-top: 11px;
+      padding-top: 11px;
+      border-top: 1px solid #ffffff4d;
+      font-size: 0.8824rem;
+      /* The muted colour of the sign is too faint on its lighter green in the light theme. */
+      color: var(--ld);
+    }
+
+    & dd {
+      margin: 0;
+      font-weight: 500;
+      line-height: 1.4;
+      color: var(--hd);
+    }
+  }
+
+  & .road-content .shots {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 26px;
+
+    & img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      box-shadow: 0 0 0 1px var(--ln);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-layout="cockpit"]) .subpage .road-content .items h3 {
+    transition: none;
   }
 }
 
@@ -383,6 +452,36 @@
 
     & .road-content h3 {
       font-size: 1.0526em;
+    }
+
+    & .road-content .facts {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      margin-top: 20px;
+
+      & dt,
+      & dd {
+        margin: 0;
+        padding: 13px 0 11px;
+        border-top: 1px solid #ffffff4d;
+        /* 18 px at 1440 px. */
+        font-size: 0.9474em;
+      }
+
+      /* A label without a value takes the whole row. */
+      & dt:is(:last-child, :has(+ dt)) {
+        grid-column: 1 / -1;
+      }
+    }
+
+    & .road-content .shots {
+      gap: 24px;
+      width: min(500px, 100%);
+      margin-top: 34px;
+
+      & img {
+        border-radius: 28px;
+      }
     }
   }
 }

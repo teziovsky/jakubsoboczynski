@@ -1,23 +1,13 @@
 ---
 import { getCollection, getEntry, render } from "astro:content";
 
-// `?url` gives the same files the style sheet uses (tokens.css), so the preload is not a second download.
-import phoneDark from "@/assets/world/pano-phone-dark.avif?url";
-import phoneLight from "@/assets/world/pano-phone-light.avif?url";
-import subDark from "@/assets/world/pano-sub-dark.avif?url";
-import subLight from "@/assets/world/pano-sub-light.avif?url";
 import AppLinks from "@/components/shared/app-links.astro";
 import Gauge from "@/components/shared/gauge.astro";
 import RoadSign from "@/components/shared/road-sign.astro";
-import SiteFooter from "@/components/site/site-footer.astro";
-import SiteHeader from "@/components/site/site-header.astro";
+import SubpageLayout from "@/components/site/subpage-layout.astro";
 import { getLang } from "@/i18n/utils";
-import SiteLayout from "@/layouts/site-layout.astro";
 import type { GaugeFace } from "@/lib/gauge-state";
-import type { PanoramaSource } from "@/lib/head-script";
 import { fixOrphans } from "@/lib/typography";
-import { WIDE_QUERY } from "@/scripts/layout";
-import "@/styles/road.css";
 
 const lang = getLang(Astro.url);
 const page = await getEntry("page", `${lang}/wayfold`);
@@ -34,186 +24,75 @@ const sections = await Promise.all(
     Content: (await render(entry)).Content,
   })),
 );
-// Every face once, in reading order; a face that comes back (the end returns to the start) keeps its id.
-const faces = [
-  ...new Map(
-    sections
-      .flatMap((section) => [section.gauge, ...section.items.map((item) => item.gauge)])
-      .filter((face): face is GaugeFace => !!face)
-      .map((face) => [face.id, face]),
-  ).values(),
-];
-// The footer of a phone shows pano-phone, so its headline does too: one panorama per layout.
-const panoramas: PanoramaSource[] = [
-  { query: WIDE_QUERY, dark: subDark, light: subLight },
-  { dark: phoneDark, light: phoneLight },
-];
+// Every face once, in reading order. A face may come back (the end returns to the start) under the same id,
+// but only unchanged: the gauge draws each id once, so a changed copy would never be shown.
+const faces = new Map<string, GaugeFace>();
+for (const face of sections.flatMap((section) => [section.gauge, ...section.items.map((item) => item.gauge)])) {
+  if (!face) continue;
+  const known = faces.get(face.id);
+  if (known && JSON.stringify(known) !== JSON.stringify(face)) {
+    throw new Error(`Gauge face "${face.id}" appears twice with different values on the Wayfold page ("${lang}")`);
+  }
+  faces.set(face.id, face);
+}
 const { title, description, heading, lead, links } = page.data;
 ---
 
-<SiteLayout title={title} description={description} class="subpage" panoramas={panoramas}>
-  <SiteHeader slot="header" lang={lang} variant="subpage" current="wayfold" />
+<SubpageLayout title={title} description={description} current="wayfold">
+  <Fragment slot="hero">
+    <h1>{fixOrphans(heading, lang)}</h1>
+    {lead && <p class="lead">{fixOrphans(lead, lang)}</p>}
+    <AppLinks links={links} lang={lang} />
+  </Fragment>
 
-  <h1>{fixOrphans(heading, lang)}</h1>
-  {lead && <p class="lead">{fixOrphans(lead, lang)}</p>}
-  <AppLinks links={links} lang={lang} />
-  <div class="road-hero" aria-hidden="true">
-    <div class="pano"></div>
-  </div>
+  <Gauge slot="aside" faces={[...faces.values()]} lang={lang} size="aside" />
 
-  <div class="road-page">
-    <div class="road-aside">
-      <Gauge faces={faces} lang={lang} size="aside" />
-    </div>
-    <div class="road-content">
-      {sections.map(({ id, heading, kind, items, links, gauge, Content }) => {
-        const title = <h2 id={`${id}-heading`}>{fixOrphans(heading, lang)}</h2>;
-        return (
-          <section id={id} aria-labelledby={`${id}-heading`} data-gauge={gauge?.id}>
-            {kind === "text" && items.length > 0 ? (
-              <RoadSign>
-                {title}
-                <Content />
-                <dl class="facts">
-                  {items.map((item) => (
-                    <>
-                      <dt>{fixOrphans(item.title, lang)}</dt>
-                      <dd>{item.text && fixOrphans(item.text, lang)}</dd>
-                    </>
-                  ))}
-                </dl>
-                <AppLinks links={links} lang={lang} />
-              </RoadSign>
-            ) : (
-              <>
-                {title}
-                <Content />
-                {kind === "timeline" && (
-                  <ol class="items">
-                    {items.map((item) => (
-                      <li data-gauge={item.gauge?.id}>
-                        <h3>{fixOrphans(item.title, lang)}</h3>
-                        {item.text && <p>{fixOrphans(item.text, lang)}</p>}
-                      </li>
-                    ))}
-                  </ol>
-                )}
-                {kind === "cases" && (
-                  <div class="items">
-                    {items.map((item) => (
-                      <div class="item" data-gauge={item.gauge?.id}>
-                        <h3>{fixOrphans(item.title, lang)}</h3>
-                        {item.text && <p>{fixOrphans(item.text, lang)}</p>}
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <AppLinks links={links} lang={lang} />
-              </>
+  {sections.map(({ id, heading, kind, items, links, gauge, Content }) => {
+    const title = <h2 id={`${id}-heading`}>{fixOrphans(heading, lang)}</h2>;
+    return (
+      <section id={id} aria-labelledby={`${id}-heading`} data-gauge={gauge?.id}>
+        {kind === "text" && items.length > 0 ? (
+          <RoadSign>
+            {title}
+            <Content />
+            <dl class="facts">
+              {items.map((item) => (
+                <>
+                  <dt>{fixOrphans(item.title, lang)}</dt>
+                  {item.text && <dd>{fixOrphans(item.text, lang)}</dd>}
+                </>
+              ))}
+            </dl>
+            <AppLinks links={links} lang={lang} />
+          </RoadSign>
+        ) : (
+          <>
+            {title}
+            <Content />
+            {kind === "timeline" && (
+              <ol class="items">
+                {items.map((item) => (
+                  <li data-gauge={item.gauge?.id}>
+                    <h3>{fixOrphans(item.title, lang)}</h3>
+                    {item.text && <p>{fixOrphans(item.text, lang)}</p>}
+                  </li>
+                ))}
+              </ol>
             )}
-          </section>
-        );
-      })}
-    </div>
-  </div>
-
-  <SiteFooter slot="footer" lang={lang} />
-</SiteLayout>
-
-<script>
-  import "@/scripts/subpage";
-</script>
-
-<style>
-  .items {
-    margin: 20px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .items > * {
-    padding: 17px 0 18px;
-    border-top: 1px solid var(--ln);
-  }
-
-  .items h3 {
-    transition: color 0.3s;
-  }
-
-  .items p {
-    margin-top: 4px;
-  }
-
-  /* The step of the road the gauge is showing. */
-  li[data-reading] h3 {
-    color: var(--act);
-  }
-
-  .facts {
-    margin: 16px 0 0;
-  }
-
-  dt {
-    margin-top: 11px;
-    padding-top: 11px;
-    border-top: 1px solid #ffffff4d;
-    font-size: 0.8824rem;
-    /* The muted colour of the sign is too faint on its lighter green in the light theme. */
-    color: var(--ld);
-  }
-
-  dd {
-    margin: 0;
-    font-weight: 500;
-    line-height: 1.4;
-    color: var(--hd);
-  }
-
-  section :global(.shots) {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-top: 26px;
-  }
-
-  section :global(.shots img) {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 18px;
-    box-shadow: 0 0 0 1px var(--ln);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .items h3 {
-      transition: none;
-    }
-  }
-
-  @media (min-width: 900px) {
-    .facts {
-      display: grid;
-      grid-template-columns: 150px 1fr;
-      margin-top: 20px;
-    }
-
-    dt,
-    dd {
-      margin: 0;
-      padding: 13px 0 11px;
-      border-top: 1px solid #ffffff4d;
-      /* 18 px at 1440 px. */
-      font-size: 0.9474em;
-    }
-
-    section :global(.shots) {
-      gap: 24px;
-      width: min(500px, 100%);
-      margin-top: 34px;
-    }
-
-    section :global(.shots img) {
-      border-radius: 28px;
-    }
-  }
-</style>
+            {kind === "cases" && (
+              <div class="items">
+                {items.map((item) => (
+                  <div class="item" data-gauge={item.gauge?.id}>
+                    <h3>{fixOrphans(item.title, lang)}</h3>
+                    {item.text && <p>{fixOrphans(item.text, lang)}</p>}
+                  </div>
+                ))}
+              </div>
+            )}
+            <AppLinks links={links} lang={lang} />
+          </>
+        )}
+      </section>
+    );
+  })}
+</SubpageLayout>
