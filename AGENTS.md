@@ -4,7 +4,7 @@
 
 - `pnpm run fix` is the broad local cleanup path: format, ESLint `--fix`, then `astro check`.
 - For focused verification use `pnpm run typecheck` (`astro check`) and `pnpm run build`.
-- `pnpm test` runs Vitest unit tests (`tests/unit`, `@` alias works). `pnpm test:e2e` builds the site, serves it with `astro preview` on port 8010 and runs Playwright (`tests/e2e`) in chromium, webkit and firefox. For a quick run reuse the build: `SKIP_BUILD=1 pnpm test:e2e --project=chromium tests/e2e/theme.spec.ts`.
+- `pnpm test` runs Vitest unit tests (`tests/unit`, `@` alias works). `pnpm test:e2e` builds the site, serves it with `astro preview` on port 8010 and runs Playwright (`tests/e2e`) in chromium and webkit. Local runs use 3 workers and no traces; `PW_WORKERS=<n>`, `PW_TRACE=1` and `PW_FIREFOX=1` (adds the firefox project) change that, CI runs everything. While iterating run only the spec you changed, reusing the build: `SKIP_BUILD=1 pnpm test:e2e --project=chromium tests/e2e/theme.spec.ts`. Avoid `--repeat-each`.
 - Avoid `pnpm run clean` unless intentionally deleting dependencies and lockfiles; it removes `.astro`, `dist`, `node_modules`, `package-lock.json`, `pnpm-lock.yaml`, and `bun.lockb`.
 
 ## App Shape
