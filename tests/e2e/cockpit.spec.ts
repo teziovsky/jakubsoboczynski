@@ -1,4 +1,5 @@
 import { type Page, chromium, expect, test } from "@playwright/test";
+import sharp from "sharp";
 
 import { cockpitWindows, openCockpit, sectionIds } from "./helpers/cockpit";
 
@@ -292,7 +293,7 @@ test("contact tab works across the footer", async ({ page, browserName }) => {
 
 test("the cockpit header has no duplicates of the screen and the dashboard", async ({ page }) => {
   await openCockpit(page, desktop);
-  await expect(page.locator("header a:visible")).toHaveText(["Jakub Soboczyński", "Projekty", "O mnie", "Uses", "EN"]);
+  await expect(page.locator("header a:visible")).toHaveText(["Jakub Soboczyński", "Projekty", "O mnie", "Uses"]);
   await expect(page.getByRole("button", { name: "Tryb ciemny" })).toHaveCount(1);
   await expect(page.locator(".road-only:visible")).toHaveCount(0);
 });
@@ -391,21 +392,30 @@ test("the car is the same in both themes, the world is not", async ({ page }) =>
     mirrorGlass: { x: 1030, y: 5, width: 200, height: 40 },
   };
   const shots = async () => {
-    const taken: Record<string, string> = {};
+    const taken: Record<string, Buffer> = {};
     for (const [name, clip] of Object.entries(parts)) {
-      taken[name] = (await page.screenshot({ clip })).toString("base64");
+      taken[name] = await sharp(await page.screenshot({ clip }))
+        .removeAlpha()
+        .raw()
+        .toBuffer();
     }
     return taken;
   };
+  /** The largest difference in any channel of any pixel, 0 to 255. */
+  const difference = (a: Buffer, b: Buffer) =>
+    a.reduce((most, value, index) => Math.max(most, Math.abs(value - (b[index] ?? 0))), 0);
   const dark = await shots();
   await page.getByRole("button", { name: "Tryb ciemny" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.mouse.move(700, 300);
   const light = await shots();
   for (const part of ["wheelAndDial", "screen", "mirrorFrame", "pillar"]) {
-    expect(light[part] === dark[part], `${part} is unchanged`).toBe(true);
+    // Once the theme key has moved, Chromium may draw the language key next to it a step or two lighter or darker.
+    expect(difference(light[part] as Buffer, dark[part] as Buffer), `${part} is unchanged`).toBeLessThanOrEqual(3);
   }
-  for (const part of ["sky", "mirrorGlass"]) expect(light[part] === dark[part], `${part} changes`).toBe(false);
+  for (const part of ["sky", "mirrorGlass"]) {
+    expect(difference(light[part] as Buffer, dark[part] as Buffer), `${part} changes`).toBeGreaterThan(3);
+  }
 });
 
 test("the round button is pressed first, then the world changes", async ({ page }) => {

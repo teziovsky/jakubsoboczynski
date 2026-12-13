@@ -1,0 +1,97 @@
+---
+import type { Languages } from "@/i18n/ui";
+import { getLocalizedPath, useTranslations } from "@/i18n/utils";
+
+export type Props = {
+  lang: Languages;
+};
+
+/**
+ * The language link of the cockpit: a round key on the dashboard, the mirror image of the theme key, with the
+ * code of the other language on its cap. It leads where the language link of the header does.
+ */
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const other = lang === "pl" ? "en" : "pl";
+const code = t("nav.language");
+---
+
+<a
+  class="rk"
+  href={getLocalizedPath(Astro.url.pathname, other)}
+  hreflang={other}
+  lang={other}
+  aria-label={`${code}, ${t("nav.language-name")}`}
+>
+  <span class="cap">{code}</span>
+</a>
+
+<!-- The shell and the cap of the theme key on the dashboard (src/components/shared/theme-button.astro). -->
+<style>
+  .rk {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    text-decoration: none;
+    background:
+      radial-gradient(circle, #000 62%, #0000 63%),
+      conic-gradient(from 200deg, #23252a, #7d828b 18%, #2c2f35 34%, #1a1c20 52%, #5f646d 70%, #26282d 86%, #23252a);
+    box-shadow:
+      0 1px 0 #ffffff26,
+      0 -1px 0 #000a,
+      0 2px 6px #0008;
+  }
+
+  .rk:focus-visible {
+    outline-color: #8fbcff;
+  }
+
+  .cap {
+    display: grid;
+    place-items: center;
+    width: 47px;
+    height: 47px;
+    padding-top: var(--text-drop);
+    border-radius: 50%;
+    /* The key is scaled with the car; the code keeps at least the size of text on the screen. */
+    font-size: calc(16px * var(--ks, 1) / var(--k, 1));
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    color: #c9cdd5;
+    background: radial-gradient(circle at 50% 18%, #4a4e57, #2b2e34 55%, #1e2024);
+    box-shadow:
+      inset 0 1.5px 1px #ffffff47,
+      inset 0 -2px 3px #0007,
+      0 4px 5px #000c,
+      0 1px 1px #000;
+    transform: translateY(-2px);
+    transition:
+      transform 0.22s cubic-bezier(0.3, 1.7, 0.5, 1),
+      box-shadow 0.16s;
+  }
+
+  /* The colour eases only under the mouse: on load the code must not fade in from the colour of a plain link. */
+  @media (hover: hover) {
+    .rk:hover .cap {
+      color: #fff;
+      transition:
+        transform 0.22s cubic-bezier(0.3, 1.7, 0.5, 1),
+        box-shadow 0.16s,
+        color 0.25s;
+    }
+  }
+
+  .rk:active .cap {
+    transform: translateY(3px) scale(0.925);
+    transition:
+      transform 0.06s,
+      box-shadow 0.06s;
+    box-shadow:
+      inset 0 4px 8px #000,
+      inset 0 -1px 0 #ffffff14,
+      0 0 0 1px #000;
+  }
+</style>

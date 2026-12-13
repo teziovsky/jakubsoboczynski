@@ -1,5 +1,6 @@
 ---
 import Hud from "@/components/cockpit/hud.astro";
+import LanguageKey from "@/components/cockpit/language-key.astro";
 import Peaks from "@/components/cockpit/peaks.astro";
 import SteeringWheel from "@/components/cockpit/steering-wheel.astro";
 import WheelKeys from "@/components/cockpit/wheel-keys.astro";
@@ -127,8 +128,11 @@ const flat = "M620 594Q1000 590 1440 622";
     <div class="keys">
       <WheelKeys keys={["up", "down", "ok", "cruise", "peaks", "email"]} email={email} lang={lang} />
     </div>
-    <div class="theme-key">
+    <div class="round-key theme-key">
       <ThemeButton variant="dash" />
+    </div>
+    <div class="round-key language-key">
+      <LanguageKey lang={lang} />
     </div>
   </div>
 
@@ -390,11 +394,23 @@ const flat = "M620 594Q1000 590 1440 622";
     grid-column: 5;
   }
 
-  .theme-key {
-    left: calc(14 * var(--u));
-    bottom: calc(200 * var(--u) + var(--rise));
+  /*
+   * Two round keys on the face of the dashboard, 60 units across, one on each side of the wheel and clear of its
+   * rim. Like the dashboard they rise with --rise, which is never less than the --lift of the wheel.
+   */
+  .round-key {
+    bottom: calc(212 * var(--u) + var(--rise));
     transform: scale(var(--k));
     transform-origin: 0 100%;
+  }
+
+  .theme-key {
+    left: calc(12 * var(--u));
+  }
+
+  /* The mirror image of the theme key about the axis of the wheel, x 300: 600 - 12 - 60. */
+  .language-key {
+    left: calc(528 * var(--u));
   }
 
   /* On the windscreen above the wheel: 21 units over the hump of the dashboard. */
