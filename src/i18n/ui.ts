@@ -52,6 +52,7 @@ export const ui = {
     "nav.menu": "Menu",
     "nav.language": "EN",
     "nav.language-name": "English",
+    "nav.on-this-page": "Na tej stronie",
 
     "home.tabs.aria-label": "Sekcje strony głównej",
 
@@ -119,6 +120,7 @@ export const ui = {
     "nav.menu": "Menu",
     "nav.language": "PL",
     "nav.language-name": "Polski",
+    "nav.on-this-page": "On this page",
 
     "home.tabs.aria-label": "Home page sections",
 

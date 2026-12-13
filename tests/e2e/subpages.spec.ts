@@ -10,14 +10,20 @@ const desk = { width: 1024, height: 768 };
 const desktop = { width: 1440, height: 900 };
 const name = ({ width, height }: Size) => `${width}x${height}`;
 
+/** An address the site does not have, so the server answers with the 404 page. */
+const missing = "/nie-ma-takiej-strony/";
+
 /**
  * Every page on <SubpageLayout>. The tests in "every subpage" run for each; a new page only adds its entry.
- * `current` is its name in the header, `english` the address of its English version.
+ * `current` is its name in the header (none for the 404 page), `english` the address its language link leads to.
  */
-const subpages = [
+const subpages: { path: string; current?: string; english: string }[] = [
   { path: "/wayfold/", current: "Wayfold", english: "/en/wayfold/" },
   { path: "/projekty/", current: "Projekty", english: "/en/projekty/" },
   { path: "/o-mnie/", current: "O mnie", english: "/en/o-mnie/" },
+  { path: "/uses/", current: "Uses", english: "/en/uses/" },
+  // No English 404 page yet: its language link leads to the English homepage.
+  { path: missing, english: "/en/" },
 ];
 
 async function open(page: Page, path: string, size: Size) {
@@ -386,6 +392,16 @@ test.describe("Projects page", () => {
     });
   }
 
+  test("from 900 px an address with a project leaves room above its heading", async ({ page }) => {
+    await open(page, "/projekty/#deskhand", desktop);
+    await expect(extensions(page)).toHaveAttribute("data-tabs-ready", "");
+    const heading = page.locator("#deskhand h2");
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    const { top } = await box(heading);
+    expect(top).toBeGreaterThanOrEqual(24);
+    expect(top).toBeLessThanOrEqual(64);
+  });
+
   for (const colorScheme of ["dark", "light"] as const) {
     for (const size of [phone, desktop]) {
       test(`text on the screens passes contrast (${name(size)}, ${colorScheme})`, async ({ page }) => {
@@ -586,6 +602,254 @@ test.describe("About page", () => {
   }
 });
 
+test.describe("Uses page", () => {
+  const tall = { width: 1920, height: 950 };
+  const categories = [
+    { id: "sprzet", heading: "Sprzęt", items: 6 },
+    { id: "programowanie", heading: "Programowanie", items: 8 },
+    { id: "codzienna-praca", heading: "Codzienna praca", items: 11 },
+    { id: "pliki-zdjecia-i-filmy", heading: "Pliki, zdjęcia i filmy", items: 7 },
+  ];
+  const knob = (page: Page) => page.locator(".road-aside .knob");
+  const contents = (page: Page) => knob(page).getByRole("navigation", { name: "Na tej stronie" });
+  const credit =
+    "Panorama: dane wysokościowe Copernicus EU-DEM i USGS SRTM, udostępnione przez Mapzen. Szczyty: Wikidata.";
+  /** Text with non-breaking spaces turned into plain ones. */
+  const plain = (locator: Locator) =>
+    locator.evaluate((element) => (element.textContent ?? "").replace(/ /g, " ").trim());
+
+  test("four categories with their items, named in the knob", async ({ page }) => {
+    await open(page, "/uses/", desktop);
+    await expect(page).toHaveTitle("Uses, mój sprzęt i narzędzia | Jakub Soboczyński");
+    await expect(page.locator("main :is(h1, h2)")).toHaveText(["Uses", ...categories.map(({ heading }) => heading)]);
+    for (const { id, heading, items } of categories) {
+      const section = page.locator(`section#${id}`);
+      await expect(section).toHaveAccessibleName(heading);
+      await expect(section.locator("li"), heading).toHaveCount(items);
+    }
+    const links = contents(page).getByRole("link");
+    await expect(links).toHaveText(categories.map(({ heading }) => heading));
+    for (const [index, { id }] of categories.entries()) {
+      await expect(links.nth(index)).toHaveAttribute("href", `#${id}`);
+    }
+  });
+
+  test("an item reads as in the text, with the comma after its name", async ({ page }) => {
+    await open(page, "/uses/", desktop);
+    const first = page.locator("#sprzet li").first();
+    expect(await plain(first)).toBe('MacBook Pro 14" M4 Pro, 48 GB RAM, 512 GB SSD');
+    expect(await plain(page.locator("#sprzet li").nth(4))).toBe("Baseus Inspire XH1");
+    // From 900 px the name and the description stand in two columns, so the comma is only there for readers.
+    const comma = first.locator(".comma");
+    expect((await box(comma)).width).toBeLessThanOrEqual(1);
+    // Hidden from view, not from screen readers.
+    await expect(comma).not.toHaveCSS("display", "none");
+    const [name, description] = await Promise.all([box(first.locator("strong")), box(first.locator(".desc"))]);
+    expect(description.left).toBeGreaterThan(name.right);
+    // On a phone the description goes under the name and the comma shows.
+    await page.setViewportSize(phone);
+    expect((await box(comma)).width).toBeGreaterThan(1);
+  });
+
+  test("links lead to uses.tech, the Raycast story and the projects", async ({ page }) => {
+    await open(page, "/uses/", desktop);
+    const main = page.locator("main");
+    for (const [name, href] of [
+      ["uses.tech", "https://uses.tech/"],
+      ["Tutaj opowiadam o tym więcej", "https://www.raycast.com/community-stories/jakub-soboczynski"],
+    ] as const) {
+      const link = main.getByRole("link", { name, exact: true });
+      await expect(link).toHaveAttribute("href", href);
+      await expect(link).toHaveAttribute("target", "_blank");
+    }
+    await expect(main.getByRole("link", { name: "Deskhand", exact: true })).toHaveAttribute(
+      "href",
+      "/projekty/#deskhand",
+    );
+    await expect(main.getByRole("link", { name: "Teziovsky Utilities", exact: true })).toHaveAttribute(
+      "href",
+      "/projekty/#teziovsky-utilities",
+    );
+  });
+
+  test("every name in the lists links to its official page, but two without one", async ({ page }) => {
+    // No official page answered a plain request for these (rate limited), so they stay unlinked.
+    const unlinked = ["NuPhy Node75 Low", "Baseus Inspire XH1"];
+    await open(page, "/uses/", desktop);
+    const names = page.locator(".road-content li > .name > strong");
+    await expect(names).toHaveCount(categories.reduce((sum, { items }) => sum + items, 0));
+    for (const name of await names.all()) {
+      const text = await plain(name);
+      const links = name.locator("a");
+      if (unlinked.includes(text)) {
+        await expect(links, text).toHaveCount(0);
+        continue;
+      }
+      expect(await links.count(), text).toBeGreaterThan(0);
+      for (const link of await links.all()) {
+        const href = (await link.getAttribute("href")) ?? "";
+        if (href.startsWith("/projekty/#")) continue;
+        expect(href, text).toMatch(/^https:\/\//);
+        await expect(link, text).toHaveAttribute("target", "_blank");
+        await expect(link, text).toHaveAttribute("rel", "noopener noreferrer");
+      }
+    }
+    // Two products in one name get a link each.
+    await expect(
+      page.locator(".road-content li > .name > strong", { hasText: "Carbon Copy Cloner" }).locator("a"),
+    ).toHaveText(["Carbon Copy Cloner", "Dropbox"]);
+  });
+
+  for (const size of [phone, desktop]) {
+    for (const [name, id] of [
+      ["Deskhand", "deskhand"],
+      ["Teziovsky Utilities", "teziovsky-utilities"],
+    ] as const) {
+      test(`${name} leads to its visible heading on the projects page (${size.width}x${size.height})`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await open(page, "/uses/", size);
+        await page.locator("main").getByRole("link", { name, exact: true }).click();
+        await expect(page).toHaveURL(`/projekty/#${id}`);
+        const heading = page.locator(`#${id} h2`);
+        await expect(heading).toBeInViewport({ ratio: 1 });
+        expect(await uncovered(heading)).toBe(true);
+      });
+    }
+  }
+
+  for (const size of [phone, desktop, tall]) {
+    test(`a category in the knob scrolls to it and becomes current (${size.width}x${size.height})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await open(page, "/uses/", size);
+      const links = contents(page).getByRole("link");
+      for (const [index, { id, heading }] of [...categories.entries()].reverse()) {
+        await links.nth(index).click();
+        await expect(page).toHaveURL(new RegExp(`#${id}$`));
+        await expect(page.locator(`#${id} h2`), heading).toBeInViewport({ ratio: 1 });
+        await expect(links.nth(index), heading).toHaveAttribute("aria-current", "true");
+        await expect(contents(page).locator("[aria-current]"), heading).toHaveCount(1);
+        await expect(knob(page).locator("[data-tick].on"), heading).toHaveAttribute("data-tick", String(index));
+      }
+    });
+  }
+
+  test("scrolling makes each category current, the last one too (1920x950)", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page, "/uses/", tall);
+    const links = contents(page).getByRole("link");
+    await expect(links.first()).toHaveAttribute("aria-current", "true");
+    for (const [index, { id, heading }] of categories.entries()) {
+      await scrollToShare(page.locator(`#${id} h2`), 0.3);
+      await expect(links.nth(index), heading).toHaveAttribute("aria-current", "true");
+      await expect(contents(page).locator("[aria-current]"), heading).toHaveCount(1);
+    }
+    // The pointer of the knob turns to the last name.
+    const turn = await knob(page)
+      .locator(".pointer")
+      .evaluate((element) => getComputedStyle(element).getPropertyValue("--turn").trim());
+    expect(turn).toBe(await links.last().getAttribute("data-turn"));
+  });
+
+  test("from 900 px the knob stays in view beside the list, on a phone the bar does", async ({ page }) => {
+    await open(page, "/uses/", desktop);
+    const [aside, content] = await Promise.all([box(knob(page)), box(page.locator(".road-content"))]);
+    expect(aside.right).toBeLessThan(content.left);
+    for (const id of ["codzienna-praca", "pliki-zdjecia-i-filmy"]) {
+      await scrollToShare(page.locator(`#${id} h2`), 0.2);
+      const { top, bottom } = await box(knob(page));
+      expect(top, id).toBeGreaterThanOrEqual(0);
+      expect(bottom, id).toBeLessThanOrEqual(desktop.height);
+    }
+    await page.setViewportSize(phone);
+    await scrollToShare(page.locator("#codzienna-praca h2"), 0.5);
+    const bar = await box(page.locator(".road-aside"));
+    expect(bar.top).toBe(10);
+    // Anchors land below the bar (scroll-padding-top in road.css).
+    expect(bar.bottom).toBeLessThanOrEqual(120);
+    // Every name in the bar is a target for a finger.
+    for (const link of await contents(page).getByRole("link").all()) {
+      expect((await box(link)).height).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test("the data behind the panorama is credited", async ({ page }) => {
+    await open(page, "/uses/", desktop);
+    const line = page.locator(".road-content").getByText(credit);
+    await expect(line).toBeVisible();
+    expect(parseFloat(await line.evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(14);
+  });
+
+  for (const colorScheme of ["dark", "light"] as const) {
+    for (const size of [phone, desktop]) {
+      test(`the knob, the items and the credit pass contrast (${size.width}x${size.height}, ${colorScheme})`, async ({
+        page,
+      }) => {
+        test.slow();
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await open(page, "/uses/", size);
+        await page.waitForLoadState("networkidle");
+        const items = page.locator(".road-content li");
+        const texts = [
+          ...(await contents(page).getByRole("link").all()),
+          ...[items.first(), items.last()].flatMap((item) => [item.locator("strong"), item.locator(".desc")]),
+          page.locator(".road-content").getByText(credit),
+        ];
+        for (const locator of texts) {
+          await locator.scrollIntoViewIfNeeded();
+          await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+          const ratio = await contrastBehindText(page, locator);
+          expect.soft(ratio, (await locator.textContent())?.trim().slice(0, 40)).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+    }
+  }
+
+  test("the English page keeps the old list until it is translated", async ({ page }) => {
+    await open(page, "/en/uses/", desktop);
+    await expect(page.locator("h1")).toHaveText("Uses");
+    await expect(page.locator("main")).toContainText("Last update");
+  });
+});
+
+test.describe("Not found page", () => {
+  test("an unknown address answers 404 with two ways out", async ({ page }) => {
+    await page.setViewportSize(desktop);
+    const response = await page.goto(missing);
+    expect(response?.status()).toBe(404);
+    await expect(page.locator("main h1")).toHaveText("Tej strony tu nie ma");
+    await expect(page.locator("main .lead")).toHaveText(
+      "Adres mógł się zmienić po przebudowie portfolio. Zacznij od strony głównej albo zobacz projekty.",
+    );
+    const links = page.locator("main a");
+    await expect(links).toHaveText(["Strona główna", "Projekty"]);
+    await expect(links.nth(0)).toHaveAttribute("href", "/");
+    await expect(links.nth(1)).toHaveAttribute("href", "/projekty/");
+    await links.nth(1).click();
+    await expect(page).toHaveURL("/projekty/");
+  });
+
+  for (const size of [phone, desktop]) {
+    test(`the road ends at a barrier under the headline (${size.width}x${size.height})`, async ({ page }) => {
+      await open(page, missing, size);
+      const scene = page.locator(".road-hero .scene").filter({ visible: true });
+      await expect(scene).toBeVisible();
+      await expect(page.locator(".road-page")).toHaveCount(0);
+      // The barrier lies below the buttons, the footer below the barrier.
+      const [buttons, barrier, footer] = await Promise.all([
+        box(page.locator("main .app-links")),
+        box(scene.locator(".barrier").filter({ visible: true })),
+        box(page.locator("footer")),
+      ]);
+      expect(barrier.top).toBeGreaterThan(buttons.bottom);
+      expect(footer.top).toBeGreaterThan(barrier.bottom);
+    });
+  }
+});
+
 for (const { path, current, english } of subpages) {
   test.describe(`every subpage: ${path}`, () => {
     const menuButton = (page: Page) => page.locator("header > .menu-button");
@@ -694,16 +958,17 @@ for (const { path, current, english } of subpages) {
       }
     }
 
-    test("the current page is marked in the header", async ({ page }) => {
+    test(`${current ? "the current page is" : "no page is"} marked in the header`, async ({ page }) => {
       await open(page, path, desk);
-      await expect(page.locator("header > nav [aria-current=page]")).toHaveText(current);
-      await expect(page.locator("header > nav [aria-current]")).toHaveCount(1);
+      if (current) await expect(page.locator("header > nav [aria-current=page]")).toHaveText(current);
+      await expect(page.locator("header > nav [aria-current]")).toHaveCount(current ? 1 : 0);
     });
 
-    test("the current page is marked in the menu of a phone", async ({ page }) => {
+    test(`${current ? "the current page is" : "no page is"} marked in the menu of a phone`, async ({ page }) => {
       await open(page, path, phone);
       await menuButton(page).click();
-      await expect(visor(page).locator("[aria-current=page]")).toHaveText(current);
+      if (current) await expect(visor(page).locator("[aria-current=page]")).toHaveText(current);
+      await expect(visor(page).locator("[aria-current]")).toHaveCount(current ? 1 : 0);
       await expect(visor(page).locator("nav a")).toHaveText(["Wayfold", "Kontakt", "Projekty", "O mnie", "Uses", "EN"]);
     });
 

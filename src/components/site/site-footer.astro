@@ -11,6 +11,8 @@ import "@/styles/footer.css";
 
 export type Props = {
   lang: Languages;
+  /** Where the language link leads; by default the same page in the other language. */
+  alternate?: string | undefined;
 };
 
 /**
@@ -18,7 +20,7 @@ export type Props = {
  * 900 px, a landscape with signposts below it (footer.css). The contact is in the page once, and it is the
  * footer itself that the cockpit and the layouts below style.
  */
-const { lang } = Astro.props;
+const { lang, alternate } = Astro.props;
 const t = useTranslations(lang);
 const other = lang === "pl" ? "en" : "pl";
 const contact = await getEntry("home-section", `${lang}/contact`);
@@ -68,7 +70,7 @@ const nav = [
       ))}
       <a
         class="sign back"
-        href={getLocalizedPath(Astro.url.pathname, other)}
+        href={alternate ?? getLocalizedPath(Astro.url.pathname, other)}
         hreflang={other}
         lang={other}
         aria-label={t("nav.language-name")}

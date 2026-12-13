@@ -18,6 +18,24 @@ if (root && targets.length > 0) {
   });
 }
 
+// The knob of contents (src/components/shared/knob.astro) turns to the section being read and marks its name.
+const knob = document.querySelector<HTMLElement>(".road-aside .knob");
+const pointer = knob?.querySelector<SVGElement>(".pointer");
+const names = knob ? [...knob.querySelectorAll<HTMLAnchorElement>("nav a")] : [];
+const sections = names.map((name) => document.getElementById(name.hash.slice(1)));
+
+if (knob && pointer && names.length > 0 && !sections.includes(null)) {
+  const ticks = [...knob.querySelectorAll<SVGElement>("[data-tick]")];
+  createScrollSpy(sections as HTMLElement[], (current) => {
+    const index = sections.indexOf(current);
+    names.forEach((name, i) =>
+      i === index ? name.setAttribute("aria-current", "true") : name.removeAttribute("aria-current"),
+    );
+    ticks.forEach((tick, i) => tick.classList.toggle("on", i === index));
+    pointer.style.setProperty("--turn", names[index]?.dataset["turn"] ?? "0deg");
+  });
+}
+
 // Tabs in the content (src/scripts/tabs.ts); a gauge among them shows the face of the chosen tab.
 const tabLists = [...document.querySelectorAll<HTMLElement>(".road-content [data-tabs]")];
 for (const tabs of tabLists) {

@@ -73,7 +73,8 @@
     padding: 42px 48px;
     font-size: 1.1176rem;
     color: var(--ld);
-    scroll-margin-top: 90px;
+    /* 90 px with the 40 px scroll-padding of the root (road.css). */
+    scroll-margin-top: 50px;
   }
 
   & .contact h2 {

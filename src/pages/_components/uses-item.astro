@@ -1,0 +1,78 @@
+---
+/*
+ * One item of a list on the Uses page, given to the MDX of a category as its `li`. The text is written as in a
+ * sentence, `**Name**, what it is for`; the bold name and the rest become two cells. The comma stays for readers,
+ * but from 900 px, where the cells stand side by side, it is hidden from view.
+ */
+const html = (await Astro.slots.render("default")).trim();
+const close = "</strong>";
+const end = html.startsWith("<strong>") ? html.indexOf(close) : -1;
+const name = end < 0 ? html : html.slice(0, end + close.length);
+const after = end < 0 ? "" : html.slice(end + close.length);
+const comma = after.startsWith(",");
+const description = (comma ? after.slice(1) : after).trim();
+---
+
+<!-- On one line: spaces between the tags would show around the comma. -->
+<!-- prettier-ignore -->
+<li><span class="name"><Fragment set:html={name} />{comma && <span class="comma">,</span>}</span>{description && <>{" "}<span class="desc" set:html={description} /></>}</li>
+
+<style>
+  li {
+    padding: 12px 0 9px;
+    border-top: 1px solid var(--ln);
+    line-height: 1.45;
+  }
+
+  .name,
+  .desc {
+    display: block;
+  }
+
+  .name {
+    position: relative;
+  }
+
+  .name :global(strong) {
+    font-weight: 600;
+    color: var(--hd);
+  }
+
+  /* Links in the list: as tall as a finger, without moving the lines apart. */
+  li :global(a) {
+    padding-block: 12px;
+    color: var(--hd);
+    text-decoration-color: var(--nd);
+    text-underline-offset: 0.22em;
+  }
+
+  /* Short names (Rex, IINA) are as wide as a finger too; the negative margin keeps the text in place. */
+  .name :global(a) {
+    margin-inline: -8px;
+    padding-inline: 8px;
+  }
+
+  @media (hover: hover) {
+    li :global(a:hover) {
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  @media (min-width: 900px) {
+    li {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      gap: 0 24px;
+      padding: 14px 0 11px;
+    }
+
+    .comma {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+</style>

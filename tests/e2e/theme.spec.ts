@@ -122,7 +122,8 @@ test.describe("without JavaScript", () => {
     test(`follows the system (${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto("/404");
-      await expect(page.locator("body")).toHaveCSS("background-color", background);
+      // The root carries the page color; on road pages the body only adds the ground texture over it.
+      await expect(page.locator("html")).toHaveCSS("background-color", background);
     });
   }
 

@@ -404,6 +404,11 @@ const { title, description, heading, lead, links } = page.data;
         display: none;
       }
 
+      /* The root's scroll-padding (road.css) gives the room from here on. */
+      & main [data-section] {
+        scroll-margin-top: 0;
+      }
+
       & .road-hero {
         height: calc(42px + 37.64vw);
       }

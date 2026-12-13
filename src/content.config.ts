@@ -85,6 +85,8 @@ const pageCollection = defineCollection({
       lead: z.string().optional(),
       links: z.array(linkSchema).default([]),
       image: z.string().optional(),
+      /** Small print at the end of the page, e.g. where the data of the panorama comes from. */
+      credit: z.string().optional(),
       /** About page: the portrait beside the introduction; left out, the text takes its place. */
       photo: shot(image).optional(),
       /** About page: the heading and the first sentence above the jobs (collection `job`). */
@@ -123,6 +125,17 @@ const jobCollection = defineCollection({
     period: z.string(),
     tech: z.array(z.string()).default([]),
     gauge: gaugeFaceSchema,
+  }),
+});
+
+const usesCategoryCollection = defineCollection({
+  loader: glob({ base: "./src/data/uses-category", pattern: "**/*.{md,mdx}" }),
+  // The body is a list, one item per line: `- **Name**, what it is for`.
+  schema: z.object({
+    order: sort,
+    /** The anchor of the section, which the knob links to. */
+    id: z.string().regex(/^[a-z0-9-]+$/),
+    heading: z.string(),
   }),
 });
 
@@ -198,6 +211,7 @@ export const collections = {
   extension: extensionCollection,
   page: pageCollection,
   job: jobCollection,
+  "uses-category": usesCategoryCollection,
   "home-section": homeSectionCollection,
   "wayfold-section": wayfoldSectionCollection,
   "about-me": aboutMeCollection,

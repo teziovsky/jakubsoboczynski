@@ -100,6 +100,12 @@
 
 @media (min-width: 900px) {
   :root:not([data-layout="cockpit"]) {
+    /*
+     * Whatever the browser scrolls to (an anchor, focus, scrollIntoView) stops 40 px below the top of the window,
+     * not flush with it. Elements add their own scroll-margin-top only beyond that (the contact in footer.css).
+     */
+    scroll-padding-top: 40px;
+
     & header {
       padding-inline: var(--road-pad);
     }
@@ -138,7 +144,8 @@
       grid-area: 1 / aside;
     }
 
-    & .road-aside > .gauge-aside {
+    /* The instrument in the aside: <Gauge size="aside"> or <Knob>. */
+    & .road-aside > * {
       position: sticky;
       /* As in the design, but never lower than the window allows. */
       top: clamp(24px, 100vh - 344px, 230px);
@@ -338,6 +345,14 @@
     color: light-dark(#3b4249, #a9aeba);
   }
 
+  /* Small print at the end of the content, e.g. where the data of the panorama comes from. */
+  & .road-content > .credit {
+    margin-top: 64px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: light-dark(#3b4249, #a9aeba);
+  }
+
   @media (hover: hover) {
     & :is(.road-content, .road-intro) p:not(.app-links) > a:hover {
       text-decoration-thickness: 2px;
@@ -356,7 +371,8 @@
    *                          shows gets `data-reading` (src/scripts/subpage.ts)
    *   dl.facts               short facts on a <RoadSign>: dt the label, dd the value (may be left out)
    *   div.shots              two screenshots side by side
- *   p.tech                 the technologies of a project, smaller and muted
+   *   p.tech                 the technologies of a project, smaller and muted
+   *   p.credit               small print after the last section
    */
   & .road-content .items {
     margin: 20px 0 0;
@@ -558,7 +574,8 @@
       margin-top: -40px;
     }
 
-    & .road-content > section + section {
+    & .road-content > section + section,
+    & .road-content > .credit {
       margin-top: 104px;
     }
 

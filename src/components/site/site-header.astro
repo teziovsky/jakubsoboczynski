@@ -13,10 +13,12 @@ export type Props = {
   /** `home` lists the sections of the homepage in the phone menu, `subpage` the pages and the contact. */
   variant?: "home" | "subpage";
   /** The page being shown, marked with `aria-current`. */
-  current?: "wayfold" | "projects" | "about" | "uses";
+  current?: "wayfold" | "projects" | "about" | "uses" | undefined;
+  /** Where the language link leads; by default the same page in the other language. */
+  alternate?: string | undefined;
 };
 
-const { lang, variant = "home", current } = Astro.props;
+const { lang, variant = "home", current, alternate } = Astro.props;
 const t = useTranslations(lang);
 const other = lang === "pl" ? "en" : "pl";
 
@@ -28,7 +30,7 @@ const others = [
 ];
 const pages = [wayfold, ...others].map((page) => ({ ...page, current: page.id === current }));
 const language = {
-  href: getLocalizedPath(Astro.url.pathname, other),
+  href: alternate ?? getLocalizedPath(Astro.url.pathname, other),
   label: t("nav.language"),
   language: { code: other, name: t("nav.language-name") },
 } satisfies MenuLink;

@@ -1,40 +1,54 @@
 ---
-import { getEntry, render } from "astro:content";
+import { getCollection, getEntry, render } from "astro:content";
 
-import { format } from "date-fns";
-import { enGB, pl } from "date-fns/locale";
-
+import Knob from "@/components/shared/knob.astro";
+import SubpageLayout from "@/components/site/subpage-layout.astro";
 import { getLang, useTranslations } from "@/i18n/utils";
-import Layout from "@/layouts/layout.astro";
-import { proseArticle } from "@/lib/tailwind";
+import { fixOrphans } from "@/lib/typography";
+import Lead from "@/pages/_components/lead.astro";
+import UsesItem from "@/pages/_components/uses-item.astro";
 
-const { url } = Astro;
-const lang = getLang(url);
+const lang = getLang(Astro.url);
 const t = useTranslations(lang);
+const page = await getEntry("page", `${lang}/uses`);
+if (!page) throw new Error(`Missing Uses page content for "${lang}"`);
+const { title, description, heading, credit } = page.data;
+// The body is the lead: one paragraph with a link.
+const { Content: Intro } = await render(page);
 
-const locales = { pl, en: enGB };
-
-const uses = await getEntry("uses", `${lang}/uses-tech`);
-
-if (!uses) {
-  return Astro.redirect("/404");
-}
-
-const { Content, remarkPluginFrontmatter } = await render(uses);
-
-function formatDate(date: string) {
-  return format(new Date(date), "MMM yyyy", { locale: locales[lang] });
-}
+const categories = await Promise.all(
+  (await getCollection("uses-category", (entry) => entry.id.startsWith(`${lang}/`)))
+    .sort((a, b) => a.data.order - b.data.order)
+    .map(async (entry) => ({ ...entry.data, Content: (await render(entry)).Content })),
+);
 ---
 
-<Layout title={t("uses.seo.title")} description={t("uses.seo.description")} image="/og_image.png">
-  <article class={proseArticle}>
-    <h1 transition:name="routeHeading" class="scroll-mt-8">
-      {t("uses.title")}
-    </h1>
-    <p class="italic">
-      {t("uses.last-update.title")}: <span class="capitalize">{formatDate(remarkPluginFrontmatter.lastModified)}</span>
-    </p>
-    <Content />
-  </article>
-</Layout>
+<SubpageLayout title={title} description={description} current="uses">
+  <Fragment slot="hero">
+    <h1>{fixOrphans(heading, lang)}</h1>
+    <Intro components={{ p: Lead }} />
+  </Fragment>
+
+  <Knob
+    slot="aside"
+    label={t("nav.on-this-page")}
+    items={categories.map(({ id, heading }) => ({ id, label: heading }))}
+  />
+
+  {categories.map(({ id, heading, Content }) => (
+    <section id={id} aria-labelledby={`${id}-heading`}>
+      <h2 id={`${id}-heading`}>{fixOrphans(heading, lang)}</h2>
+      <Content components={{ li: UsesItem }} />
+    </section>
+  ))}
+
+  {credit && <p class="credit">{fixOrphans(credit, lang)}</p>}
+</SubpageLayout>
+
+<style>
+  section > :global(ul) {
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>

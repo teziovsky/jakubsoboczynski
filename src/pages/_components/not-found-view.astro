@@ -1,0 +1,250 @@
+---
+import { getEntry } from "astro:content";
+
+import AppLinks from "@/components/shared/app-links.astro";
+import Road from "@/components/shared/road.astro";
+import SubpageLayout from "@/components/site/subpage-layout.astro";
+import { getLang, getLocalizedPath } from "@/i18n/utils";
+import { domId } from "@/lib/dom-id";
+import type { RoadParams } from "@/lib/geometry/road";
+import { fixOrphans } from "@/lib/typography";
+
+/*
+ * The 404 page: the headline and two ways out over a road that ends at a barrier, with the dead-end sign (D-4a)
+ * beside it. No road below, the footer follows. Drawn twice, in the units of the 1440 and the 390 px designs;
+ * the panorama is the one of every subpage, so the page fetches nothing more.
+ */
+const lang = getLang(Astro.url);
+const other = lang === "pl" ? "en" : "pl";
+const page = await getEntry("page", `${lang}/404`);
+if (!page) throw new Error(`Missing 404 page content for "${lang}"`);
+const { title, description, heading, lead, links } = page.data;
+
+type Scene = {
+  name: "wide" | "phone";
+  width: number;
+  height: number;
+  road: RoadParams;
+  /** The light of the headlamps on the road. */
+  light: { cx: number; cy: number; r: number };
+  barrier: { cx: number; y: number; width: number; height: number };
+  sign: { x: number; y: number; scale: number };
+};
+
+const scenes: Scene[] = [
+  {
+    name: "wide",
+    width: 1440,
+    height: 800,
+    road: { horizon: 472, bottom: 800, spread: 2.35, centerX: 800, bend: -60, bendLength: 40 },
+    light: { cx: 790, cy: 690, r: 420 },
+    barrier: { cx: 778, y: 560, width: 420, height: 34 },
+    sign: { x: 1120, y: 420, scale: 1.05 },
+  },
+  {
+    name: "phone",
+    width: 390,
+    height: 760,
+    road: { horizon: 470, bottom: 760, spread: 2.4, centerX: 205, bend: -20, bendLength: 20 },
+    light: { cx: 203, cy: 660, r: 190 },
+    barrier: { cx: 200, y: 552, width: 216, height: 21 },
+    sign: { x: 322, y: 462, scale: 0.62 },
+  },
+];
+
+/** Nine stripes, red at both ends; posts 6 wide under it, each on a foot. */
+function barrier({ cx, y, width, height }: Scene["barrier"]) {
+  const stripe = width / 9;
+  const left = cx - width / 2;
+  const red = [0, 2, 4, 6, 8]
+    .map((i) => `M${(left + i * stripe).toFixed(1)} ${y}h${stripe.toFixed(1)}v${height}h-${stripe.toFixed(1)}z`)
+    .join("");
+  const posts = [cx - width * 0.38, cx + width * 0.38 - 6];
+  return { left, red, posts };
+}
+
+const ids = scenes.map(() => ({ shade: domId(Astro.request, "zs"), light: domId(Astro.request, "zl") }));
+---
+
+<SubpageLayout title={title} description={description} class="not-found" alternate={getLocalizedPath("/", other)}>
+  <Fragment slot="hero">
+    <h1>{fixOrphans(heading, lang)}</h1>
+    {lead && <p class="lead">{fixOrphans(lead, lang)}</p>}
+    <AppLinks links={links} lang={lang} />
+  </Fragment>
+
+  <Fragment slot="scene">
+    {scenes.map((scene, index) => {
+      const viewBox = `0 0 ${scene.width} ${scene.height}`;
+      const { left, red, posts } = barrier(scene.barrier);
+      const { cx, y, width, height } = scene.barrier;
+      const { shade, light } = ids[index] ?? { shade: "", light: "" };
+      return (
+        <div class:list={["scene", scene.name]}>
+          <Road params={scene.road} viewBox={viewBox} preserveAspectRatio="xMidYMax slice" />
+          <svg viewBox={viewBox} preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id={shade} x1="0" y1="0" x2="0" y2="1">
+                <stop stop-color="#fff" stop-opacity=".14" />
+                <stop offset=".5" stop-opacity="0" />
+                <stop offset="1" stop-opacity=".3" />
+              </linearGradient>
+              <radialGradient id={light}>
+                <stop stop-color="#ffe9c4" style="stop-opacity:var(--bm)" />
+                <stop offset="1" stop-color="#ffe9c4" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <ellipse
+              cx={scene.light.cx}
+              cy={scene.light.cy}
+              rx={scene.light.r}
+              ry={scene.light.r * 0.24}
+              fill={`url(#${light})`}
+            />
+            <g class="barrier">
+              <ellipse cx={cx} cy={y + height + 27} rx={width * 0.54} ry="7" fill="#000" opacity=".35" />
+              {posts.map((x) => (
+                <>
+                  <path d={`M${x} ${y - 4}h6v${height + 26}h-6z`} fill="var(--pole)" />
+                  <path d={`M${x - 14} ${y + height + 22}h34v5h-34z`} fill="#16181b" />
+                </>
+              ))}
+              <rect x={left} y={y} width={width} height={height} rx="2" fill="#e9ebea" />
+              <path d={red} fill="var(--znr)" />
+              <rect x={left} y={y} width={width} height={height} rx="2" fill={`url(#${shade})`} />
+            </g>
+            <g transform={`translate(${scene.sign.x} ${scene.sign.y}) scale(${scene.sign.scale})`}>
+              <rect x="-3.5" y="50" width="7" height="190" fill="var(--pole)" />
+              <rect x="-3.5" y="50" width="2.5" height="190" fill="#fff" opacity=".25" />
+              <rect x="-62" y="-62" width="124" height="124" rx="9" fill="#e9ebea" />
+              <rect x="-57" y="-57" width="114" height="114" rx="6" fill="var(--znb)" />
+              <path d="M-11 48V-12H11V48z" fill="#e9ebea" />
+              <path d="M-34 -37H34V-12H-34z" fill="#e9ebea" />
+              <path d="M-30 -33H30V-16H-30z" fill="var(--znr)" />
+            </g>
+          </svg>
+        </div>
+      );
+    })}
+  </Fragment>
+</SubpageLayout>
+
+<style is:global>
+  /*
+   * The headline is as tall as in the designs (760 px with the header on a phone, 800 px from 900 px), and the
+   * scene hangs from its bottom: the panorama (.pano of the layout), the ground under it, the fog and the road.
+   * The bottom fades into the ground of the page.
+   */
+  :root:not([data-layout="cockpit"]) .subpage.not-found {
+    & .road-hero .scene {
+      position: absolute;
+      inset: auto 0 0;
+
+      & svg {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* The fog over the foot of the mountains. */
+      &::before {
+        content: "";
+        position: absolute;
+        inset: var(--fog) 0 0;
+        background: linear-gradient(transparent, var(--fg) 60%);
+        opacity: var(--fgo);
+      }
+    }
+  }
+
+  @media (max-width: 899.98px) {
+    :root:not([data-layout="cockpit"]) .subpage.not-found {
+      /* At 390 px the buttons end 290 px under the top of the page. */
+      --below-text: calc(760 * var(--fu) - 290px);
+
+      & .road-hero {
+        mask-image: linear-gradient(#000 calc(100% - 152 * var(--fu)), transparent);
+      }
+
+      /* pano-phone, 620 units high from the top of the scene, mirrored on both sides. */
+      & .road-hero .pano {
+        bottom: calc(140 * var(--fu));
+        left: calc(50% - 195 * var(--fu));
+        width: calc(390 * var(--fu));
+        height: calc(620 * var(--fu));
+      }
+
+      & .road-hero .scene {
+        --fog: calc(440 * var(--fu));
+        height: calc(760 * var(--fu));
+        background: linear-gradient(transparent calc(620 * var(--fu)), var(--bg) 0);
+
+        &.wide {
+          display: none;
+        }
+
+        /* The road goes on past the 390 units of the drawing. */
+        & svg {
+          left: calc(50% - 195 * var(--fu));
+          width: calc(390 * var(--fu));
+          overflow: visible;
+        }
+      }
+
+      & main {
+        padding-bottom: 20px;
+      }
+    }
+  }
+
+  @media (min-width: 900px) {
+    :root:not([data-layout="cockpit"]) .subpage.not-found {
+      /* The units of the 1440 px design, growing with the window like the panorama of the other pages. */
+      --u: calc(100vw / 1440);
+      /* At 1440 px the buttons end 351 px under the top of the page; from there down the scene. */
+      --below-text: calc(449 * var(--u));
+
+      /* Up under the header (88 px), so the scene and its fade are one picture. */
+      & .road-hero {
+        margin-top: -88px;
+        background: var(--sky2);
+        mask-image: linear-gradient(#000 calc(100% - 160 * var(--u)), transparent);
+
+        &::before {
+          content: none;
+        }
+
+        /* Only the veil behind the text; the panorama is the div. */
+        &::after {
+          top: 0;
+          background: var(--veil-text);
+        }
+      }
+
+      /* pano-sub, as wide as the window, 54 units under the top of the scene. */
+      & .road-hero .pano {
+        display: block;
+        position: absolute;
+        bottom: calc(126 * var(--u));
+        left: 0;
+        width: 100%;
+        height: calc(620 * var(--u));
+        background: var(--pano-sub) 0 0 / 100% 100% no-repeat;
+      }
+
+      & .road-hero .scene {
+        --fog: calc(520 * var(--u));
+        height: calc(800 * var(--u));
+        background: linear-gradient(transparent calc(673 * var(--u)), var(--fg) 0);
+
+        &.phone {
+          display: none;
+        }
+      }
+
+      & main {
+        padding-bottom: 50px;
+      }
+    }
+  }
+</style>
