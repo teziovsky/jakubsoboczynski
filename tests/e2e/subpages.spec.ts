@@ -483,7 +483,7 @@ test.describe("About page", () => {
     await expect(job.locator("img, picture, a")).toHaveCount(0);
   });
 
-  test("education and the stack come from the approved text", async ({ page }) => {
+  test("education, the stack and the LinkedIn link", async ({ page }) => {
     await open(page, "/o-mnie/", desktop);
     const school = page.locator("#wyksztalcenie li[data-gauge]");
     // The year, the school and its list: no period line of its own.

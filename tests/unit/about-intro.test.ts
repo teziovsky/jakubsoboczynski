@@ -24,7 +24,7 @@ describe("about intro", () => {
 
   test("a photo goes beside the text, in the side track", async () => {
     const html = await render({ photo: { src: fixture, alt: "Jakub Soboczyński" } });
-    const photo = html.indexOf("photo");
+    const photo = html.indexOf('class="photo');
     expect(photo).toBeGreaterThanOrEqual(0);
     expect(photo).toBeLessThan(html.indexOf("Cześć, jestem Jakub."));
     expect(html).toMatch(/class="[^"]*\bside\b/);

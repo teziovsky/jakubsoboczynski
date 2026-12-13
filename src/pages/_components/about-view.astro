@@ -144,9 +144,7 @@ const { title, description, heading, lead, links, photo } = page.data;
     box-shadow:
       inset 0 0 0 1.5px #14191f2e,
       0 4px 12px #0005;
-    transition:
-      background 0.3s,
-      color 0.3s;
+    /* No transition: halfway between the two states text and background would be too close in colour. */
   }
 
   [data-reading] > .km {
@@ -187,12 +185,6 @@ const { title, description, heading, lead, links, photo } = page.data;
 
   #z-czym-pracuje .app-links {
     margin-top: 22px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .km {
-      transition: none;
-    }
   }
 
   @media (min-width: 900px) {

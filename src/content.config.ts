@@ -119,7 +119,7 @@ const jobCollection = defineCollection({
     company: z.string(),
     /** The year it started, on the sign by the road. */
     year: z.number().int(),
-    /** As the text puts it, e.g. "kwiecień 2024 do dziś". */
+    /** Shown as written, e.g. "kwiecień 2024 do dziś". */
     period: z.string(),
     tech: z.array(z.string()).default([]),
     gauge: gaugeFaceSchema,
