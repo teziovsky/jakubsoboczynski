@@ -1,7 +1,6 @@
 import { type Page, expect, test } from "@playwright/test";
 
 import { cockpitWindows, openCockpit, sectionIds } from "./helpers/cockpit";
-import { contrastBehindText } from "./helpers/contrast";
 
 const desktop = { width: 1440, height: 900 };
 const languageKey = (page: Page) => page.locator("[data-dashboard] a[hreflang]");
@@ -92,8 +91,10 @@ for (const size of windows) {
 test("the key replaces the language link of the header", async ({ page }) => {
   await openCockpit(page, desktop);
   const key = languageKey(page);
-  await expect(key).toHaveText("EN");
-  await expect(key).toHaveAccessibleName(/^EN\b/);
+  await expect(key).toHaveAccessibleName("English");
+  await expect(key.locator("svg")).toBeVisible();
+  // The lamp is lit only while the page is in English.
+  await expect(key).not.toHaveAttribute("data-on");
   await expect(key).toHaveAttribute("hreflang", "en");
   await expect(key).toHaveAttribute("lang", "en");
   await expect(key).toHaveAttribute("href", (await headerLanguage(page).getAttribute("href")) ?? "");
@@ -122,18 +123,21 @@ test("Tab goes from the theme key to the language key and on to the tabs", async
   await expect(page.locator('[data-tab][aria-selected="true"]')).toBeFocused();
 });
 
-for (const colorScheme of ["dark", "light"] as const) {
-  test(`the code on the key is readable (${colorScheme})`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-    await openCockpit(page, desktop);
-    await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
-    const face = languageKey(page).locator(".cap");
-    expect(await contrastBehindText(page, face)).toBeGreaterThanOrEqual(4.5);
-    // Text on the key is at least 16 px on the screen, whatever the scale of the car.
-    const size = await face.evaluate((element) => {
-      const scale = element.getBoundingClientRect().width / (element as HTMLElement).offsetWidth;
-      return parseFloat(getComputedStyle(element).fontSize) * scale;
+test("the globe and the lamp look like the moon and the lamp of the theme key", async ({ page }) => {
+  // In the light theme the theme key is up and its lamp off, as the language key is on a Polish page.
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await openCockpit(page, desktop);
+  const look = (selector: string) =>
+    page.locator(selector).evaluate(async (key) => {
+      // The caps still ease in from unstyled colours right after loading (styles that arrive late, a separate fix).
+      await Promise.all(key.getAnimations({ subtree: true }).map(({ finished }) => finished));
+      const icon = key.querySelector("svg") as SVGSVGElement;
+      const lamp = key.querySelector("i") as HTMLElement;
+      const { width, height } = icon.getBoundingClientRect();
+      return {
+        icon: { color: getComputedStyle(icon).color, width, height },
+        lamp: getComputedStyle(lamp).backgroundColor,
+      };
     });
-    expect(size).toBeGreaterThanOrEqual(16);
-  });
-}
+  expect(await look("[data-dashboard] a[hreflang]")).toEqual(await look("[data-dashboard] [data-theme-toggle]"));
+});

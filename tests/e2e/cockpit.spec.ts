@@ -409,9 +409,13 @@ test("the car is the same in both themes, the world is not", async ({ page }) =>
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.mouse.move(700, 300);
   const light = await shots();
-  for (const part of ["wheelAndDial", "screen", "mirrorFrame", "pillar"]) {
-    // Once the theme key has moved, Chromium may draw the language key next to it a step or two lighter or darker.
-    expect(difference(light[part] as Buffer, dark[part] as Buffer), `${part} is unchanged`).toBeLessThanOrEqual(3);
+  // Once the theme key has moved, Chromium may draw the language key in this clip a step or two lighter or darker.
+  expect(
+    difference(light["wheelAndDial"] as Buffer, dark["wheelAndDial"] as Buffer),
+    "wheel is unchanged",
+  ).toBeLessThanOrEqual(3);
+  for (const part of ["screen", "mirrorFrame", "pillar"]) {
+    expect((light[part] as Buffer).equals(dark[part] as Buffer), `${part} is unchanged`).toBe(true);
   }
   for (const part of ["sky", "mirrorGlass"]) {
     expect(difference(light[part] as Buffer, dark[part] as Buffer), `${part} changes`).toBeGreaterThan(3);
