@@ -18,7 +18,9 @@ const routes = [
 for (const route of routes) {
   test(`every stylesheet of ${route} is in the head`, async ({ page }) => {
     // The served markup, not the live document: where the parser meets a stylesheet decides when it applies.
-    const html = await (await page.request.get(route)).text();
+    const response = await page.request.get(route);
+    expect(response.status()).toBe(route === "/nie-ma-takiej-strony/" ? 404 : 200);
+    const html = await response.text();
     const { inBody, inHead } = await page.evaluate((markup) => {
       const parsed = new DOMParser().parseFromString(markup, "text/html");
       const sheets = "link[rel~='stylesheet'], style";
