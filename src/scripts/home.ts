@@ -8,6 +8,7 @@ import { createRoadMotion } from "@/scripts/road-motion";
 import { createScrollSpy } from "@/scripts/scroll-spy";
 import { createSections } from "@/scripts/sections";
 import { bindWheelKeys } from "@/scripts/wheel-keys";
+import { bindWheelSections } from "@/scripts/wheel-sections";
 
 const sections = createSections(document.body);
 const wide = matchMedia(WIDE_QUERY);
@@ -33,7 +34,8 @@ if (displays.length > 0) {
     announce: (text, options) => displays.forEach((display) => display.announce(text, options)),
   };
   const cruise = createCruise(sections, hud);
-  bindWheelKeys({ sections, hud, cruise });
+  const { choose } = bindWheelKeys({ sections, hud, cruise });
+  bindWheelSections({ sections, choose });
 
   const dashes = document.querySelector<SVGPathElement>("[data-world] [data-road]");
   if (dashes) {

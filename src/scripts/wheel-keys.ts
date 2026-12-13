@@ -35,8 +35,13 @@ function copyFromField(text: string): boolean {
   }
 }
 
+export type WheelKeys = {
+  /** Makes a choice the way the up and down keys do: it stops the cruise and says where it went. */
+  choose(select: () => void): void;
+};
+
 /** Binds the keys that are on the page, whichever they are, and shows them: without this script they would do nothing. */
-export function bindWheelKeys({ sections, hud, cruise }: { sections: Sections; hud: Hud; cruise: Cruise }): void {
+export function bindWheelKeys({ sections, hud, cruise }: { sections: Sections; hud: Hud; cruise: Cruise }): WheelKeys {
   const keys = [...document.querySelectorAll<HTMLButtonElement>("[data-key]")];
   const find = (id: string) => keys.find((key) => key.dataset["key"] === id);
   const ok = find("ok");
@@ -141,4 +146,5 @@ export function bindWheelKeys({ sections, hud, cruise }: { sections: Sections; h
   onLayoutChange(() => showPeaks(false));
   sections.onChange(nameOk);
   nameOk();
+  return { choose };
 }
