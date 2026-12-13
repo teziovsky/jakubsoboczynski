@@ -216,6 +216,16 @@ test.describe("Projects page", () => {
     ]);
     await expect(page.locator("main h1")).toHaveCount(1);
     await expect(page.locator("#mniejsze-rzeczy h3")).toHaveText(["One Hunter dla edytora Zed", "vps"]);
+    // Each section is named by its heading; the Raycast one takes it from the page's MDX.
+    for (const [id, heading] of [
+      ["wayfold", "Wayfold"],
+      ["rozszerzenia-raycast", "Rozszerzenia Raycast"],
+      ["deskhand", "Deskhand"],
+      ["teziovsky-utilities", "Teziovsky Utilities"],
+      ["mniejsze-rzeczy", "Mniejsze rzeczy"],
+    ] as const) {
+      await expect(page.locator(`section#${id}`)).toHaveAccessibleName(heading);
+    }
     await expect(page).toHaveTitle("Projekty | Jakub Soboczyński");
   });
 
@@ -354,15 +364,26 @@ test.describe("Projects page", () => {
     await context.close();
   });
 
-  test("with JavaScript only the first extension is shown before the script runs", async ({ page }) => {
-    // The page as it is painted before the module of the subpage arrives.
-    await page.route(/subpage-layout.*\.js$/, (route) => route.abort());
-    await open(page, "/projekty/", desktop);
-    await expect(extensions(page).locator("[data-tab-list] button")).toHaveCount(4);
-    await expect(extensions(page).locator("[data-tab-list] button").first()).toBeVisible();
-    await expect(extensions(page).locator("article:visible")).toHaveCount(1);
-    await expect(extensions(page).locator("article").first()).toBeVisible();
-  });
+  for (const size of [phone, desktop]) {
+    test(`a script that fails to load leaves the same plain content (${name(size)})`, async ({ page }) => {
+      await page.route(/subpage-layout.*\.js$/, (route) => route.abort());
+      await open(page, "/projekty/", size);
+      await expect(extensions(page).locator("article:visible")).toHaveCount(4);
+      await expect(extensions(page).locator("button:visible")).toHaveCount(0);
+      await expect(installs(page)).toBeHidden();
+    });
+  }
+
+  for (const size of [phone, desktop]) {
+    test(`an address with a project lands on its heading (${name(size)})`, async ({ page }) => {
+      await open(page, "/projekty/#deskhand", size);
+      // The tabs hide three extensions above it once the script runs; the heading has to stay in view.
+      await expect(extensions(page)).toHaveAttribute("data-tabs-ready", "");
+      const heading = page.locator("#deskhand h2");
+      await expect(heading).toBeInViewport({ ratio: 1 });
+      expect((await box(heading)).top).toBeLessThan(size.height / 2);
+    });
+  }
 
   for (const colorScheme of ["dark", "light"] as const) {
     for (const size of [phone, desktop]) {
@@ -386,7 +407,19 @@ test.describe("Projects page", () => {
           ...(await visible(page.locator(".road-content :is(.tech, .intro p:not(.app-links))"))),
         ];
         const texts = [
-          ...headings.map((locator) => ({ locator, minimum: 3 })),
+          // Large text (24 px, or 18.66 px bold) needs 3:1, smaller headings 4.5:1 like any text.
+          ...(await Promise.all(
+            headings.map(async (locator) => ({
+              locator,
+              minimum: (await locator.evaluate((element) => {
+                const { fontSize, fontWeight } = getComputedStyle(element);
+                const px = parseFloat(fontSize);
+                return px >= 24 || (px >= 18.66 && Number(fontWeight) >= 700);
+              }))
+                ? 3
+                : 4.5,
+            })),
+          )),
           ...body.map((locator) => ({ locator, minimum: 4.5 })),
         ];
         expect(texts.length).toBeGreaterThan(12);
@@ -402,6 +435,7 @@ test.describe("Projects page", () => {
   test("the English page keeps the old list until it is translated", async ({ page }) => {
     await open(page, "/en/projekty/", desktop);
     await expect(page.locator("h1")).toHaveText("Projects");
+    await expect(page.locator("main")).not.toContainText("Vehicle Service Book");
   });
 });
 

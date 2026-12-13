@@ -19,8 +19,15 @@ if (root && targets.length > 0) {
 }
 
 // Tabs in the content (src/scripts/tabs.ts); a gauge among them shows the face of the chosen tab.
-for (const tabs of document.querySelectorAll<HTMLElement>(".road-content [data-tabs]")) {
+const tabLists = [...document.querySelectorAll<HTMLElement>(".road-content [data-tabs]")];
+for (const tabs of tabLists) {
   const dial = tabs.querySelector<HTMLElement>(".gauge");
   const gauge = dial ? createGauge(dial) : undefined;
   createTabs(tabs, (id) => gauge?.show(id));
+}
+
+// The browser has already scrolled to the place in the address; tabs above it changed the height of the page.
+const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+if (target && tabLists.some((tabs) => tabs.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+  target.scrollIntoView({ behavior: "instant" });
 }
