@@ -14,18 +14,20 @@ export type WheelGesture = {
 const LINE = 16;
 const PAGE = 800;
 /**
- * A fresh push on a trackpad while the momentum of the last one still runs: a frame this many times bigger than
- * the smallest one since the move, and at least `RISE_MIN` px. The momentum only fades, and even three of its
- * frames merged into one event stay below 3x.
+ * What the momentum of a trackpad looks like: never bigger than `RISE` times its smallest frame among the last
+ * `TAIL` in its direction, not even with frames merged into one event by a busy page. A fresh push is at least
+ * `RISE_MIN` px and stays above that for two frames in a row.
  */
 const RISE = 3;
 const RISE_MIN = 4;
+const TAIL = 5;
 
 /**
  * Turns wheel events into card moves. Deltas add up until `threshold` px; a line or a page is one notch of a
- * mouse and always enough. After a move the gesture is used up, so that the momentum of a trackpad never moves
- * a second card. It ends `cooldown` ms after the move at the earliest, and then with the first sign of new
- * input: a pause of `idle` ms, a turn the other way or a fresh push.
+ * mouse and always enough. After a move the gesture is locked, so that the momentum of a trackpad never moves
+ * a second card. It opens `cooldown` ms after the move at the earliest, with the first sign of new input:
+ * a turn the other way, a pause of `idle` ms or a fresh push. Each opening is a trial: a frame back the old way,
+ * or one the size of the tail, locks it again before it can move.
  */
 export function createWheelGesture({
   threshold,
@@ -36,16 +38,28 @@ export function createWheelGesture({
   idle: number;
   cooldown: number;
 }): WheelGesture {
+  let state: "free" | "locked" | "trial" = "free";
   let sum = 0;
   let last = -Infinity;
-  let used = false;
   let movedAt = -Infinity;
   let moved = 0;
-  // The smallest frame since the move: where the momentum has faded to.
-  let floor = Infinity;
+  // The last frames in the direction of the move, and how many of them in a row stood well above the others.
+  let tail: number[] = [];
+  let rising = 0;
+  let risingSum = 0;
+  // In a trial: the only way it may go, and the size of the tail it has to outgrow.
+  let way = 0;
+  let floorAtStart = 0;
 
   const pixels = (delta: number, mode: number) =>
     mode === 0 ? delta : Math.sign(delta) * Math.max(threshold, Math.abs(delta * (mode === 1 ? LINE : PAGE)));
+
+  function startTrial(direction: number, floor: number, sumSoFar: number) {
+    state = "trial";
+    way = direction;
+    floorAtStart = floor;
+    sum = sumSoFar;
+  }
 
   return {
     feed({ deltaY, deltaX, deltaMode, ctrlKey, time }) {
@@ -55,21 +69,39 @@ export function createWheelGesture({
       if (ctrlKey || Math.abs(deltaX) > Math.abs(deltaY) || deltaY === 0) return null;
       const px = pixels(deltaY, deltaMode);
       const size = Math.abs(px);
-      if (used) {
-        const fresh = gap >= idle || Math.sign(px) !== moved || (size >= RISE_MIN && size > RISE * floor);
-        if (time - movedAt < cooldown || !fresh) {
-          floor = Math.min(floor, size);
-          return null;
-        }
-        used = false;
+      const sign = Math.sign(px);
+
+      // A long pause leaves no tail behind.
+      if (gap >= cooldown) tail = [];
+      const floor = tail.length > 0 ? Math.min(...tail) : 0;
+      // A stray frame the other way is no part of the momentum.
+      if (moved === 0 || sign === moved) tail = [...tail, size].slice(-TAIL);
+      const up = sign === moved && size >= RISE_MIN && size > RISE * floor;
+      rising = up ? rising + 1 : 0;
+      risingSum = up ? risingSum + px : 0;
+
+      if (state === "trial" && (gap >= idle || sign !== way || size <= RISE * floorAtStart)) {
+        // Still the tail of the last move, unless this frame opens a new trial right below.
+        state = "locked";
         sum = 0;
-      } else if (gap >= idle || Math.sign(px) !== Math.sign(sum)) sum = 0;
+      }
+      if (state === "locked") {
+        if (time - movedAt < cooldown) return null;
+        // The momentum never turns back.
+        if (sign !== moved) startTrial(sign, 0, 0);
+        else if (gap >= idle) startTrial(sign, floor, 0);
+        else if (rising >= 2) startTrial(sign, floor, risingSum - px);
+        else return null;
+      } else if (state === "free" && (gap >= idle || sign !== Math.sign(sum))) sum = 0;
+
       sum += px;
       if (Math.abs(sum) < threshold) return null;
-      used = true;
+      state = "locked";
       movedAt = time;
       moved = Math.sign(sum);
-      floor = Infinity;
+      tail = [];
+      rising = 0;
+      risingSum = 0;
       sum = 0;
       return moved > 0 ? "next" : "prev";
     },

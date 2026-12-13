@@ -19,16 +19,42 @@ function moves(samples: WheelSample[]) {
   return samples.map((s) => gesture.feed(s)).filter((move) => move !== null);
 }
 
-/** A trackpad swipe: a frame every `step` ms, quick at first and then dying away from 60 px to 1 px. */
-function swipe(start: number, duration: number, sign = 1, step = 16): WheelSample[] {
+/** A trackpad swipe: a frame every `step` ms, quick at first and then dying away from `from` px to 1 px. */
+function swipe(start: number, duration: number, sign = 1, step = 16, from = 60): WheelSample[] {
   const samples: WheelSample[] = [];
-  const fade = duration / Math.log(60);
+  const fade = duration / Math.log(from);
   for (let time = 0; time <= duration; time += step) {
-    const deltaY = Math.max(1, 60 * Math.exp(-time / fade));
+    const deltaY = Math.max(1, from * Math.exp(-time / fade));
     samples.push(sample(start + time, sign * deltaY));
   }
   return samples;
 }
+
+/** `count` frames from `from` ms on delivered as one event, when the last of them is due. */
+function merge(trace: WheelSample[], from: number, count: number): WheelSample[] {
+  const index = trace.findIndex((s) => s.time >= from);
+  const group = trace.slice(index, index + count);
+  const deltaY = group.reduce((total, s) => total + s.deltaY, 0);
+  return [...trace.slice(0, index), sample(group.at(-1)?.time ?? from, deltaY), ...trace.slice(index + count)];
+}
+
+/** A fling of 60 px fading over 1.5 s, a frame every 16 ms. */
+const fling = swipe(0, 1500);
+
+/** Traces from the review, to replay: each one moved two cards before. */
+const traces = {
+  /** A 48 ms task on the page: four frames arrive as one event. */
+  coalesced: merge(fling, 608, 4),
+  /** A 96 ms stall after 600 ms, and then the frames one by one again. */
+  stall: fling.filter((s) => s.time <= 600 || s.time >= 696),
+  /** The fingers push and slow down to 2 px before they lift, then the momentum starts at 20 px. */
+  liftOff: [
+    ...[10, 20, 30, 25, 8, 2].map((deltaY, index) => sample(index * 16, deltaY)),
+    ...swipe(96, 1200, 1, 16, 20),
+  ],
+  /** One frame of -0.5 px in the middle of the momentum. */
+  reversedJitter: [...fling.filter((s) => s.time < 520), sample(520, -0.5), ...fling.filter((s) => s.time > 520)],
+};
 
 /** Notches of a wheel turned on and on, `every` ms apart. */
 const notches = (count: number, every: number, deltaY = 100) =>
@@ -57,6 +83,15 @@ describe("createWheelGesture", () => {
     expect(moves(swipe(0, 1500, -1, 10))).toEqual(["prev"]);
   });
 
+  it("moves once for each trace from the review", () => {
+    for (const [name, trace] of Object.entries(traces)) expect.soft(moves(trace), name).toEqual(["next"]);
+  });
+
+  it("cannot tell a stalled tail delivered as one event from a notch", () => {
+    // A known limit: the 96 ms stall merged into one event of about 60 px after a pause looks like a notch.
+    expect(moves(merge(fling, 616, 6))).toEqual(["next", "next"]);
+  });
+
   it("moves once even when frames of the inertia arrive merged", () => {
     // Every third event carries three frames, as when the page is busy.
     const samples = swipe(0, 1500, 1, 10).map((s, index) => (index % 3 ? s : { ...s, deltaY: s.deltaY * 3 }));
@@ -64,10 +99,10 @@ describe("createWheelGesture", () => {
   });
 
   it("keeps moving while the wheel keeps turning, once per cooldown at most", () => {
-    const turned = moves(notches(7, 150));
-    expect(turned.length).toBeGreaterThan(1);
     // 0 to 900 ms: a move at 0, 450 and 900 ms.
-    expect(turned).toEqual(["next", "next", "next"]);
+    expect(moves(notches(7, 150))).toEqual(["next", "next", "next"]);
+    // 0 to 1320 ms: a move at 0, 480 and 960 ms.
+    expect(moves(notches(12, 120))).toEqual(["next", "next", "next"]);
   });
 
   it("turns back at once after the cooldown, within a stream", () => {
@@ -112,11 +147,12 @@ describe("createWheelGesture", () => {
   });
 
   it("keeps a gesture going through ignored events", () => {
-    // A sideways frame in the middle of an inertia tail does not open a new gesture.
-    const tail = Array.from({ length: 9 }, (_, index) => sample(560 + index * 40, 5));
-    expect(moves([sample(0, 120), sample(400, 2), sample(480, 2, { deltaX: 5 }), ...tail])).toEqual(["next"]);
-    // Without that frame the pause would start a new one, which the tail moves.
-    expect(moves([sample(0, 120), sample(400, 2), ...tail])).toEqual(["next", "next"]);
+    // A small tail every 80 ms, then a sideways frame and a big one 80 ms after it.
+    const before = [sample(0, 120), ...[80, 160, 240, 320, 400].map((time) => sample(time, 3))];
+    const after = [sample(560, 60), sample(600, 3)];
+    expect(moves([...before, sample(480, 2, { deltaX: 5 }), ...after])).toEqual(["next"]);
+    // Without that frame there is a pause before the big one, which then counts as a notch.
+    expect(moves([...before, ...after])).toEqual(["next", "next"]);
   });
 
   it("takes every event in lines or pages for a whole notch", () => {
