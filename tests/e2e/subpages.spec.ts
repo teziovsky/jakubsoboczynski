@@ -209,7 +209,7 @@ test.describe("Projects page", () => {
   const extensions = (page: Page) => page.locator(".road-content [data-tabs]");
   const tab = (page: Page, name: string) => extensions(page).getByRole("tab", { name, exact: true });
   const installs = (page: Page) => extensions(page).locator(".gauge");
-  const names = ["Raydocs", "CSS Calculations", "Meta Music", "inFakt"];
+  const names = ["Raydocs", "Meta Music", "inFakt", "CSS Calculations"];
 
   test("projects come in the order of the page", async ({ page }) => {
     await open(page, "/projekty/", desktop);
@@ -328,13 +328,13 @@ test.describe("Projects page", () => {
       await open(page, "/projekty/", size);
       await tab(page, "Raydocs").focus();
       const steps: [string, string, string][] = [
-        ["ArrowRight", "CSS Calculations", "900"],
-        ["ArrowDown", "Meta Music", "400"],
-        ["End", "inFakt", "60"],
+        ["ArrowRight", "Meta Music", "400"],
+        ["ArrowDown", "inFakt", "60"],
+        ["End", "CSS Calculations", "900"],
         ["ArrowRight", "Raydocs", "3100"],
-        ["ArrowLeft", "inFakt", "60"],
+        ["ArrowLeft", "CSS Calculations", "900"],
         ["Home", "Raydocs", "3100"],
-        ["ArrowUp", "inFakt", "60"],
+        ["ArrowUp", "CSS Calculations", "900"],
       ];
       for (const [key, current, value] of steps) {
         await page.keyboard.press(key);
@@ -348,7 +348,7 @@ test.describe("Projects page", () => {
       // A panel without links is the next tab stop itself.
       await page.keyboard.press("Tab");
       await expect(extensions(page).getByRole("tabpanel")).toBeFocused();
-      await expect(extensions(page).getByRole("tabpanel")).toContainText("Wystawia faktury");
+      await expect(extensions(page).getByRole("tabpanel")).toContainText("Liczy wartości clamp()");
     });
   }
 
