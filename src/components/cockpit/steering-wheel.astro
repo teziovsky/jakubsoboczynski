@@ -11,8 +11,10 @@ export type Props = {
 
 const { transform, class: className } = Astro.props;
 
-// Reference geometry: wheel centre (300, 845), rim radius 234..275, drawn in a 1440x900 cockpit.
-const w = wheelPaths({ cx: 300, cy: 845, outer: 275, inner: 234, end: 120, b: 58, k: 0.55, g0: 46, g1: 106, mk: 0.01 });
+// Reference geometry: wheel centre (300, 845), rim radius 234..275, drawn in a 1440x900 cockpit. The rim, the arms
+// and the plate go on far below the window, so that no end of them comes into sight when a sideways scroll turns
+// the wheel (see steer.ts).
+const w = wheelPaths({ cx: 300, cy: 845, outer: 275, inner: 234, end: 180, b: 58, k: 0.55, g0: 46, g1: 106, mk: 0.01 });
 const f1 = (v: number) => v.toFixed(1);
 const id = {
   rim: domId(Astro.request, "wr"),
@@ -93,9 +95,12 @@ const pads = [false, true].map((mirrored) => ({ transform: mirrored ? "translate
       />
       <path d="M60 800Q112 791 160 795Q202 799 246 789" fill="none" stroke="#fff" stroke-opacity=".28" />
       <path d="M126 806V852M178 808V856" stroke="#fff" stroke-opacity=".09" />
-      <path d="M66 866Q114 861 160 870Q216 882 246 930L226 930Q200 896 156 888Q114 880 70 888z" fill={url(id.arm)} />
       <path
-        d="M66 866Q114 861 160 870Q216 882 246 930"
+        d="M66 866Q114 861 160 870Q216 882 246 930L276 1010L256 1010L226 930Q200 896 156 888Q114 880 70 888z"
+        fill={url(id.arm)}
+      />
+      <path
+        d="M66 866Q114 861 160 870Q216 882 246 930L276 1010"
         fill="none"
         stroke="#fff"
         stroke-opacity=".5"
@@ -104,7 +109,7 @@ const pads = [false, true].map((mirrored) => ({ transform: mirrored ? "translate
     </g>
   ))}
   <path
-    d="M232 791Q264 776 300 776T368 791Q379 834 368 886L356 935H244L232 886Q221 834 232 791z"
+    d="M232 791Q264 776 300 776T368 791Q379 834 368 886L340 1000H260L232 886Q221 834 232 791z"
     fill={url(id.plate)}
   />
   <path d="M232 791Q264 776 300 776T368 791" fill="none" stroke="#fff" stroke-opacity="var(--wh)" />
