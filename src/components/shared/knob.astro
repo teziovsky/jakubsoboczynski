@@ -111,8 +111,7 @@ const face = domId(Astro.request, "kf");
   a {
     display: flex;
     align-items: center;
-    /* --mu measures just under 4.5:1 on the light concrete, as with the technologies in road.css. */
-    color: light-dark(#3b4249, var(--mu));
+    color: var(--mu);
     text-decoration: none;
     transition: color 0.2s;
 
@@ -206,6 +205,32 @@ const face = domId(Astro.request, "kf");
       height: 56px;
       padding-top: var(--text-drop);
       white-space: nowrap;
+    }
+  }
+
+  /*
+   * A larger default font, so that the window is under 56.25em (900 px at 16 px) though 900 px or wider: the
+   * names no longer fit beside the knob, so they go in a column under it, as wide as the aside.
+   */
+  @media (min-width: 900px) and (max-width: 56.24em) {
+    .knob {
+      flex-direction: column;
+      height: auto;
+    }
+
+    svg {
+      margin-left: 0;
+    }
+
+    nav {
+      padding: 0;
+    }
+
+    a {
+      height: auto;
+      min-height: 44px;
+      padding-block: var(--text-drop) 0;
+      white-space: normal;
     }
   }
 </style>

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
 
 import { cockpitWindows, openCockpit } from "./helpers/cockpit";
 import { contrastBehindText } from "./helpers/contrast";
@@ -71,4 +71,94 @@ for (const colorScheme of ["dark", "light"] as const) {
       }
     });
   }
+}
+
+/**
+ * Marks every shown element whose own text is drawn in the accent (--act) or the muted (--mu) colour, as each
+ * resolves where the element is (the cockpit pins them to their dark values), and returns their selectors.
+ */
+const tokenTexts = (page: Page) =>
+  page.evaluate(() => {
+    const found: string[] = [];
+    const probe = document.createElement("span");
+    for (const [index, element] of [...document.body.querySelectorAll("*")].entries()) {
+      const ownText = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent?.trim());
+      if (!ownText || !element.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+      const { color } = getComputedStyle(element);
+      for (const token of ["act", "mu"]) {
+        probe.style.color = `var(--${token})`;
+        element.append(probe);
+        const tokenColor = getComputedStyle(probe).color;
+        probe.remove();
+        if (color !== tokenColor) continue;
+        element.setAttribute("data-token-text", `${token}-${index}`);
+        found.push(`[data-token-text="${token}-${index}"]`);
+      }
+    }
+    return found;
+  });
+
+/** Where the accent and the muted colour are text: the road pages, the phone homepage and the open menu. */
+const tokenPages = ["/", "/wayfold/", "/projekty/", "/o-mnie/", "/uses/", "/nie-ma-takiej-strony/"];
+
+for (const colorScheme of ["light", "dark"] as const) {
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ]) {
+    for (const path of tokenPages) {
+      test(`accent and muted text is readable (${path}, ${size.width}x${size.height}, ${colorScheme})`, async ({
+        page,
+      }) => {
+        test.slow();
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await openCockpit(page, size, path);
+        await page.waitForLoadState("networkidle");
+        const selectors = await tokenTexts(page);
+        for (const selector of selectors) {
+          const locator = page.locator(selector);
+          await locator.evaluate((element) => element.scrollIntoView({ block: "center" }));
+          const ratio = await contrastBehindText(page, locator);
+          expect.soft(ratio, `${selector} "${(await locator.textContent())?.trim()}"`).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+    }
+  }
+
+  test(`the current page in the open menu is readable (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await openCockpit(page, { width: 390, height: 844 }, "/o-mnie/");
+    await page.locator("header > .menu-button").click();
+    const current = page.locator("#visor-menu a[aria-current=page]");
+    await expect(current).toBeVisible();
+    expect(await contrastBehindText(page, current)).toBeGreaterThanOrEqual(4.5);
+  });
+}
+
+for (const size of [
+  { width: 390, height: 844 },
+  { width: 1440, height: 900 },
+]) {
+  test(`the accent and the muted colour are readable on the concrete (${size.width}x${size.height})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await openCockpit(page, size, "/o-mnie/");
+    await page.waitForLoadState("networkidle");
+    // Two lines of each colour in the content column, straight on the ground of the road.
+    await page.locator(".road-content").evaluate((content) => {
+      for (const token of ["act", "mu"]) {
+        const line = document.createElement("p");
+        line.dataset["sample"] = token;
+        line.style.cssText = `color: var(--${token}); font-size: 16px; background: none`;
+        line.textContent = "Przykładowy tekst w tym kolorze, dość długi, żeby objąć więcej ziaren betonu.";
+        content.prepend(line);
+      }
+    });
+    for (const token of ["act", "mu"]) {
+      const sample = page.locator(`[data-sample=${token}]`);
+      await sample.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      expect.soft(await contrastBehindText(page, sample), `--${token}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 }

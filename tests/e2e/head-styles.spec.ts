@@ -36,13 +36,28 @@ for (const route of routes) {
   });
 }
 
-/** Records, in the load handler, which of the keys still run a transition and on what. */
+/**
+ * Records which of the keys run a transition before the page has loaded, and on what: every `transitionstart`
+ * from the first script on, and in the load handler those still running.
+ */
 async function keysAtLoad(page: Page, selector: string, path: string) {
   await page.addInitScript((keys) => {
+    const name = (target: EventTarget | null) => {
+      const key = target instanceof Element ? target.closest(keys) : null;
+      return key ? key.getAttribute("aria-label") : null;
+    };
+    const started: string[] = [];
+    const onStart = (event: TransitionEvent) => {
+      const key = name(event.target);
+      if (key !== null) started.push(`${key}: ${event.propertyName}`);
+    };
+    addEventListener("transitionstart", onStart, true);
     addEventListener("load", () => {
+      removeEventListener("transitionstart", onStart, true);
       const found = [...document.querySelectorAll(keys)];
       (window as unknown as { keys: unknown }).keys = {
         count: found.length,
+        started,
         running: found.flatMap((key) =>
           key
             .getAnimations({ subtree: true })
@@ -55,7 +70,9 @@ async function keysAtLoad(page: Page, selector: string, path: string) {
     });
   }, selector);
   await openCockpit(page, { width: 1440, height: 900 }, path);
-  return page.evaluate(() => (window as unknown as { keys: { count: number; running: string[] } }).keys);
+  return page.evaluate(
+    () => (window as unknown as { keys: { count: number; started: string[]; running: string[] } }).keys,
+  );
 }
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -65,6 +82,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     const keys = await keysAtLoad(page, ".rk", "/");
     expect(keys.count).toBeGreaterThanOrEqual(2);
+    expect(keys.started).toEqual([]);
     expect(keys.running).toEqual([]);
   });
 
@@ -72,6 +90,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     const keys = await keysAtLoad(page, "header [data-theme-toggle]", "/o-mnie/");
     expect(keys.count).toBe(1);
+    expect(keys.started).toEqual([]);
     expect(keys.running).toEqual([]);
   });
 }

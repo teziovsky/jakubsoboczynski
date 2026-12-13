@@ -31,17 +31,17 @@ const pair = (name.match(/<a\b/g) ?? []).length > 1;
     display: block;
   }
 
-  .name {
-    position: relative;
-  }
-
   .name :global(strong) {
     font-weight: 600;
     color: var(--hd);
   }
 
-  /* Links in the list: as tall as a finger, without moving the lines apart. */
+  /*
+   * Links in the list: as tall as a finger, without moving the lines apart. Positioned, so each link is above
+   * the text of the line next to it, and a later link above an earlier one.
+   */
   li :global(a) {
+    position: relative;
     padding-block: 12px;
     color: var(--hd);
     text-decoration-color: var(--nd);
@@ -52,6 +52,23 @@ const pair = (name.match(/<a\b/g) ?? []).length > 1;
   .name :global(a) {
     margin-inline: -8px;
     padding-inline: 8px;
+  }
+
+  /*
+   * The two links of a pair can wrap onto two lines, closer than two 44 px targets: on a phone, with a larger
+   * text, and from 900 px. The first reaches up, the second down, they meet between the lines, and the item
+   * makes room so neither reaches a neighbour's link.
+   */
+  .pair {
+    padding: 18px 0 15px;
+  }
+
+  .pair .name :global(a:first-of-type) {
+    padding-block: calc(44px - 1.25em) calc(0.5lh - 0.7em);
+  }
+
+  .pair .name :global(a:last-of-type) {
+    padding-block: calc(0.5lh - 0.7em) calc(44px - 1.25em);
   }
 
   @media (hover: hover) {
@@ -68,20 +85,13 @@ const pair = (name.match(/<a\b/g) ?? []).length > 1;
       padding: 14px 0 11px;
     }
 
-    /*
-     * The two links of a pair can wrap onto two lines, closer than two 44 px targets. The first reaches up, the
-     * second down, they meet between the lines, and the item makes room so neither reaches a neighbour's link.
-     */
     .pair {
       padding: 20px 0 17px;
     }
 
-    .pair .name :global(a:first-of-type) {
-      padding-block: calc(44px - 1.25em) calc(0.5lh - 0.7em);
-    }
-
-    .pair .name :global(a:last-of-type) {
-      padding-block: calc(0.5lh - 0.7em) calc(44px - 1.25em);
+    /* For the comma, which is out of the flow here. */
+    .name {
+      position: relative;
     }
 
     .comma {

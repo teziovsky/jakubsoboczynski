@@ -32,7 +32,8 @@ const pages = [wayfold, ...others].map((page) => ({ ...page, current: page.id ==
 const language = {
   href: alternate ?? getLocalizedPath(Astro.url.pathname, other),
   label: t("nav.language"),
-  language: { code: other, name: t("nav.language-name") },
+  // The name starts with what the link shows ("EN"), so speech input can say what it sees (WCAG 2.5.3).
+  language: { code: other, name: `${t("nav.language")}, ${t("nav.language-name")}` },
 } satisfies MenuLink;
 
 // The phone menu: the sections the page has, or what a subpage can go to; then the rest of the site.

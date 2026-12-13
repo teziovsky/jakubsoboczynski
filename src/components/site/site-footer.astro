@@ -73,7 +73,7 @@ const nav = [
         href={alternate ?? getLocalizedPath(Astro.url.pathname, other)}
         hreflang={other}
         lang={other}
-        aria-label={t("nav.language-name")}
+        aria-label={`${t("nav.language")}, ${t("nav.language-name")}`}
       >
         <span class="board" aria-hidden="true" />
         <span class="label">{t("nav.language")}</span>

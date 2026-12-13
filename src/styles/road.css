@@ -338,11 +338,11 @@
     text-underline-offset: 0.22em;
   }
 
-  /* The technologies of a project. --mu measures just under 4.5:1 on the light concrete, hence a darker one. */
+  /* The technologies of a project. */
   & .road-content .tech {
     margin-top: 12px;
     font-size: 0.9em;
-    color: light-dark(#3b4249, #a9aeba);
+    color: var(--mu);
   }
 
   /* Small print at the end of the content, e.g. where the data of the panorama comes from. */
@@ -388,9 +388,8 @@
       transition: color 0.3s;
     }
 
-    /* --act, darker in the light theme: #0a4fb5 measures about 4.1:1 on the darkest grains of the concrete. */
     & [data-reading] h3 {
-      color: light-dark(#083f91, var(--act));
+      color: var(--act);
     }
   }
 

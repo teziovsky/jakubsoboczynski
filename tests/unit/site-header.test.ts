@@ -56,7 +56,8 @@ describe("subpage header", () => {
       expect(attrs["href"]).toBe("/en/projekty/");
       expect(attrs["hreflang"]).toBe("en");
       expect(attrs["lang"]).toBe("en");
-      expect(attrs["aria-label"]).toBe("English");
+      // What the link shows first, then the name of the language.
+      expect(attrs["aria-label"]).toBe("EN, English");
     }
     expect(getLocalizedPath("/en/projekty/", "pl")).toBe("/projekty/");
   });

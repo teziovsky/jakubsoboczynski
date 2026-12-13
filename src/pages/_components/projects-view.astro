@@ -121,7 +121,7 @@ const { title, description, heading, lead, links } = page.data;
             ))}
           </div>
           {extensions.map(({ id, name, installsText, shot, Content }) => (
-            <article id={`extension-${id}`} class="extension" data-tab-panel={id}>
+            <section id={`extension-${id}`} class="extension" data-tab-panel={id}>
               {shot && (
                 <Picture
                   src={shot.src}
@@ -137,7 +137,7 @@ const { title, description, heading, lead, links } = page.data;
                 {name} <small>{fixOrphans(installsText, lang)}</small>
               </h3>
               <Content />
-            </article>
+            </section>
           ))}
         </Screen>
       </div>

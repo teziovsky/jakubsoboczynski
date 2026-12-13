@@ -58,6 +58,11 @@ button {
   html {
     scroll-behavior: smooth;
   }
+
+  /* Pages of the site fade into each other; with reduced motion they change at once. */
+  @view-transition {
+    navigation: auto;
+  }
 }
 
 /* Theme change, see src/scripts/theme.ts */

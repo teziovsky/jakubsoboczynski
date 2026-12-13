@@ -99,7 +99,7 @@ test.describe("visor menu on a phone", () => {
   test("a choice on another page leaves the menu to the browser", async ({ page }) => {
     await openMenu(page);
     await expect(choice(page, "Projekty")).toHaveAttribute("href", "/projekty/");
-    await expect(choice(page, "English")).toHaveAttribute("href", "/en/");
+    await expect(choice(page, "EN, English")).toHaveAttribute("href", "/en/");
   });
 
   test("Kontakt lands on the visible contact heading", async ({ page }) => {

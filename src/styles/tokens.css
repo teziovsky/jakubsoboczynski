@@ -14,7 +14,7 @@
   color-scheme: light dark;
 
   /* Page colors: light-dark(light, dark) */
-  --act: light-dark(#0a4fb5, #8fbcff);
+  --act: light-dark(#09469f, #8fbcff);
   --bb: light-dark(#14191f, #fff);
   --bg: light-dark(#d0d1cf, #0a0b0d);
   --bh: light-dark(#0b54c0, #d3e4ff);
@@ -27,7 +27,7 @@
   --lgc: light-dark(#5f6a76, #6b7482);
   --ln: light-dark(#14191f40, #ffffff1f);
   --ln2: light-dark(#14191f1c, #ffffff14);
-  --mu: light-dark(#474f57, #a9aeba);
+  --mu: light-dark(#434b53, #a9aeba);
   --nd: light-dark(#0b5ed7, #6ea9ff);
   --ob: light-dark(#fff, #0b0c10);
   --pole: light-dark(#9aa0a6, #8b8f96);

@@ -71,6 +71,31 @@ async function record(page: Page) {
 
 const motion = (page: Page) => page.evaluate(() => ({ ...(window as unknown as { motion: Motion }).motion }));
 
+/** The inline transforms left on the wheel, its keys and the worlds; at rest there are none. */
+const inlineTransforms = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement | SVGElement>("[data-steer], [data-world]")]
+      .map((element) => element.style.transform)
+      .filter((transform) => transform !== ""),
+  );
+
+/** A swipe of 60 px every 16 ms for `ms`, over the windscreen. */
+const swipe = (page: Page, ms: number) =>
+  page.evaluate(
+    (duration) =>
+      new Promise<void>((resolve) => {
+        const target = document.elementFromPoint(720, 300) ?? document.body;
+        const start = performance.now();
+        const push = () => {
+          target.dispatchEvent(new WheelEvent("wheel", { deltaX: 60, bubbles: true }));
+          if (performance.now() - start < duration) setTimeout(push, 16);
+          else resolve();
+        };
+        push();
+      }),
+    ms,
+  );
+
 /** Waits until the recorder has seen `count` more frames: long enough for any turn to show. */
 async function frames(page: Page, count: number) {
   const start = (await motion(page)).frames;
@@ -88,6 +113,8 @@ const expectSection = (page: Page, id: string) => expect(tab(page, id)).toHaveAt
 
 test("a sideways scroll turns the wheel and the world a little, and both come back", async ({ page }) => {
   await openCockpit(page, desktop);
+  expect(await page.locator("[data-dashboard] :is([data-steer], [data-world])").count()).toBeGreaterThanOrEqual(3);
+  expect(await inlineTransforms(page)).toEqual([]);
   await record(page);
   await scroll(page, 120);
   await expect.poll(async () => (await motion(page)).movedFor, { timeout: 3000 }).toBeGreaterThan(0);
@@ -103,6 +130,8 @@ test("a sideways scroll turns the wheel and the world a little, and both come ba
   expect(result.movedFor).toBeLessThan(1100);
   expect(result.angle).toBe(0);
   expect(result.shift).toBe(0);
+  // Nothing left on the elements once still.
+  expect(await inlineTransforms(page)).toEqual([]);
   // Decorative: the card, the HUD and the focus stay as they were.
   await expectSection(page, "wayfold");
   for (const text of await page.locator("[role=status]").allTextContents()) expect(text).toBe("");
@@ -164,20 +193,7 @@ test("a long sideways scroll turns 25 degrees at most, the keys with the wheel, 
     return { x: left + (300 * width) / 620, y: top + (285 * width) / 620 };
   });
   const ok = (await okKey(page)).centre;
-  // A swipe of 60 px every 16 ms for 600 ms, over the windscreen.
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        const target = document.elementFromPoint(720, 300) ?? document.body;
-        const start = performance.now();
-        const push = () => {
-          target.dispatchEvent(new WheelEvent("wheel", { deltaX: 60, bubbles: true }));
-          if (performance.now() - start < 600) setTimeout(push, 16);
-          else resolve();
-        };
-        push();
-      }),
-  );
+  await swipe(page, 600);
   const turned = await motion(page);
   expect(turned.angle).toBeGreaterThan(15);
   expect(turned.maxAngle).toBeLessThanOrEqual(25);
@@ -197,6 +213,7 @@ test("a long sideways scroll turns 25 degrees at most, the keys with the wheel, 
   await expectSection(page, "wayfold");
   await expect.poll(async () => (await motion(page)).movedFor, { timeout: 3000 }).toBeGreaterThan(0);
   expect((await motion(page)).angle).toBe(0);
+  expect(await inlineTransforms(page)).toEqual([]);
 });
 
 test("over something that scrolls sideways itself, the wheel stays", async ({ page }) => {
@@ -255,4 +272,15 @@ test("a sideways swipe does not go back a page in the cockpit, elsewhere it stil
   expect(await overscrollX(page)).toBe("auto");
   await openCockpit(page, desktop, "/o-mnie/");
   expect(await overscrollX(page)).toBe("auto");
+});
+
+test("a window made narrower than 80em in the middle of a turn leaves nothing turned", async ({ page }) => {
+  await openCockpit(page, desktop);
+  await swipe(page, 300);
+  expect(await inlineTransforms(page)).not.toEqual([]);
+  // The road layout: the cockpit and its wheel are gone, and nothing may stay turned for when they come back.
+  await page.setViewportSize(road);
+  await expect.poll(() => inlineTransforms(page)).toEqual([]);
+  await page.setViewportSize(desktop);
+  await expect.poll(() => inlineTransforms(page)).toEqual([]);
 });

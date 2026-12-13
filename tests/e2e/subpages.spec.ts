@@ -375,7 +375,7 @@ test.describe("Projects page", () => {
     test(`a script that fails to load leaves the same plain content (${name(size)})`, async ({ page }) => {
       await page.route(/subpage-layout.*\.js$/, (route) => route.abort());
       await open(page, "/projekty/", size);
-      await expect(extensions(page).locator("article:visible")).toHaveCount(4);
+      await expect(extensions(page).locator(".extension:visible")).toHaveCount(4);
       await expect(extensions(page).locator("button:visible")).toHaveCount(0);
       await expect(installs(page)).toBeHidden();
     });
@@ -752,6 +752,51 @@ test.describe("Uses page", () => {
     });
   }
 
+  /*
+   * A phone at the default font and with text at 200 %, and a 1440 px window zoomed to 200 % (720 px of CSS).
+   * Every link of the lists is a whole target: no other link covers any part of its box.
+   */
+  for (const { size, font } of [
+    { size: phone, font: 16 },
+    { size: phone, font: 32 },
+    { size: { width: 720, height: 390 }, font: 16 },
+    { size: desk, font: 32 },
+  ]) {
+    test(`links of the lists keep whole targets (${name(size)}, ${font} px font)`, async ({ page, browserName }) => {
+      // Only Chromium lets a test change the default font size.
+      test.skip(font !== 16 && browserName !== "chromium", "needs the Chrome DevTools Protocol");
+      if (font !== 16) {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("Page.setFontSizes", { fontSizes: { standard: font } });
+      }
+      await open(page, "/uses/", size);
+      const links = page.locator(".road-content li a");
+      expect(await links.count()).toBeGreaterThan(20);
+      const broken: string[] = [];
+      for (const link of await links.all()) {
+        await link.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+        broken.push(
+          ...(await link.evaluate((element) => {
+            const hit = (x: number, y: number) => document.elementFromPoint(x, y)?.closest("a") ?? null;
+            const name = element.textContent?.trim();
+            const problems: string[] = [];
+            for (const { left, right, top, bottom, height } of element.getClientRects()) {
+              if (height < 44) problems.push(`${name}: ${Math.round(height)} px high`);
+              const x = (left + right) / 2;
+              for (const y of [top + 1, (top + bottom) / 2, bottom - 1]) {
+                const other = hit(x, y);
+                if (other !== element)
+                  problems.push(`${name}: ${other?.textContent?.trim() ?? "nothing"} at ${y - top}`);
+              }
+            }
+            return problems;
+          })),
+        );
+      }
+      expect(broken).toEqual([]);
+    });
+  }
+
   for (const size of [phone, desktop]) {
     for (const [name, id] of [
       ["Deskhand", "deskhand"],
@@ -958,7 +1003,9 @@ for (const { path, current, english } of subpages) {
             ...(await main.locator(".app-links a").all()).map((locator) => ({ locator, minimum: 4.5 })),
             ...(await content.locator("h2").all()).map((locator) => ({ locator, minimum: 3 })),
             ...(await content.locator("dt, dd").all()).map((locator) => ({ locator, minimum: 4.5 })),
-            ...(await content.locator(":is(section, .road-intro > *) > p:not(.app-links)").all()).map((locator) => ({
+            ...(
+              await content.locator(":is(section:not([data-tab-panel]), .road-intro > *) > p:not(.app-links)").all()
+            ).map((locator) => ({
               locator,
               minimum: 4.5,
             })),
