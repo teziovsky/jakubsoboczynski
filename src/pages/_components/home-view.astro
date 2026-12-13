@@ -59,7 +59,7 @@ const { title, description, heading, lead, links } = page.data;
 ---
 
 <SiteLayout title={title} description={description} cockpit panoramas={panoramas}>
-  <SiteHeader slot="header" lang={lang} />
+  <SiteHeader slot="header" lang={lang} variant="home" />
 
   <h1>{fixOrphans(heading, lang)}</h1>
   {lead && <p class="lead">{fixOrphans(lead, lang)}</p>}
@@ -257,12 +257,12 @@ const { title, description, heading, lead, links } = page.data;
       margin-bottom: 7px;
     }
 
-    & [data-section] {
+    & main [data-section] {
       scroll-margin-top: 24px;
       line-height: 1.5;
     }
 
-    & [data-section] h2 {
+    & main [data-section] h2 {
       margin: 0;
       font-weight: 500;
       line-height: 1.14;
@@ -271,17 +271,17 @@ const { title, description, heading, lead, links } = page.data;
       color: var(--hd);
     }
 
-    & [data-section] p {
+    & main [data-section] p {
       margin: 10px 0 0;
       color: var(--ld);
     }
 
-    & [data-section] picture {
+    & main [data-section] picture {
       display: block;
       margin: 18px 0 14px;
     }
 
-    & [data-section] img {
+    & main [data-section] img {
       display: block;
       width: 100%;
       height: auto;
@@ -319,14 +319,14 @@ const { title, description, heading, lead, links } = page.data;
       margin-top: 3px;
     }
 
-    & [data-section] .app-links {
+    & main [data-section] .app-links {
       align-items: center;
       gap: 10px 20px;
       margin-top: 20px;
     }
 
     /* Other links on a sign are plain underlined text, still a full touch target. */
-    & [data-section] .app-links a:not(.primary) {
+    & main [data-section] .app-links a:not(.primary) {
       padding: 0;
       box-shadow: none;
       text-decoration: underline 1px;
@@ -335,7 +335,7 @@ const { title, description, heading, lead, links } = page.data;
   }
 
   @media (hover: hover) {
-    :root:not([data-layout="cockpit"]) [data-section] .app-links a:not(.primary):hover {
+    :root:not([data-layout="cockpit"]) main [data-section] .app-links a:not(.primary):hover {
       background: none;
       text-decoration: underline 2px;
     }
@@ -349,7 +349,6 @@ const { title, description, heading, lead, links } = page.data;
       /* In the 390 px design the headline ends at y 393 and the drawing at y 812 (units in phone-dashboard). */
       --below-text: calc(419 * var(--u));
 
-      & header [data-theme-toggle],
       & .road-hero,
       & .road-aside {
         display: none;
@@ -364,6 +363,7 @@ const { title, description, heading, lead, links } = page.data;
         margin: 12px 0 18px;
         margin-inline: var(--text-pad);
         font-size: inherit;
+        line-height: 1.5;
       }
 
       & main > :is(.lead, .app-links) {
@@ -378,11 +378,11 @@ const { title, description, heading, lead, links } = page.data;
         visibility: hidden;
       }
 
-      & [data-section] + [data-section] {
+      & main [data-section] + [data-section] {
         margin-top: 120px;
       }
 
-      & [data-section] h2 {
+      & main [data-section] h2 {
         font-size: 1.5882rem;
       }
 
@@ -396,7 +396,7 @@ const { title, description, heading, lead, links } = page.data;
   @media (min-width: 900px) {
     :root:not([data-layout="cockpit"]) {
       --text-pad: var(--road-pad);
-      --h1-top: 44px;
+      --h1-top: 32px;
       /* At 1440 px the panorama shows 542 px down to the road, 283 of them below the headline. */
       --below-text: 19.65vw;
 
@@ -420,15 +420,15 @@ const { title, description, heading, lead, links } = page.data;
         font-size: 1.1765rem;
       }
 
-      & [data-section] + [data-section] {
+      & main [data-section] + [data-section] {
         margin-top: 104px;
       }
 
-      & [data-section] h2 {
+      & main [data-section] h2 {
         font-size: 2em;
       }
 
-      & [data-section] p {
+      & main [data-section] p {
         margin-top: 14px;
       }
 
@@ -441,11 +441,11 @@ const { title, description, heading, lead, links } = page.data;
         font-size: 1.0526em;
       }
 
-      & [data-section] picture {
+      & main [data-section] picture {
         margin: 22px 0 6px;
       }
 
-      & [data-section] .app-links {
+      & main [data-section] .app-links {
         margin-top: 22px;
       }
     }

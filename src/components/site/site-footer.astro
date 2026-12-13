@@ -3,14 +3,21 @@ import { getEntry, render } from "astro:content";
 
 import AppLinks from "@/components/shared/app-links.astro";
 import Logo from "@/components/shared/logo.astro";
+import Road from "@/components/shared/road.astro";
 import type { Languages } from "@/i18n/ui";
 import { getLocalizedPath, useTranslations } from "@/i18n/utils";
 import { fixOrphans } from "@/lib/typography";
+import "@/styles/footer.css";
 
 export type Props = {
   lang: Languages;
 };
 
+/**
+ * The contact, shown by the cockpit as its last screen and by the road as the end of the page: a mirror from
+ * 900 px, a landscape with signposts below it (footer.css). The contact is in the page once, and it is the
+ * footer itself that the cockpit and the layouts below style.
+ */
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 const other = lang === "pl" ? "en" : "pl";
@@ -25,10 +32,26 @@ const nav = [
 ---
 
 <footer>
-  <div id={contact.data.id} data-section={contact.data.id} class="contact">
-    <h2>{fixOrphans(contact.data.heading, lang)}</h2>
-    <Content />
-    <AppLinks links={contact.data.links} lang={lang} />
+  <div class="mirror">
+    <div class="view road-only" aria-hidden="true">
+      <div class="pano"></div>
+      <Road
+        class="road wide"
+        viewBox="0 0 1200 544"
+        params={{ horizon: 424, bottom: 546, spread: 2.7, centerX: 800, bend: 52, bendLength: 26 }}
+      />
+      <Road
+        class="road phone"
+        viewBox="-400 0 1190 820"
+        preserveAspectRatio="xMidYMin slice"
+        params={{ horizon: 548, bottom: 822, spread: 2.5, centerX: 250, bend: -22, bendLength: 20 }}
+      />
+    </div>
+    <div id={contact.data.id} data-section={contact.data.id} class="contact">
+      <h2>{fixOrphans(contact.data.heading, lang)}</h2>
+      <Content />
+      <AppLinks links={contact.data.links} lang={lang} />
+    </div>
   </div>
   <div class="bottom road-only">
     <a class="brand" href={getLocalizedPath("/", lang)}>
@@ -36,73 +59,23 @@ const nav = [
       <span>Jakub Soboczyński</span>
     </a>
     <nav aria-label={t("footer.nav.aria-label")}>
-      {nav.map((item) => (
-        <a href={item.href}>{item.label}</a>
+      <i class="pole" aria-hidden="true"></i>
+      {nav.map(({ href, label }) => (
+        <a class="sign" href={href}>
+          <span class="board" aria-hidden="true" />
+          <span class="label">{label}</span>
+        </a>
       ))}
       <a
+        class="sign back"
         href={getLocalizedPath(Astro.url.pathname, other)}
         hreflang={other}
         lang={other}
         aria-label={t("nav.language-name")}
       >
-        {t("nav.language")}
+        <span class="board" aria-hidden="true" />
+        <span class="label">{t("nav.language")}</span>
       </a>
     </nav>
   </div>
 </footer>
-
-<style>
-  footer {
-    padding: 48px 24px 24px;
-  }
-
-  .contact {
-    max-width: 40rem;
-    margin: 0 auto;
-    padding-bottom: 48px;
-  }
-
-  h2 {
-    margin: 0 0 16px;
-    font-size: 1.75rem;
-    font-weight: 400;
-    line-height: 1.2;
-    color: var(--hd);
-  }
-
-  .contact :global(p) {
-    margin: 0 0 8px;
-    color: var(--ld);
-  }
-
-  .contact :global(.email a) {
-    color: var(--hd);
-  }
-
-  .bottom {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 24px;
-  }
-
-  nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 20px;
-  }
-
-  a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    color: var(--hd);
-    text-decoration: none;
-  }
-
-  .brand {
-    gap: 13px;
-    font-weight: 500;
-  }
-</style>

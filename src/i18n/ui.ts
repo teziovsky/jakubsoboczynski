@@ -46,6 +46,7 @@ export const ui = {
     "nav.about": "O mnie",
     "nav.uses": "Uses",
     "nav.contact": "Napisz do mnie",
+    "nav.menu": "Menu",
     "nav.language": "EN",
     "nav.language-name": "English",
 
@@ -109,6 +110,7 @@ export const ui = {
     "nav.about": "About me",
     "nav.uses": "Uses",
     "nav.contact": "Write to me",
+    "nav.menu": "Menu",
     "nav.language": "PL",
     "nav.language-name": "Polski",
 

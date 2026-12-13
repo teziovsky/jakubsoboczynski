@@ -1,0 +1,119 @@
+import { experimental_AstroContainer as AstroContainer } from "astro/container";
+
+import { describe, expect, test } from "vitest";
+
+import SiteHeader from "@/components/site/site-header.astro";
+import { getLocalizedPath } from "@/i18n/utils";
+
+type Props = { variant?: "home" | "subpage"; current?: "wayfold" | "projects" | "about" | "uses" };
+type Anchor = { text: string; attrs: Record<string, string> };
+
+async function render(path: string, props: Props = {}) {
+  const container = await AstroContainer.create();
+  return container.renderToString(SiteHeader, {
+    props: { lang: "pl", ...props },
+    request: new Request(`http://localhost${path}`),
+  });
+}
+
+/** The links in a piece of markup, in order: the text and the attributes (no DOM in the unit tests). */
+function anchors(html: string): Anchor[] {
+  return [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map(([, attributes = "", inner = ""]) => ({
+    text: inner.replace(/<[^>]*>/g, "").trim(),
+    attrs: Object.fromEntries(
+      [...attributes.matchAll(/([\w-]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)].map(([, name = "", ...value]) => [
+        name,
+        value.find((part) => part !== undefined) ?? "",
+      ]),
+    ),
+  }));
+}
+
+const targets = (html: string) => anchors(html).map(({ text, attrs }) => [text, attrs["href"]]);
+/** From the first occurrence of `start` up to the next `</nav>`. */
+const part = (html: string, start: RegExp) => {
+  const from = html.search(start);
+  expect(from, `${start} is in the markup`).toBeGreaterThanOrEqual(0);
+  return html.slice(from, html.indexOf("</nav>", from));
+};
+const menu = (html: string) => part(html, /<nav aria-label=(?:"Menu"|Menu)[\s>]/);
+const headerNav = (html: string) => part(html, /<nav aria-label=(?:"Menu główne"|Menu główne)[\s>]/);
+
+describe("subpage header", () => {
+  test("current page is marked", async () => {
+    const html = await render("/projekty/", { variant: "subpage", current: "projects" });
+    const marked = anchors(html).filter(({ attrs }) => "aria-current" in attrs);
+    // Once in the header, once in the menu.
+    expect(marked.map(({ text }) => text)).toEqual(["Projekty", "Projekty"]);
+    expect(marked.every(({ attrs }) => attrs["aria-current"] === "page")).toBe(true);
+  });
+
+  test("language link keeps the page", async () => {
+    const html = await render("/projekty/", { variant: "subpage", current: "projects" });
+    const languages = anchors(html).filter(({ attrs }) => "hreflang" in attrs);
+    expect(languages).toHaveLength(2);
+    for (const { attrs } of languages) {
+      expect(attrs["href"]).toBe("/en/projekty/");
+      expect(attrs["hreflang"]).toBe("en");
+      expect(attrs["lang"]).toBe("en");
+      expect(attrs["aria-label"]).toBe("English");
+    }
+    expect(getLocalizedPath("/en/projekty/", "pl")).toBe("/projekty/");
+  });
+
+  test("the menu has Wayfold, the contact and the pages; the header has the pages", async () => {
+    const html = await render("/uses/", { variant: "subpage", current: "uses" });
+    expect(targets(menu(html))).toEqual([
+      ["Wayfold", "/wayfold/"],
+      ["Kontakt", "#kontakt"],
+      ["Projekty", "/projekty/"],
+      ["O mnie", "/o-mnie/"],
+      ["Uses", "/uses/"],
+      ["EN", "/en/uses/"],
+    ]);
+    expect(targets(headerNav(html))).toEqual([
+      ["Wayfold", "/wayfold/"],
+      ["Projekty", "/projekty/"],
+      ["O mnie", "/o-mnie/"],
+      ["Uses", "/uses/"],
+      ["EN", "/en/uses/"],
+    ]);
+    expect(html).toMatch(/data-variant="?subpage"?/);
+  });
+});
+
+describe("home header", () => {
+  test("the menu lists the five sections, then the pages", async () => {
+    const html = await render("/");
+    expect(targets(menu(html))).toEqual([
+      ["Wayfold", "#wayfold"],
+      ["Doświadczenie", "#doswiadczenie"],
+      ["Narzędzia", "#narzedzia"],
+      ["W czym mogę pomóc", "#pomoc"],
+      ["Kontakt", "#kontakt"],
+      ["Projekty", "/projekty/"],
+      ["O mnie", "/o-mnie/"],
+      ["Uses", "/uses/"],
+      ["EN", "/en/"],
+    ]);
+    expect(html).not.toContain("aria-current");
+  });
+
+  test("the cockpit leaves out Wayfold and the button", async () => {
+    const html = await render("/");
+    const [wayfold] = anchors(headerNav(html));
+    expect(wayfold?.attrs["class"]).toContain("road-only");
+    expect(
+      anchors(html).find(({ attrs }) => attrs["href"] === "#kontakt" && attrs["class"]?.includes("write")),
+    ).toBeTruthy();
+    expect(html).toMatch(/class="?write road-only"?/);
+  });
+
+  test("the menu is a native popover that two buttons control", async () => {
+    const html = await render("/");
+    expect(html).toMatch(/<div id="?visor-menu"?[^>]*\bpopover\b/);
+    const controls = [...html.matchAll(/<button\b[^>]*popovertarget="?visor-menu"?[^>]*>/g)].map(([tag = ""]) => tag);
+    expect(controls).toHaveLength(2);
+    expect(controls.filter((tag) => /popovertargetaction="?hide"?/.test(tag))).toHaveLength(1);
+  });
+});

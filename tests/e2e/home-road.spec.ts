@@ -265,7 +265,8 @@ test("without JavaScript: all content, links and no dead keys", async ({ browser
     for (const link of await page.locator("main [data-section] a, footer #kontakt a").all()) {
       await expect(link).toBeVisible();
     }
-    await expect(page.locator("button:visible")).toHaveCount(0);
+    // The menu is a native popover and works without a script, so its button is the one that stays.
+    await expect(page.locator("button:visible:not([popovertarget])")).toHaveCount(0);
     await expect(page.locator("[data-key]:visible")).toHaveCount(0);
     await context.close();
   }

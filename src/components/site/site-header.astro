@@ -1,65 +1,113 @@
 ---
+import { getCollection, getEntry } from "astro:content";
+
 import Logo from "@/components/shared/logo.astro";
 import ThemeButton from "@/components/shared/theme-button.astro";
 import type { Languages } from "@/i18n/ui";
 import { getLocalizedPath, useTranslations } from "@/i18n/utils";
 
+import VisorMenu, { type MenuLink } from "./visor-menu.astro";
+
 export type Props = {
   lang: Languages;
+  /** `home` lists the sections of the homepage in the phone menu, `subpage` the pages and the contact. */
+  variant?: "home" | "subpage";
+  /** The page being shown, marked with `aria-current`. */
+  current?: "wayfold" | "projects" | "about" | "uses";
 };
 
-const { lang } = Astro.props;
+const { lang, variant = "home", current } = Astro.props;
 const t = useTranslations(lang);
 const other = lang === "pl" ? "en" : "pl";
-const nav = [
-  // In the cockpit Wayfold and the contact are on the screen, so the header leaves them out.
-  { href: getLocalizedPath("/wayfold/", lang), label: t("nav.wayfold"), class: "road-only" },
-  { href: getLocalizedPath("/projekty/", lang), label: t("nav.projects") },
-  { href: getLocalizedPath("/o-mnie/", lang), label: t("nav.about") },
-  { href: getLocalizedPath("/uses/", lang), label: t("nav.uses") },
+
+const wayfold = { id: "wayfold", href: getLocalizedPath("/wayfold/", lang), label: t("nav.wayfold") };
+const others = [
+  { id: "projects", href: getLocalizedPath("/projekty/", lang), label: t("nav.projects") },
+  { id: "about", href: getLocalizedPath("/o-mnie/", lang), label: t("nav.about") },
+  { id: "uses", href: getLocalizedPath("/uses/", lang), label: t("nav.uses") },
 ];
+const pages = [wayfold, ...others].map((page) => ({ ...page, current: page.id === current }));
+const language = {
+  href: getLocalizedPath(Astro.url.pathname, other),
+  label: t("nav.language"),
+  language: { code: other, name: t("nav.language-name") },
+} satisfies MenuLink;
+
+// The phone menu: the sections the page has, or what a subpage can go to; then the rest of the site.
+let rows: MenuLink[];
+let tray: MenuLink[];
+if (variant === "home") {
+  const sections = (await getCollection("home-section", (entry) => entry.id.startsWith(`${lang}/`))).sort(
+    (a, b) => a.data.order - b.data.order,
+  );
+  rows = sections.map(({ data }) => ({ href: `#${data.id}`, label: data.menuLabel }));
+  tray = [...pages.slice(1), language];
+} else {
+  const contact = await getEntry("home-section", `${lang}/contact`);
+  if (!contact) throw new Error(`Missing contact content for "${lang}"`);
+  rows = [
+    { href: wayfold.href, label: wayfold.label, current: current === "wayfold" },
+    { href: `#${contact.data.id}`, label: contact.data.menuLabel },
+  ];
+  tray = [...pages.slice(1), language];
+}
 ---
 
-<header>
+<header data-variant={variant}>
   <a class="brand" href={getLocalizedPath("/", lang)}>
     <Logo size={31} />
     <span>Jakub Soboczyński</span>
   </a>
   <nav aria-label={t("nav.aria-label")}>
-    {nav.map((item) => (
-      <a href={item.href} class={item.class}>
-        {item.label}
-      </a>
-    ))}
-    <a
-      href={getLocalizedPath(Astro.url.pathname, other)}
-      hreflang={other}
-      lang={other}
-      aria-label={t("nav.language-name")}
-    >
-      {t("nav.language")}
+    {
+      // In the cockpit Wayfold is on the screen, so the header leaves it out.
+      pages.map(({ id, href, label, current }) => (
+        <a href={href} class={id === "wayfold" ? "road-only" : undefined} aria-current={current ? "page" : undefined}>
+          {label}
+        </a>
+      ))
+    }
+    <a href={language.href} hreflang={other} lang={other} aria-label={language.language.name}>
+      {language.label}
     </a>
   </nav>
   <ThemeButton />
   <a class="write road-only" href="#kontakt">
     {t("nav.contact")}
   </a>
+  <VisorMenu lang={lang} links={rows} pages={tray} />
 </header>
 
 <style>
+  /* A phone: the brand and the button of the menu, 76 px high, which is what the homepage drawing counts on. */
   header {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 8px 24px;
-    padding: 16px 24px;
+    gap: 0 12px;
+    padding: 18px 22px 14px;
   }
 
-  nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 20px;
-    margin-left: auto;
+  .brand {
+    margin-right: auto;
+    gap: 13px;
+    font-size: 18px;
+    font-weight: 500;
+  }
+
+  .brand span {
+    padding-top: 3px;
+  }
+
+  nav,
+  .write {
+    display: none;
+  }
+
+  /* On the homepage the dial of the dashboard has the key for the theme on a phone. */
+  @media (max-width: 899.98px) {
+    header[data-variant="home"] :global([data-theme-toggle]) {
+      display: none;
+    }
   }
 
   a {
@@ -87,6 +135,10 @@ const nav = [
     transition: transform 0.25s cubic-bezier(0.3, 0.8, 0.4, 1);
   }
 
+  nav a[aria-current="page"]::after {
+    transform: scaleX(1);
+  }
+
   nav a:active {
     opacity: 0.7;
   }
@@ -94,6 +146,15 @@ const nav = [
   .brand :global(svg) {
     transform-origin: 80% 20%;
     transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  .write {
+    padding: 3px 17px 0;
+    border-radius: 6px;
+    font-weight: 500;
+    background: var(--out);
+    box-shadow: inset 0 0 0 1px var(--outl);
+    transition: box-shadow 0.2s;
   }
 
   @media (hover: hover) {
@@ -104,30 +165,46 @@ const nav = [
     .brand:hover :global(svg) {
       transform: rotate(9deg);
     }
+
+    .write:hover {
+      box-shadow: inset 0 0 0 2px var(--hd);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     nav a::after,
-    .brand :global(svg) {
+    .brand :global(svg),
+    .write {
       transition: none;
     }
   }
 
-  .brand {
-    gap: 13px;
-    font-size: 18px;
-    font-weight: 500;
-  }
+  /* From 900 px the links stand in the header, with the key for the theme after them. */
+  @media (min-width: 900px) {
+    header {
+      gap: 0 40px;
+      /* The brand stands 44 px from the top, and the headline 32 px under it. */
+      padding: 44px var(--road-pad, 24px) 0;
+    }
 
-  .brand span {
-    padding-top: 3px;
-  }
+    .brand {
+      margin-right: 0;
+    }
 
-  .write {
-    padding: 0 16px;
-    border-radius: 6px;
-    font-weight: 600;
-    color: var(--bt);
-    background: var(--bb);
+    nav {
+      display: flex;
+      gap: 0 26px;
+      padding-top: 3px;
+      font-size: 16px;
+    }
+
+    header :global([data-theme-toggle]) {
+      margin-left: -20px;
+    }
+
+    .write {
+      display: inline-flex;
+      margin-left: auto;
+    }
   }
 </style>

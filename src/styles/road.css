@@ -28,12 +28,8 @@
     z-index: 2;
   }
 
-  & footer {
-    background: var(--ft);
-  }
-
   /* Short words in the menus still make a target large enough for a finger. */
-  & header nav a,
+  & header > nav a,
   & footer nav a {
     justify-content: center;
     min-width: 44px;
