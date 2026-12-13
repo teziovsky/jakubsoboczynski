@@ -23,9 +23,9 @@ const NOTCH = 100;
 const RELEASE = 120;
 /** Even while input goes on, the turn it asks for fades with this time constant, so momentum dies away. */
 const FADE = 0.25;
-/** The spring that moves the wheel: about half a second back to the middle, overshooting by 3 % or so. */
-const OMEGA = 14;
-const DAMPING = 0.75;
+/** The spring that moves the wheel: about half a second back to the middle, with a slight settle. */
+const OMEGA = 10;
+const DAMPING = 0.8;
 
 /** The angle of the steering wheel driven by sideways scrolling. Pure: time comes from the caller. */
 export function createSteering(): Steering {
@@ -64,7 +64,7 @@ export function createSteering(): Steering {
         speed += (OMEGA * OMEGA * (target - angle) - 2 * DAMPING * OMEGA * speed) * step;
         angle += speed * step;
       }
-      if (released && Math.abs(angle) < 0.05 && Math.abs(speed) < 1) {
+      if (released && Math.abs(angle) < 0.1 && Math.abs(speed) < 1) {
         angle = speed = target = 0;
         resting = true;
       }

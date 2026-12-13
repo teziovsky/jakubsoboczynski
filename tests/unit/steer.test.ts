@@ -53,16 +53,20 @@ describe("createSteering", () => {
     expect(Math.min(...angles(drive(swipe(1000, -200))))).toBeGreaterThanOrEqual(-25);
   });
 
-  it("springs back to 0 soon after the input stops, with only a slight settle", () => {
+  it("springs back to 0 in about half a second after the input stops, with only a slight settle", () => {
+    // The last input comes at 592 ms.
     const frames = drive(swipe(600, 60), 2000);
-    const after = frames.filter((frame) => frame.time > 600);
-    // Still well turned right when the input stops, back in the middle 700 ms later.
+    const after = frames.filter((frame) => frame.time > 592);
     expect(frames.find((frame) => frame.time === 608)?.angle).toBeGreaterThan(15);
+    // Within a degree of the middle 400 to 600 ms after the last input, at rest within a second.
+    const back = after.find((frame) => Math.abs(frame.angle) < 1);
+    expect(back?.time).toBeGreaterThanOrEqual(592 + 400);
+    expect(back?.time).toBeLessThanOrEqual(592 + 600);
     const still = after.find((frame) => frame.resting);
-    expect(still?.time).toBeLessThanOrEqual(1300);
+    expect(still?.time).toBeLessThanOrEqual(592 + 1000);
     expect(still?.angle).toBe(0);
-    expect(Math.min(...angles(after))).toBeGreaterThan(-2);
-    expect(after.filter((frame) => frame.time >= 1300).every((frame) => frame.angle === 0)).toBe(true);
+    expect(Math.min(...angles(after))).toBeGreaterThan(-1);
+    expect(after.filter((frame) => frame.time >= 592 + 1000).every((frame) => frame.angle === 0)).toBe(true);
   });
 
   it("comes back from a single notch within a second", () => {
