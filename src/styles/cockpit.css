@@ -172,7 +172,7 @@
 
       & a {
         min-height: max(44 * var(--t), 47 * var(--u));
-        padding: 3px calc(18 * var(--t)) 0;
+        padding: var(--text-drop) calc(18 * var(--t)) 0;
       }
     }
   }
@@ -324,7 +324,7 @@
       min-height: calc(44 * var(--t));
 
       &.primary {
-        padding: 3px calc(15 * var(--t)) 0;
+        padding: var(--text-drop) calc(15 * var(--t)) 0;
       }
 
       &:not(.primary) {

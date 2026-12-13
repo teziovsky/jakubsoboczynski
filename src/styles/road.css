@@ -273,7 +273,7 @@
 
   /* As in the designs, links beside the main button are underlined words, still as tall as a finger. */
   & .road-content .app-links a:not(.primary) {
-    padding: 0 2px;
+    padding: var(--text-drop) 2px 0;
     background: none;
     box-shadow: none;
     text-decoration: underline;
