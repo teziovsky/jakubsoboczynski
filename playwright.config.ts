@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = 8010;
+// Not 8010, which `pnpm dev` uses, so tests can run while the dev server is open.
+const port = 8011;
 
 // Set SKIP_BUILD=1 to reuse an existing `dist` when iterating on a single
 // project and file: SKIP_BUILD=1 pnpm test:e2e --project=chromium tests/e2e/theme.spec.ts
