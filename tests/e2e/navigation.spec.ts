@@ -141,7 +141,18 @@ test("menu works without JavaScript", async ({ browser }) => {
   await menuButton(page).click();
   await choice(page, "Narzędzia").click();
   await expect(page).toHaveURL(/#narzedzia$/);
-  await expect(page.locator("#narzedzia-heading")).toBeInViewport();
+  // Without a script nothing closes the visor, so it stays open on top of the page.
+  await expect(visor(page)).toBeVisible();
+  await closeButton(page).click();
+  await expect(visor(page)).toBeHidden();
+  const heading = page.locator("#narzedzia-heading");
+  await expect(heading).toBeInViewport();
+  const covered = await heading.evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    const top = document.elementFromPoint(x + width / 2, y + height / 2);
+    return !(top === element || element.contains(top));
+  });
+  expect(covered).toBe(false);
   await context.close();
 });
 
@@ -291,3 +302,16 @@ for (const colorScheme of ["dark", "light"] as const) {
     });
   }
 }
+
+test("the contact screen in the cockpit has the colours of the other screens", async ({ browser }) => {
+  for (const colorScheme of ["dark", "light"] as const) {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme });
+    const page = await context.newPage();
+    await openCockpit(page, { width: 1440, height: 900 });
+    const colour = (selector: string) => page.locator(selector).evaluate((element) => getComputedStyle(element).color);
+    const expected = await colour("#wayfold h2");
+    expect(await colour("#kontakt h2"), colorScheme).toBe(expected);
+    expect(await colour("#kontakt .email a"), colorScheme).toBe(expected);
+    await context.close();
+  }
+});

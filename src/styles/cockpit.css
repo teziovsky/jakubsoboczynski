@@ -378,6 +378,11 @@
   }
 
   & #kontakt {
+    & h2,
+    & .email a {
+      color: var(--hd);
+    }
+
     /* The link is taller than its text; the margins around it are smaller by as much. */
     & .email {
       display: flex;
