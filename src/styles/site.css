@@ -6,6 +6,16 @@
   box-sizing: border-box;
 }
 
+/*
+ * No rubber-band bounce with a mouse or trackpad: in the cockpit there is nothing to scroll anyway.
+ * Touch screens keep it, because there the same gesture also refreshes the page.
+ */
+@media (hover: hover) and (pointer: fine) {
+  html {
+    overscroll-behavior-y: none;
+  }
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
