@@ -279,8 +279,9 @@ test("a window made narrower than 80em in the middle of a turn leaves nothing tu
   await swipe(page, 300);
   expect(await inlineTransforms(page)).not.toEqual([]);
   // The road layout: the cockpit and its wheel are gone, and nothing may stay turned for when they come back.
+  // Checked at once: left alone, the wheel would take over half a second to spring back by itself.
   await page.setViewportSize(road);
-  await expect.poll(() => inlineTransforms(page)).toEqual([]);
+  await expect.poll(() => inlineTransforms(page), { timeout: 150 }).toEqual([]);
   await page.setViewportSize(desktop);
   await expect.poll(() => inlineTransforms(page)).toEqual([]);
 });
