@@ -31,8 +31,10 @@ export async function contrastBehindText(page: Page, locator: Locator): Promise<
 
   await locator.evaluate((element) => element.setAttribute("data-contrast-probe", ""));
   const style = await page.addStyleTag({
+    // An underline in its own color is part of the text, not of what lies behind it.
     content: `[data-contrast-probe], [data-contrast-probe] * {
       color: transparent !important; fill: transparent !important; transition: none !important;
+      text-decoration-color: transparent !important;
     }`,
   });
   const shot = await page.screenshot({ clip: box, animations: "disabled" });

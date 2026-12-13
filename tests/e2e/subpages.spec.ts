@@ -14,7 +14,10 @@ const name = ({ width, height }: Size) => `${width}x${height}`;
  * Every page on <SubpageLayout>. The tests in "every subpage" run for each; a new page only adds its entry.
  * `current` is its name in the header, `english` the address of its English version.
  */
-const subpages = [{ path: "/wayfold/", current: "Wayfold", english: "/en/wayfold/" }];
+const subpages = [
+  { path: "/wayfold/", current: "Wayfold", english: "/en/wayfold/" },
+  { path: "/projekty/", current: "Projekty", english: "/en/projekty/" },
+];
 
 async function open(page: Page, path: string, size: Size) {
   await page.setViewportSize(size);
@@ -193,6 +196,213 @@ test.describe("Wayfold page", () => {
       });
     }
   }
+});
+
+test.describe("Projects page", () => {
+  const extensions = (page: Page) => page.locator(".road-content [data-tabs]");
+  const tab = (page: Page, name: string) => extensions(page).getByRole("tab", { name, exact: true });
+  const installs = (page: Page) => extensions(page).locator(".gauge");
+  const names = ["Raydocs", "CSS Calculations", "Meta Music", "inFakt"];
+
+  test("projects come in the order of the page", async ({ page }) => {
+    await open(page, "/projekty/", desktop);
+    await expect(page.locator("main :is(h1, h2)")).toHaveText([
+      "Projekty",
+      "Wayfold",
+      "Rozszerzenia Raycast",
+      "Deskhand",
+      "Teziovsky Utilities",
+      "Mniejsze rzeczy",
+    ]);
+    await expect(page.locator("main h1")).toHaveCount(1);
+    await expect(page.locator("#mniejsze-rzeczy h3")).toHaveText(["One Hunter dla edytora Zed", "vps"]);
+    await expect(page).toHaveTitle("Projekty | Jakub Soboczyński");
+  });
+
+  test("Vehicle Service Book is not in the page", async ({ page }) => {
+    const html = await (await page.request.get("/projekty/")).text();
+    expect(html).toContain("Teziovsky Utilities");
+    expect(html).not.toMatch(/vehicle.service.book/i);
+  });
+
+  test("links lead where the plan says", async ({ page }) => {
+    await open(page, "/projekty/", desktop);
+    const main = page.locator("main");
+    const hrefs: Record<string, [string, string][]> = {
+      wayfold: [
+        ["Zobacz, jak powstał", "/wayfold/"],
+        ["Demo", "https://app.wayfold.pl/?demo=1&lang=pl"],
+        ["App Store", "https://apps.apple.com/app/id6838489780"],
+      ],
+      "rozszerzenia-raycast": [
+        ["Zobacz w sklepie Raycast", "https://www.raycast.com/teziovsky"],
+        ["Kod na GitHubie", "https://github.com/teziovsky/raycast-extensions"],
+        ["Przeczytaj w Raycast Community Stories", "https://www.raycast.com/community-stories/jakub-soboczynski"],
+      ],
+      deskhand: [["napisz do mnie", "mailto:kontakt@jakubsoboczynski.pl"]],
+      "teziovsky-utilities": [["Kod na GitHubie", "https://github.com/teziovsky/mac-teziovsky-utilities"]],
+      "mniejsze-rzeczy": [
+        ["One Hunter dla edytora Zed", "https://github.com/teziovsky/zed-one-hunter-theme"],
+        ["vps", "https://github.com/teziovsky/vps"],
+      ],
+    };
+    for (const [id, links] of Object.entries(hrefs)) {
+      const section = main.locator(`section#${id}`);
+      await expect(section.locator("a"), id).toHaveCount(links.length);
+      for (const [label, href] of links) {
+        const link = section.getByRole("link", { name: label, exact: true });
+        await expect(link, label).toHaveAttribute("href", href);
+        if (href.startsWith("https://")) await expect(link, label).toHaveAttribute("target", "_blank");
+      }
+    }
+    // A link inside a sentence keeps the full stop next to it.
+    await expect(main.locator("section#deskhand")).toContainText("wypróbować, napisz do mnie.");
+  });
+
+  test("a project without a shot has no frame for one", async ({ page }) => {
+    await open(page, "/projekty/", desktop);
+    for (const id of ["deskhand", "teziovsky-utilities", "mniejsze-rzeczy"]) {
+      await expect(page.locator(`section#${id} :is(img, picture, .shot)`), id).toHaveCount(0);
+    }
+    for (const name of ["CSS Calculations", "Meta Music"]) {
+      await tab(page, name).click();
+      await expect(page.locator("[role=tabpanel]:visible :is(img, picture, .shot)"), name).toHaveCount(0);
+    }
+    await expect(page.locator("main")).not.toContainText("Tu trafi");
+    // The old screenshot of Meta Music must never come back.
+    expect(await (await page.request.get("/projekty/")).text()).not.toMatch(/meta.music\.(webp|png|jpe?g|avif)/i);
+  });
+
+  test("the shots are optimised pictures", async ({ page }) => {
+    await open(page, "/projekty/", desktop);
+    const shots = page.locator("main picture");
+    // Wayfold in the browser and on the iPhone, Raydocs and inFakt.
+    await expect(shots).toHaveCount(4);
+    for (const picture of await shots.all()) {
+      await expect(picture.locator('source[type="image/avif"]')).toHaveCount(1);
+      await expect(picture.locator("img")).toHaveAttribute("alt", /\S/);
+    }
+  });
+
+  test("choosing inFakt shows its installs and its description", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page, "/projekty/", desktop);
+    await expect(extensions(page).getByRole("tablist")).toHaveAccessibleName("Rozszerzenia");
+    await expect(extensions(page).getByRole("tab")).toHaveText(names);
+    await expect(tab(page, "Raydocs")).toHaveAttribute("aria-selected", "true");
+    await expect(installs(page).locator(".gv")).toHaveText("3100");
+    await expect(installs(page).locator(".gl")).toHaveText("instalacji");
+
+    await tab(page, "inFakt").click();
+    await expect(tab(page, "inFakt")).toHaveAttribute("aria-selected", "true");
+    await expect(tab(page, "Raydocs")).toHaveAttribute("aria-selected", "false");
+    await expect(installs(page).locator(".gv")).toHaveText("60");
+    await expect(installs(page).locator("[data-gauge-readout]")).toHaveText("60 instalacji");
+    const panel = extensions(page).getByRole("tabpanel");
+    await expect(panel).toHaveCount(1);
+    await expect(panel).toHaveAccessibleName("inFakt");
+    await expect(panel).toContainText("Wystawia faktury i wyszukuje klientów w polskim serwisie inFakt.");
+    await expect(panel.locator("h3")).toHaveText(/^inFakt\s*ponad 60$/);
+  });
+
+  for (const size of [phone, desktop]) {
+    test(`arrows, Home and End change the extension (${name(size)})`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await open(page, "/projekty/", size);
+      await tab(page, "Raydocs").focus();
+      const steps: [string, string, string][] = [
+        ["ArrowRight", "CSS Calculations", "900"],
+        ["ArrowDown", "Meta Music", "400"],
+        ["End", "inFakt", "60"],
+        ["ArrowRight", "Raydocs", "3100"],
+        ["ArrowLeft", "inFakt", "60"],
+        ["Home", "Raydocs", "3100"],
+        ["ArrowUp", "inFakt", "60"],
+      ];
+      for (const [key, current, value] of steps) {
+        await page.keyboard.press(key);
+        await expect(tab(page, current), key).toBeFocused();
+        await expect(tab(page, current), key).toHaveAttribute("aria-selected", "true");
+        await expect(installs(page).locator(".gv"), key).toHaveText(value);
+        // One tab stop: the chosen tab.
+        await expect(extensions(page).locator("[role=tab][tabindex='0']")).toHaveCount(1);
+        await expect(extensions(page).locator("[role=tab][tabindex='-1']")).toHaveCount(3);
+      }
+      // A panel without links is the next tab stop itself.
+      await page.keyboard.press("Tab");
+      await expect(extensions(page).getByRole("tabpanel")).toBeFocused();
+      await expect(extensions(page).getByRole("tabpanel")).toContainText("Wystawia faktury");
+    });
+  }
+
+  test("without JavaScript all four extensions are plain content", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: desktop });
+    const page = await context.newPage();
+    await page.goto("/projekty/");
+    for (const text of [
+      "Przeszukuje dokumentację Raycasta",
+      "Liczy wartości clamp()",
+      "Edytuje tytuł, wykonawcę i inne tagi plików audio.",
+      "Wystawia faktury",
+    ]) {
+      await expect(extensions(page).getByText(text)).toBeVisible();
+    }
+    await expect(extensions(page).locator("h3")).toHaveText(names.map((name) => new RegExp(`^${name}`)));
+    await expect(extensions(page).locator("button:visible, [role=tab]")).toHaveCount(0);
+    // A dial with one number would speak for only one of the four.
+    await expect(installs(page)).toBeHidden();
+    await context.close();
+  });
+
+  test("with JavaScript only the first extension is shown before the script runs", async ({ page }) => {
+    // The page as it is painted before the module of the subpage arrives.
+    await page.route(/subpage-layout.*\.js$/, (route) => route.abort());
+    await open(page, "/projekty/", desktop);
+    await expect(extensions(page).locator("[data-tab-list] button")).toHaveCount(4);
+    await expect(extensions(page).locator("[data-tab-list] button").first()).toBeVisible();
+    await expect(extensions(page).locator("article:visible")).toHaveCount(1);
+    await expect(extensions(page).locator("article").first()).toBeVisible();
+  });
+
+  for (const colorScheme of ["dark", "light"] as const) {
+    for (const size of [phone, desktop]) {
+      test(`text on the screens passes contrast (${name(size)}, ${colorScheme})`, async ({ page }) => {
+        test.slow();
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await open(page, "/projekty/", size);
+        await page.waitForLoadState("networkidle");
+        const screens = page.locator(".road-content .screen");
+        await expect(screens).toHaveCount(2);
+        // The screens are dark in both themes.
+        for (const screen of await screens.all()) {
+          expect(await screen.evaluate((element) => getComputedStyle(element).colorScheme)).toBe("dark");
+        }
+        await tab(page, "CSS Calculations").click();
+        const visible = (locator: Locator) => locator.filter({ visible: true }).all();
+        const headings = await visible(screens.locator(":is(h2, h3)"));
+        const body = [
+          ...(await visible(screens.locator(":is(p:not(.app-links), small, [role=tab], code)"))),
+          ...(await installs(page).locator(":is(.gv, .gl)").all()),
+          ...(await visible(page.locator(".road-content :is(.tech, .intro p:not(.app-links))"))),
+        ];
+        const texts = [
+          ...headings.map((locator) => ({ locator, minimum: 3 })),
+          ...body.map((locator) => ({ locator, minimum: 4.5 })),
+        ];
+        expect(texts.length).toBeGreaterThan(12);
+        for (const { locator, minimum } of texts) {
+          await locator.scrollIntoViewIfNeeded();
+          const ratio = await contrastBehindText(page, locator);
+          expect.soft(ratio, (await locator.textContent())?.trim().slice(0, 40)).toBeGreaterThanOrEqual(minimum);
+        }
+      });
+    }
+  }
+
+  test("the English page keeps the old list until it is translated", async ({ page }) => {
+    await open(page, "/en/projekty/", desktop);
+    await expect(page.locator("h1")).toHaveText("Projects");
+  });
 });
 
 for (const { path, current, english } of subpages) {

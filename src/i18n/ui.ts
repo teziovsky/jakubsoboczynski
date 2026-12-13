@@ -28,6 +28,9 @@ export const ui = {
     "projects.technologies.title": "Technologie",
     "projects.store.aria-label": "Pobierz aplikację z",
     "projects.store.soon": "Wkrótce",
+    "projects.extensions.aria-label": "Rozszerzenia",
+    "projects.installs": "instalacji",
+    "projects.smaller": "Mniejsze rzeczy",
 
     "uses.seo.title": "Sprzęt i narzędzia",
     "uses.seo.description": "Aktualna lista sprzętu, oprogramowania oraz narzędzi, z których regularnie korzystam!",
@@ -92,6 +95,9 @@ export const ui = {
     "projects.technologies.title": "Technologies",
     "projects.store.aria-label": "Get the app from",
     "projects.store.soon": "Coming soon",
+    "projects.extensions.aria-label": "Extensions",
+    "projects.installs": "installs",
+    "projects.smaller": "Smaller things",
 
     "uses.seo.title": "Uses",
     "uses.seo.description": "A current list of hardware, software and tools that I use regularly!",

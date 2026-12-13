@@ -9,6 +9,7 @@
  *   .road-hero      the panorama behind the header and the headline (pano-sub); its parent places it
  *   .road-page      the road; <Gauge size="aside"> in it is a card below 900 px
  *   .road-aside     the gauge column, the gauge in it sticks
+ *   .road-page.full no gauge column: the content takes the whole road, the line runs down its middle
  *   .road-content   the content column
  *
  * Subpages (<SubpageLayout>, src/components/site/subpage-layout.astro; rules at the end): the headline, the
@@ -142,6 +143,22 @@
     & .road-content {
       grid-area: 1 / content;
     }
+
+    /* Without the gauge column the content takes the whole road, and the line runs down its middle, under it. */
+    & .road-page.full {
+      display: block;
+      padding-inline: var(--road-pad);
+
+      &::before {
+        position: absolute;
+        inset: 30px auto 150px calc(50% - 3px);
+        margin: 0;
+      }
+
+      & .road-content {
+        position: relative;
+      }
+    }
   }
 }
 
@@ -189,6 +206,11 @@
     grid-row: 3;
     gap: 10px;
     margin-top: 0;
+  }
+
+  /* A headline without buttons keeps their room, so the mountains stay as far below the lead. */
+  & main:not(:has(> .app-links)) > .lead {
+    margin-bottom: 68px;
   }
 
   /* On the panorama the second button is a dark glass, like the contact button of the header. */
@@ -392,6 +414,13 @@
         margin: -58px -6px 40px;
       }
     }
+  }
+}
+
+/* Two buttons one above the other on a phone, so a headline without them keeps more room. */
+@media (max-width: 599.98px) {
+  :root:not([data-layout="cockpit"]) .subpage main:not(:has(> .app-links)) > .lead {
+    margin-bottom: 126px;
   }
 }
 

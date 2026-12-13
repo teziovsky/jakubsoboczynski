@@ -1,6 +1,6 @@
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
-import { defineCollection } from "astro:content";
+import { type ImageFunction, defineCollection } from "astro:content";
 
 import { gaugeFaceSchema, linkSchema, sectionIds } from "./lib/content-schema";
 
@@ -113,7 +113,50 @@ const wayfoldSectionCollection = defineCollection({
   }),
 });
 
+/** A shot of an app; the file lies next to the entry or in src/assets/shots. */
+const shot = (image: ImageFunction) => z.object({ src: image(), alt: z.string() });
+
+const appCollection = defineCollection({
+  loader: glob({ base: "./src/data/app", pattern: "**/*.{md,mdx}" }),
+  // The body is the description.
+  schema: ({ image }) =>
+    z.object({
+      order: sort,
+      name: z.string(),
+      /** screen: a whole screen of its own; half: one side of the road, next to the other half; small: a short note. */
+      size: z.enum(["screen", "half", "small"]),
+      tech: z.array(z.string()).default([]),
+      /** A small app links its name to the first one. */
+      links: z.array(linkSchema).default([]),
+      /** A sentence after the technologies; the part equal to its link's label becomes the link. */
+      note: z.object({ text: z.string(), link: linkSchema.optional() }).optional(),
+      /** Left out, the app is shown without a picture. */
+      shot: shot(image).optional(),
+      /** The phone app over the shot of a screen-size app. */
+      phoneShot: shot(image).optional(),
+      /** False keeps the entry out of the page. */
+      published: z.boolean().default(true),
+    }),
+});
+
+const extensionCollection = defineCollection({
+  loader: glob({ base: "./src/data/extension", pattern: "**/*.{md,mdx}" }),
+  // The body is the description.
+  schema: ({ image }) =>
+    z.object({
+      order: sort,
+      name: z.string(),
+      /** What the gauge shows. */
+      installs: z.number().int().min(0),
+      /** How the text puts the number, next to the name. */
+      installsText: z.string(),
+      shot: shot(image).optional(),
+    }),
+});
+
 export const collections = {
+  app: appCollection,
+  extension: extensionCollection,
   page: pageCollection,
   "home-section": homeSectionCollection,
   "wayfold-section": wayfoldSectionCollection,

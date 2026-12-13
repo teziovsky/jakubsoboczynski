@@ -1,12 +1,6 @@
 ---
-import { languages } from "@/i18n/ui";
-import ProjectsView from "@/pages/_components/projects-view.astro";
-
-export async function getStaticPaths() {
-  return Object.keys(languages).map((lang) => {
-    return { params: { lang } };
-  });
-}
+// The English page keeps the old list until it is translated.
+import ProjectsLegacyView from "@/pages/_components/projects-legacy-view.astro";
 ---
 
-<ProjectsView />
+<ProjectsLegacyView />
