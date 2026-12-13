@@ -128,6 +128,8 @@
   --sky: #2f3e64;
   --sky2: #344369;
   --halo: 0 0 0.4em var(--sky), 0 0 0.4em var(--sky), 0 0 0.8em var(--sky), 0 0 0.8em var(--sky), 0 0 0.8em var(--sky);
+  /* Laid over the lit clouds behind the headline of a subpage, so its lead stays readable. */
+  --veil: #2f3e644d;
   --ground: image-set(
     url("../assets/world/asphalt.avif") type("image/avif"),
     url("../assets/world/asphalt.webp") type("image/webp")
@@ -170,6 +172,7 @@
   --sky: #73a2ce;
   --sky2: #77a5cf;
   --halo: none;
+  --veil: transparent;
   --ground: image-set(
     url("../assets/world/concrete.avif") type("image/avif"),
     url("../assets/world/concrete.webp") type("image/webp")
@@ -208,6 +211,7 @@
     --sky: #73a2ce;
     --sky2: #77a5cf;
     --halo: none;
+    --veil: transparent;
     --ground: image-set(
       url("../assets/world/concrete.avif") type("image/avif"),
       url("../assets/world/concrete.webp") type("image/webp")

@@ -5,7 +5,7 @@ export const COCKPIT_QUERY = "(min-width: 80em) and (min-height: 43.75em)";
 
 /**
  * Below the cockpit: from here up the road has two columns, below it is the phone layout. In px, like the
- * container query of the aside gauge (gauge.astro) and the media queries in road.css.
+ * media queries of the aside gauge (gauge.astro) and of road.css.
  */
 export const WIDE_QUERY = "(min-width: 900px)";
 

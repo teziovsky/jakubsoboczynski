@@ -105,8 +105,11 @@ const data = { "data-gauge": "", "data-faces": JSON.stringify(faces), "data-lang
   .gauge-aside .gl {
     font-size: 16px;
   }
-  /* Aside, narrow (the page wrapper is a container): a card, no scale numbers, heavier strokes. */
-  @container (max-width: 899px) {
+  /*
+   * Aside, narrow: a card, no scale numbers, heavier strokes. The same breakpoint as the road (WIDE_QUERY), which
+   * counts a classic scrollbar into the width; a container query would not, and would leave a card in two columns.
+   */
+  @media (max-width: 899.98px) {
     .gauge-aside {
       display: flex;
       align-items: center;

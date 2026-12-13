@@ -9,14 +9,15 @@ const build = process.env.SKIP_BUILD ? "" : "pnpm run build && ";
 // Local runs are kept light: 3 workers (PW_WORKERS to change), no traces
 // (PW_TRACE=1 to keep them for failed tests) and no Firefox (PW_FIREFOX=1 adds it).
 const ci = !!process.env.CI;
-const workers = ci ? undefined : Number(process.env.PW_WORKERS ?? 3);
+// On CI Playwright picks the number itself.
+const workers = ci ? {} : { workers: Number(process.env.PW_WORKERS ?? 3) };
 const trace = ci || process.env.PW_TRACE ? "retain-on-failure" : "off";
 const firefox = ci || !!process.env.PW_FIREFOX;
 
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,
-  workers,
+  ...workers,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? "github" : "list",
   use: {

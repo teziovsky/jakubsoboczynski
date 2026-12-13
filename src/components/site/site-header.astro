@@ -206,5 +206,22 @@ if (variant === "home") {
       display: inline-flex;
       margin-left: auto;
     }
+
+    .brand,
+    nav a,
+    .write {
+      white-space: nowrap;
+    }
+  }
+
+  /* Below about 1000 px (less with a classic scrollbar) the row only fits with smaller gaps. */
+  @media (min-width: 900px) and (max-width: 999.98px) {
+    header {
+      gap: 0 20px;
+    }
+
+    nav {
+      gap: 0 14px;
+    }
   }
 </style>

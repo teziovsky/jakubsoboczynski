@@ -7,10 +7,12 @@
  * the dashed line of the road and the content on the right, with the proportions of the 1440 px design.
  *
  *   .road-hero      the panorama behind the header and the headline (pano-sub); its parent places it
- *   .road-page      the road; a container as wide as the window, so <Gauge size="aside"> becomes a card in a
- *                   narrow one
+ *   .road-page      the road; <Gauge size="aside"> in it is a card below 900 px
  *   .road-aside     the gauge column, the gauge in it sticks
  *   .road-content   the content column
+ *
+ * Subpages (`<SiteLayout class="subpage">`, rules at the end): the headline, the lead and the buttons on the
+ * panorama, then the road with the sticky gauge, which is a bar at the top of a phone.
  */
 :root:not([data-layout="cockpit"]) {
   /* Side margin and the space on both sides of the line: 112 and 60 px at 1440 px, less in narrower windows. */
@@ -67,7 +69,6 @@
   & .road-page {
     position: relative;
     z-index: 1;
-    container-type: inline-size;
   }
 
   /* In one column the whole aside sticks to the top as a bar, in two columns the gauge inside it. */
@@ -107,10 +108,7 @@
 
     & .road-page {
       display: grid;
-      /*
-       * The side margins are tracks, not padding: the container (and so the gauge) then measures the whole
-       * width of the window. Each margin track also gets a gap next to it, hence the subtraction.
-       */
+      /* The side margins are tracks, each with a gap next to it, hence the subtraction. */
       grid-template-columns:
         calc(var(--road-pad) - var(--road-gap)) [aside] clamp(320px, 23.6vw, 340px) [line] clamp(20px, 2.8vw, 40px)
         [content] minmax(0, 660px) calc(var(--road-pad) - var(--road-gap));
@@ -143,6 +141,248 @@
 
     & .road-content {
       grid-area: 1 / content;
+    }
+  }
+}
+
+/*
+ * Subpages. <main> holds, in this order: h1, p.lead, the app links, .road-hero (with a div.pano inside) and
+ * .road-page. The hero lies under the first four rows; the fourth keeps the mountains clear of the text.
+ */
+:root:not([data-layout="cockpit"]) .subpage {
+  & main {
+    display: grid;
+    grid-template-rows: auto auto auto minmax(var(--below-text), 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  & main > * {
+    grid-column: 1;
+  }
+
+  & main > :is(h1, .lead, .app-links) {
+    position: relative;
+    z-index: 1;
+    margin-inline: var(--text-pad);
+  }
+
+  & main > h1 {
+    grid-row: 1;
+    margin-block: var(--h1-top) 0;
+    font-size: 2.0588rem;
+    font-weight: 400;
+    line-height: 1.08;
+    letter-spacing: -0.028em;
+    text-wrap: balance;
+    color: var(--hd);
+  }
+
+  & main > .lead {
+    grid-row: 2;
+    margin-block: 14px 20px;
+    color: var(--ld);
+    text-shadow: var(--halo);
+  }
+
+  & main > .app-links {
+    grid-row: 3;
+    gap: 10px;
+    margin-top: 0;
+  }
+
+  /* On the panorama the second button is a dark glass, like the contact button of the header. */
+  & main > .app-links a:not(.primary) {
+    background: var(--out);
+    box-shadow: inset 0 0 0 1px var(--outl);
+  }
+
+  & main > .road-hero {
+    grid-area: 1 / 1 / 5;
+    /* Down to the lead, then gone before the buttons end (--veil is transparent in the light theme). */
+    --veil-text: linear-gradient(
+      var(--veil) calc(100% - var(--below-text) - 60px),
+      transparent calc(100% - var(--below-text) - 20px)
+    );
+  }
+
+  & .road-page {
+    grid-row: 5;
+  }
+
+  & .road-content > section + section {
+    margin-top: 64px;
+  }
+
+  & .road-content h2 {
+    margin: 0;
+    font-size: 1.5882rem;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.018em;
+    text-wrap: balance;
+    color: var(--hd);
+  }
+
+  & .road-content h3 {
+    margin: 0;
+    font-size: 1.0588rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--hd);
+  }
+
+  & .road-content p {
+    margin: 12px 0 0;
+  }
+
+  & .road-content h2 + p {
+    margin-top: 14px;
+  }
+
+  & .road-content h3 + p {
+    margin-top: 4px;
+  }
+
+  & .road-content .app-links {
+    margin-top: 22px;
+  }
+}
+
+@media (max-width: 899.98px) {
+  :root:not([data-layout="cockpit"]) {
+    /* Whatever the browser scrolls to stops below the gauge bar. */
+    &:has(> .subpage) {
+      scroll-padding-top: 120px;
+    }
+
+    & .subpage {
+      --text-pad: 22px;
+      --h1-top: 12px;
+      --below-text: 230px;
+      /* The panorama in units of the 390 px design, at most 1.25 px. */
+      --fu: min(100vw / 390, 1.25px);
+
+      & .road-hero {
+        /* Up under the header, which is 76 px high on a phone. */
+        margin-top: -76px;
+        overflow: clip;
+        background: var(--sky2);
+        mask-image: linear-gradient(#000 calc(100% - 276px), transparent);
+
+        /* No sky above and no pano-sub: a browser may fetch the image of a pseudo-element it does not draw. */
+        &::before {
+          content: none;
+          background: none;
+        }
+
+        /* Over the panorama: the veil behind the text. */
+        &::after {
+          z-index: 1;
+          background: var(--veil-text);
+          mask-image: none;
+        }
+      }
+
+      /* pano-phone, its peaks 318 units above the road; wider than the file it goes on as its mirror image. */
+      & .road-hero .pano {
+        position: absolute;
+        bottom: 0;
+        left: calc(50% - 288 * var(--fu));
+        width: calc(576 * var(--fu));
+        height: calc(916 * var(--fu));
+        background: var(--pano-phone) 0 0 / 100% 100% no-repeat;
+
+        &::before,
+        &::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          background: inherit;
+          transform: scaleX(-1);
+        }
+
+        &::before {
+          right: 100%;
+          left: auto;
+        }
+
+        &::after {
+          left: 100%;
+        }
+      }
+
+      & .road-page {
+        padding: 0 20px 80px;
+        background: none;
+        box-shadow: none;
+      }
+
+      /* The bar reaches up into the panorama. */
+      & .road-aside {
+        margin: -58px -6px 40px;
+      }
+    }
+  }
+}
+
+/* Buttons side by side: more room under them, so the peaks stay below the lead. */
+@media (min-width: 600px) and (max-width: 899.98px) {
+  :root:not([data-layout="cockpit"]) .subpage {
+    --below-text: 288px;
+  }
+}
+
+@media (min-width: 900px) {
+  :root:not([data-layout="cockpit"]) .subpage {
+    --text-pad: var(--road-pad);
+    --h1-top: 48px;
+    /*
+     * At 1440 px 228 px of panorama under the buttons. The peaks grow with the window and the text does not, so
+     * wider windows keep the highest peak on the left (20.5vw over the road) 10 px under the lead.
+     */
+    --below-text: max(15.8vw, 20.5vw - 67px);
+
+    & main > h1 {
+      max-width: 900px;
+      font-size: clamp(2.25rem, 4.03vw, 3.4118rem);
+    }
+
+    & main > .lead {
+      max-width: 620px;
+      font-size: 1.1765rem;
+    }
+
+    /*
+     * pano-sub as wide as the window. It hangs from the bottom of the hero, so the mountains stay under the
+     * text whatever its height: at 1440 px its top is 8 px under the header, as in the design.
+     */
+    & .road-hero::after {
+      /* Up behind the header (88 px), so a tall panorama is not cut off under it. */
+      top: -88px;
+      background:
+        var(--veil-text),
+        var(--pano-sub) left 0 bottom -5.28vw / 100% auto no-repeat var(--sky2);
+    }
+
+    & .road-hero .pano {
+      display: none;
+    }
+
+    & .road-page {
+      margin-top: -40px;
+    }
+
+    & .road-content > section + section {
+      margin-top: 104px;
+    }
+
+    & .road-content h2 {
+      font-size: 1.7895em;
+    }
+
+    & .road-content h3 {
+      font-size: 1.0526em;
     }
   }
 }

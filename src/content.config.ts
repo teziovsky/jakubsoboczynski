@@ -97,9 +97,26 @@ const homeSectionCollection = defineCollection({
   }),
 });
 
+const wayfoldSectionCollection = defineCollection({
+  loader: glob({ base: "./src/data/wayfold-section", pattern: "**/*.{md,mdx}" }),
+  schema: z.object({
+    order: sort,
+    heading: z.string(),
+    /** The face the sticky gauge shows while the section is read; without one the gauge keeps the last face. */
+    gauge: gaugeFaceSchema.optional(),
+    /** text: the body, its items (if any) as a list of facts on a sign; timeline: numbered steps; cases: titled paragraphs. */
+    kind: z.enum(["text", "timeline", "cases"]).default("text"),
+    items: z
+      .array(z.object({ title: z.string(), text: z.string().optional(), gauge: gaugeFaceSchema.optional() }))
+      .default([]),
+    links: z.array(linkSchema).default([]),
+  }),
+});
+
 export const collections = {
   page: pageCollection,
   "home-section": homeSectionCollection,
+  "wayfold-section": wayfoldSectionCollection,
   "about-me": aboutMeCollection,
   project: projectCollection,
   "social-link": socialLinkCollection,
