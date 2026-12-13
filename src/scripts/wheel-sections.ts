@@ -132,18 +132,22 @@ function scrollsItself(target: EventTarget | null, down: boolean): boolean {
  * In the cockpit the page does not scroll, so the wheel moves through the cards, down to the next one.
  * No wrap-around: at the ends it does nothing. `choose` is the one of the wheel keys: it says where the wheel
  * went, and the choice, made as "user", stops the cruise. Listens only in the cockpit; returns a function that
- * stops it for good.
+ * stops it for good. A sideways scroll moves no card.
  */
 export function bindWheelSections({
   sections,
   choose,
+  sideways,
 }: {
   sections: Sections;
   choose: WheelKeys["choose"];
+  /** Also gets every event, so that the page keeps one wheel listener; it takes the sideways ones. */
+  sideways?: ((event: WheelEvent) => void) | undefined;
 }): () => void {
   let gesture = createWheelGesture(GESTURE);
 
   function onWheel(event: WheelEvent) {
+    sideways?.(event);
     const { deltaY, deltaX, deltaMode, ctrlKey, timeStamp: time } = event;
     const move = gesture.feed({ deltaY, deltaX, deltaMode, ctrlKey, time });
     // Only a gesture that would move pays for the checks. One that something else takes is used up all the same.

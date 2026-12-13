@@ -418,3 +418,8 @@
     transform: scaleY(0);
   }
 }
+
+/* A sideways scroll turns the wheel here (see src/scripts/steer.ts), so it must not go back a page. */
+:root[data-layout="cockpit"] {
+  overscroll-behavior-x: none;
+}

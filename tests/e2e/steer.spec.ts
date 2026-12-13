@@ -1,0 +1,218 @@
+import { type Page, expect, test } from "@playwright/test";
+
+import { openCockpit } from "./helpers/cockpit";
+
+const desktop = { width: 1440, height: 900 };
+const road = { width: 1024, height: 768 };
+
+type Motion = {
+  angle: number;
+  shift: number;
+  maxAngle: number;
+  minAngle: number;
+  maxShift: number;
+  minShift: number;
+  /** Frames seen since the recorder started. */
+  frames: number;
+  /** ms from the first frame that moved to the first one back at rest. */
+  movedFor: number;
+};
+
+/**
+ * Watches the wheel and the world on every frame: the angle of the wheel in degrees from its computed
+ * transform, and how far the worlds are moved sideways (the larger of the two, by sign).
+ */
+async function record(page: Page) {
+  await page.evaluate(() => {
+    const matrix = (element: Element) => {
+      const { transform } = getComputedStyle(element);
+      return transform === "none" ? new DOMMatrix() : new DOMMatrix(transform);
+    };
+    const wheel = document.querySelector("[data-dashboard] [data-steer]") as Element;
+    const worlds = [...document.querySelectorAll("[data-dashboard] [data-world]")];
+    const motion = {
+      angle: 0,
+      shift: 0,
+      maxAngle: 0,
+      minAngle: 0,
+      maxShift: 0,
+      minShift: 0,
+      frames: 0,
+      movedFor: 0,
+    };
+    let movedAt = 0;
+    const frame = (time: number) => {
+      const { a, b } = matrix(wheel);
+      motion.angle = (Math.atan2(b, a) * 180) / Math.PI;
+      const shifts = worlds.map((world) => matrix(world).e);
+      motion.shift = shifts.reduce((far, shift) => (Math.abs(shift) > Math.abs(far) ? shift : far), 0);
+      motion.maxAngle = Math.max(motion.maxAngle, motion.angle);
+      motion.minAngle = Math.min(motion.minAngle, motion.angle);
+      motion.maxShift = Math.max(motion.maxShift, ...shifts);
+      motion.minShift = Math.min(motion.minShift, ...shifts);
+      const moving = motion.angle !== 0 || shifts.some((shift) => shift !== 0);
+      if (moving && !movedAt) movedAt = time;
+      if (!moving && movedAt && !motion.movedFor) motion.movedFor = time - movedAt;
+      motion.frames++;
+      requestAnimationFrame(frame);
+    };
+    (window as unknown as { motion: Motion }).motion = motion;
+    requestAnimationFrame(frame);
+  });
+}
+
+const motion = (page: Page) => page.evaluate(() => ({ ...(window as unknown as { motion: Motion }).motion }));
+
+/** Waits until the recorder has seen `count` more frames: long enough for any turn to show. */
+async function frames(page: Page, count: number) {
+  const start = (await motion(page)).frames;
+  await expect.poll(async () => (await motion(page)).frames - start).toBeGreaterThanOrEqual(count);
+}
+
+/** Scrolls over the windscreen, away from the keys and the tabs. */
+async function scroll(page: Page, deltaX: number, deltaY = 0) {
+  await page.mouse.move(720, 300);
+  await page.mouse.wheel(deltaX, deltaY);
+}
+
+const tab = (page: Page, id: string) => page.locator(`[data-tab="${id}"]`);
+const expectSection = (page: Page, id: string) => expect(tab(page, id)).toHaveAttribute("aria-selected", "true");
+
+test("a sideways scroll turns the wheel and the world a little, and both come back", async ({ page }) => {
+  await openCockpit(page, desktop);
+  await record(page);
+  await scroll(page, 120);
+  await expect.poll(async () => (await motion(page)).movedFor, { timeout: 3000 }).toBeGreaterThan(0);
+  const result = await motion(page);
+  // To the right, clockwise, and the world the same way by a few px.
+  expect(result.maxAngle).toBeGreaterThan(3);
+  expect(result.minAngle).toBeGreaterThan(-1);
+  expect(result.maxShift).toBeGreaterThan(0.5);
+  expect(result.maxShift).toBeLessThanOrEqual(12);
+  expect(result.minShift).toBeGreaterThan(-0.5);
+  // Back within a second, and straight.
+  expect(result.movedFor).toBeLessThan(1100);
+  expect(result.angle).toBe(0);
+  expect(result.shift).toBe(0);
+  // Decorative: the card, the HUD and the focus stay as they were.
+  await expectSection(page, "wayfold");
+  for (const text of await page.locator("[role=status]").allTextContents()) expect(text).toBe("");
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+});
+
+test("a scroll to the left turns the other way", async ({ page }) => {
+  await openCockpit(page, desktop);
+  await record(page);
+  await scroll(page, -120);
+  await expect.poll(async () => (await motion(page)).movedFor, { timeout: 3000 }).toBeGreaterThan(0);
+  const result = await motion(page);
+  expect(result.minAngle).toBeLessThan(-3);
+  expect(result.maxAngle).toBeLessThan(1);
+  expect(result.minShift).toBeLessThan(-0.5);
+});
+
+test("a long sideways scroll turns 25 degrees at most, and only the wheel and the world move", async ({ page }) => {
+  await openCockpit(page, desktop);
+  await record(page);
+  const watched = ["[data-dashboard] [data-hud]", '[data-tab="wayfold"]', '[data-key="ok"]', ".screen", "h1"];
+  const boxes = () =>
+    page.evaluate(
+      (selectors) =>
+        selectors.map((selector) => {
+          const { x, y, width, height } = (document.querySelector(selector) as Element).getBoundingClientRect();
+          return { selector, x, y, width, height };
+        }),
+      watched,
+    );
+  // Transitions that run on load (a style that came late) end first.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
+        .map((animation) => animation.finished),
+    ),
+  );
+  const still = await boxes();
+  // A swipe of 60 px every 16 ms for 600 ms, over the windscreen.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const target = document.elementFromPoint(720, 300) ?? document.body;
+        const start = performance.now();
+        const push = () => {
+          target.dispatchEvent(new WheelEvent("wheel", { deltaX: 60, bubbles: true }));
+          if (performance.now() - start < 600) setTimeout(push, 16);
+          else resolve();
+        };
+        push();
+      }),
+  );
+  const turned = await motion(page);
+  expect(turned.angle).toBeGreaterThan(15);
+  expect(turned.maxAngle).toBeLessThanOrEqual(25);
+  expect(turned.maxShift).toBeLessThanOrEqual(12);
+  const moved = await boxes();
+  for (const [index, box] of still.entries()) expect.soft(moved[index], box.selector).toEqual(box);
+  await expectSection(page, "wayfold");
+  await expect.poll(async () => (await motion(page)).movedFor, { timeout: 3000 }).toBeGreaterThan(0);
+  expect((await motion(page)).angle).toBe(0);
+});
+
+test("over something that scrolls sideways itself, the wheel stays", async ({ page }) => {
+  await openCockpit(page, desktop);
+  // A strip wider than its box over the windscreen, as a row of pictures would be.
+  await page.evaluate(() => {
+    const strip = document.createElement("div");
+    strip.id = "strip";
+    strip.style.cssText = "position:fixed;left:600px;top:250px;width:240px;height:100px;overflow-x:auto;z-index:9";
+    strip.innerHTML = '<div style="width:900px;height:80px"></div>';
+    document.body.append(strip);
+  });
+  await record(page);
+  await scroll(page, 120);
+  await expect.poll(() => page.evaluate(() => document.getElementById("strip")?.scrollLeft)).toBe(120);
+  await frames(page, 30);
+  const result = await motion(page);
+  expect([result.maxAngle, result.minAngle, result.maxShift, result.minShift]).toEqual([0, 0, 0, 0]);
+});
+
+test("with reduced motion nothing turns", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openCockpit(page, desktop);
+  await record(page);
+  await scroll(page, 120);
+  await scroll(page, 120);
+  await frames(page, 30);
+  const result = await motion(page);
+  expect([result.maxAngle, result.minAngle, result.maxShift, result.minShift]).toEqual([0, 0, 0, 0]);
+});
+
+test("an upward or downward scroll still moves one card and does not turn the wheel", async ({ page }) => {
+  await openCockpit(page, desktop);
+  await record(page);
+  // Diagonal, but mostly down: a card, no turn.
+  await scroll(page, 40, 120);
+  await expectSection(page, "doswiadczenie");
+  await frames(page, 30);
+  let result = await motion(page);
+  expect([result.maxAngle, result.minAngle, result.maxShift, result.minShift]).toEqual([0, 0, 0, 0]);
+  // Diagonal, but mostly sideways: a turn, no card.
+  await scroll(page, 120, 40);
+  await expect.poll(async () => (await motion(page)).maxAngle).toBeGreaterThan(3);
+  await expectSection(page, "doswiadczenie");
+  await expect.poll(async () => (await motion(page)).movedFor, { timeout: 3000 }).toBeGreaterThan(0);
+  result = await motion(page);
+  expect(result.angle).toBe(0);
+});
+
+const overscrollX = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorX);
+
+test("a sideways swipe does not go back a page in the cockpit, elsewhere it still does", async ({ page }) => {
+  await openCockpit(page, desktop);
+  expect(await overscrollX(page)).toBe("none");
+  await openCockpit(page, road);
+  expect(await overscrollX(page)).toBe("auto");
+  await openCockpit(page, desktop, "/o-mnie/");
+  expect(await overscrollX(page)).toBe("auto");
+});

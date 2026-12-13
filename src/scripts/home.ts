@@ -7,6 +7,7 @@ import { WIDE_QUERY, getLayout, onLayoutChange } from "@/scripts/layout";
 import { createRoadMotion } from "@/scripts/road-motion";
 import { createScrollSpy } from "@/scripts/scroll-spy";
 import { createSections } from "@/scripts/sections";
+import { createSteer } from "@/scripts/steer";
 import { bindWheelKeys } from "@/scripts/wheel-keys";
 import { bindWheelSections } from "@/scripts/wheel-sections";
 
@@ -35,7 +36,9 @@ if (displays.length > 0) {
   };
   const cruise = createCruise(sections, hud);
   const { choose } = bindWheelKeys({ sections, hud, cruise });
-  bindWheelSections({ sections, choose });
+  const dashboard = document.querySelector<HTMLElement>("[data-dashboard]");
+  const steer = dashboard ? createSteer(dashboard) : undefined;
+  bindWheelSections({ sections, choose, sideways: steer?.feed });
 
   const dashes = document.querySelector<SVGPathElement>("[data-world] [data-road]");
   if (dashes) {
