@@ -52,11 +52,12 @@ export const ui = {
     "home.tabs.aria-label": "Sekcje strony głównej",
 
     // Keys on the steering wheel and what they say on the windscreen; {} is the name of a button or the address.
+    // The name of the OK key starts with its letters, so it can be called by what it shows.
     "keys.up": "Poprzednia sekcja",
     "keys.down": "Następna sekcja",
-    "keys.ok": "Otwórz",
-    "keys.ok.open": "Otwórz: {}",
-    "keys.ok.contact": "Przejdź do kontaktu",
+    "keys.ok": "OK",
+    "keys.ok.open": "OK: otwórz {}",
+    "keys.ok.contact": "OK: przejdź do kontaktu",
     "keys.cruise": "Tempomat: pokaż wszystkie sekcje po kolei",
     "keys.peaks": "Nazwy szczytów",
     "keys.email": "Kopiuj adres e-mail",
@@ -115,9 +116,9 @@ export const ui = {
 
     "keys.up": "Previous section",
     "keys.down": "Next section",
-    "keys.ok": "Open",
-    "keys.ok.open": "Open: {}",
-    "keys.ok.contact": "Go to contact",
+    "keys.ok": "OK",
+    "keys.ok.open": "OK: open {}",
+    "keys.ok.contact": "OK: go to contact",
     "keys.cruise": "Cruise control: show all sections in turn",
     "keys.peaks": "Names of the peaks",
     "keys.email": "Copy the e-mail address",

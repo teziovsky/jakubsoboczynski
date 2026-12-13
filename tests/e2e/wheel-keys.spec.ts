@@ -113,33 +113,40 @@ test("without its script a key is not shown", async ({ page }) => {
   await page.route(/home-view.*\.js$/, (route) => route.abort());
   await openCockpit(page, desktop);
   await expect(page.locator("[data-key]:visible")).toHaveCount(0);
+  // Before the script names it after the section, the OK key is named by its letters.
+  await expect(key(page, "ok")).toHaveAttribute("aria-label", "OK");
 });
 
-test("up and down wrap around", async ({ page }) => {
+test("up and down wrap around and say where they went", async ({ page }) => {
   await openCockpit(page, desktop);
   await key(page, "up").click();
   await expectSection(page, "kontakt");
+  await expect(status(page)).toHaveText("Kontakt");
   await key(page, "down").click();
   await expectSection(page, "wayfold");
+  await expect(status(page)).toHaveText("Wayfold");
   await key(page, "down").click();
   await expectSection(page, "doswiadczenie");
+  await expect(status(page)).toHaveText("Doświadczenie");
 });
 
 test("OK opens the main link, or Contact", async ({ page }) => {
   await openCockpit(page, desktop);
   await catchLinks(page);
   const ok = key(page, "ok");
-  await expect(ok).toHaveAccessibleName("Otwórz: Pobierz z App Store");
+  // The name starts with the letters on the key.
+  await expect(ok).toHaveAccessibleName("OK: otwórz Pobierz z App Store");
   await ok.click();
   expect(await opened(page)).toEqual([expect.stringContaining("apps.apple.com")]);
   await expect(status(page)).toHaveText("Otwieram: Pobierz z App Store");
 
   // The name follows the section however it was chosen.
   await tab(page, "pomoc").click();
-  await expect(ok).toHaveAccessibleName("Przejdź do kontaktu");
+  await expect(ok).toHaveAccessibleName("OK: przejdź do kontaktu");
   await ok.click();
   await expectSection(page, "kontakt");
-  await expect(ok).toHaveAccessibleName("Otwórz: Napisz do mnie");
+  await expect(status(page)).toHaveText("Kontakt");
+  await expect(ok).toHaveAccessibleName("OK: otwórz Napisz do mnie");
   await ok.click();
   expect((await opened(page)).at(-1)).toBe(`mailto:${ADDRESS}`);
 });
@@ -201,7 +208,7 @@ test("key names are announced and shown on focus", async ({ page, browserName })
   const names = {
     up: "Poprzednia sekcja",
     down: "Następna sekcja",
-    ok: "Otwórz: Pobierz z App Store",
+    ok: "OK: otwórz Pobierz z App Store",
     cruise: "Tempomat: pokaż wszystkie sekcje po kolei",
     peaks: "Nazwy szczytów",
     email: "Kopiuj adres e-mail",

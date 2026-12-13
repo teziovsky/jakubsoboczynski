@@ -9,7 +9,7 @@ const PRESS = 260;
 
 const root = document.documentElement;
 
-/** Puts a name into a template from the key's data attributes, e.g. "Open: {}". */
+/** Puts a name into a template from the key's data attributes, e.g. "OK: open {}". */
 const fill = (template: string | undefined, name: string) => (template ?? "").replace("{}", () => name);
 
 /** Shows a mark on an element for a moment. */
@@ -47,6 +47,17 @@ export function bindWheelKeys({ sections, hud, cruise }: { sections: Sections; h
     document.querySelector<HTMLAnchorElement>(`[data-section="${sections.current()}"] [data-primary]`);
   const nameOf = (element: HTMLElement) => element.textContent?.trim() ?? "";
 
+  /**
+   * Chooses a section and says which one, with the name of its tab. When that stops the cruise,
+   * the HUD keeps saying so instead.
+   */
+  function choose(select: () => void) {
+    const cruising = cruise.running();
+    select();
+    const tab = document.querySelector<HTMLElement>(`[data-tab="${sections.current()}"]`);
+    if (tab && !cruising) hud.announce(nameOf(tab));
+  }
+
   function nameOk() {
     if (!ok) return;
     const link = mainLink();
@@ -68,7 +79,7 @@ export function bindWheelKeys({ sections, hud, cruise }: { sections: Sections; h
     const link = mainLink();
     if (!link) {
       const contact = sections.ids.at(-1);
-      if (contact) sections.select(contact, "user");
+      if (contact) choose(() => sections.select(contact, "user"));
       return;
     }
     flash(link, "data-pressed", PRESS);
@@ -101,8 +112,8 @@ export function bindWheelKeys({ sections, hud, cruise }: { sections: Sections; h
   }
 
   const actions: Record<string, (key: HTMLButtonElement) => void> = {
-    up: () => sections.prev(),
-    down: () => sections.next(),
+    up: () => choose(() => sections.prev()),
+    down: () => choose(() => sections.next()),
     ok: openMainLink,
     cruise: () => cruise.toggle(),
     peaks: togglePeaks,
