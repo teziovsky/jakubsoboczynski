@@ -45,7 +45,14 @@ for (const tabs of tabLists) {
 }
 
 // The browser has already scrolled to the place in the address; tabs above it changed the height of the page.
-const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+const target = (() => {
+  try {
+    return location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+  } catch {
+    // A malformed address (e.g. "#%E0") points at nothing.
+    return null;
+  }
+})();
 if (target && tabLists.some((tabs) => tabs.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING)) {
   target.scrollIntoView({ behavior: "instant" });
 }

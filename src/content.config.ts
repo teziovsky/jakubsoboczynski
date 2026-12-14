@@ -24,7 +24,6 @@ const pageCollection = defineCollection({
       heading: z.string(),
       lead: z.string().optional(),
       links: z.array(linkSchema).default([]),
-      image: z.string().optional(),
       /** Small print at the end of the page, e.g. where the data of the panorama comes from. */
       credit: z.string().optional(),
       /** About page: the portrait beside the introduction; left out, the text takes its place. */

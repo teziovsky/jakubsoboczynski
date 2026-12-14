@@ -49,6 +49,19 @@ for (const { path, lang, heading } of [
   });
 }
 
+test("the share image and icons of the old site lead to the new ones", async () => {
+  for (const [from, to] of <const>[
+    ["/og_image.png", "/og/pl/default.png"],
+    ["/favicon-dark.svg", "/favicon.svg"],
+    ["/favicon-light.svg", "/favicon.svg"],
+    ["/favicon-light.png", "/favicon-32.png"],
+  ]) {
+    const response = await request.get(from, { maxRedirects: 0 });
+    expect(response.status(), from).toBe(301);
+    expect(new URL(response.headers()["location"] ?? "", "http://x").pathname, from).toBe(to);
+  }
+});
+
 test("the 404 pages at their own addresses stay out of search results", async () => {
   for (const path of ["/404", "/en/404"]) {
     const html = await (await request.get(path)).text();

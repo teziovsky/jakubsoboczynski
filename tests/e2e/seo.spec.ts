@@ -44,7 +44,7 @@ const pages: { path: string; lang: Lang; file: string; image: string; imageAlt?:
 const polishPath = (path: string) => path.replace(/^\/en\//, "/");
 const englishPath = (path: string) => `/en${polishPath(path)}`;
 
-/** The job title in the structured data, from the approved copy of each language. */
+/** The job title in the structured data of each language (the English one is still a draft). */
 const jobTitles = { pl: "Programista aplikacji webowych i mobilnych", en: "Web and mobile app developer" };
 
 const meta = (page: Page, selector: string) => page.locator(selector).getAttribute("content");

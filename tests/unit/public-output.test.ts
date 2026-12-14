@@ -43,7 +43,8 @@ describe("the built site", () => {
     expect(existsSync(join(dist, "index.html")), "run `pnpm run build` first").toBe(true);
   });
 
-  const files = existsSync(dist) ? walk(dist) : [];
+  // _redirects names the old files on purpose: it sends their addresses to the new ones.
+  const files = existsSync(dist) ? walk(dist).filter((file) => file !== "_redirects") : [];
 
   it.each(forbidden)("has no %s in its files or file names", (text) => {
     const found = files.filter(
@@ -51,6 +52,23 @@ describe("the built site", () => {
         file.includes(text) || (textTypes.has(extname(file)) && readFileSync(join(dist, file), "utf8").includes(text)),
     );
     expect(found).toEqual([]);
+  });
+
+  it("sends the old share image and icons to the new ones, and to files that exist", () => {
+    const rules = readFileSync(join(dist, "_redirects"), "utf8")
+      .split("\n")
+      .filter((line) => line && !line.startsWith("#"))
+      .map((line) => line.split(/\s+/));
+    expect(rules.map(([from]) => from)).toEqual([
+      "/og_image.png",
+      "/favicon-dark.svg",
+      "/favicon-light.svg",
+      "/favicon-light.png",
+    ]);
+    for (const [, to, status] of rules) {
+      expect(existsSync(join(dist, to ?? "")), to).toBe(true);
+      expect(status).toBe("301");
+    }
   });
 
   it("has no pictures of the old project pages", () => {
