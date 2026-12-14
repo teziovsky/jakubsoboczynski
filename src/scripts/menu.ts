@@ -32,6 +32,11 @@ document.addEventListener("click", ({ target }) => {
   const heading = document.getElementById(link.hash.slice(1))?.querySelector<HTMLElement>("h1, h2");
   if (!heading) return;
   heading.tabIndex = -1;
-  // After the jump: going to a place that cannot take focus itself makes the browser drop the focus.
-  setTimeout(() => heading.focus({ preventScroll: true }));
+  // After the jump: going to a place that cannot take focus itself makes the browser drop the focus. Firefox
+  // jumps in a task after this click, sometimes even after the next frame; `hashchange` always comes after it,
+  // but only when the address changes.
+  const focus = () => heading.focus({ preventScroll: true });
+  requestAnimationFrame(focus);
+  if (link.hash !== location.hash)
+    addEventListener("hashchange", () => location.hash === link.hash && focus(), { once: true });
 });

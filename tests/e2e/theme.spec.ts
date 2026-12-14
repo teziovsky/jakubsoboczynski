@@ -190,6 +190,8 @@ test("a page change fades at the browser's own pace, not the theme's", async ({ 
   await page.emulateMedia({ colorScheme: "dark" });
   await page.addInitScript(defineRootFades);
   await page.addInitScript(() => {
+    // A browser without `pagereveal` (Firefox) has no view transitions between pages either.
+    if (!("onpagereveal" in window)) (window as unknown as Faded).fades = "none";
     addEventListener("pagereveal", (event) => {
       const store = window as unknown as Faded;
       const transition = (event as Event & { viewTransition: ViewTransition | null }).viewTransition;
