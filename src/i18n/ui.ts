@@ -20,7 +20,6 @@ export const ui = {
     "nav.uses": "Uses",
     "nav.contact": "Napisz do mnie",
     "nav.menu": "Menu",
-    "nav.language": "EN",
     "nav.language-name": "English",
     "nav.on-this-page": "Na tej stronie",
 
@@ -60,7 +59,6 @@ export const ui = {
     "nav.uses": "Uses",
     "nav.contact": "Get in touch",
     "nav.menu": "Menu",
-    "nav.language": "PL",
     "nav.language-name": "Polski",
     "nav.on-this-page": "On this page",
 

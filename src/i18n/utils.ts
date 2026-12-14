@@ -13,15 +13,6 @@ export function useTranslations(lang: keyof typeof ui) {
   };
 }
 
-/**
- * The name of the link to the other language: what it shows ("EN") first, then the language, so speech input can
- * say what it sees (WCAG 2.5.3).
- */
-export function languageLinkName(lang: keyof typeof ui) {
-  const t = useTranslations(lang);
-  return `${t("nav.language")}, ${t("nav.language-name")}`;
-}
-
 /** Normalize a pathname to a trailing-slash form (except bare empty). */
 function withTrailingSlash(pathname: string) {
   if (!pathname || pathname === "/") return "/";
@@ -53,4 +44,15 @@ export function getLanguageAlternates(pathname: string, site: URL | undefined) {
     { href: new URL(enPath, origin).href, hrefLang: "en" },
     { href: new URL(plPath, origin).href, hrefLang: "x-default" },
   ];
+}
+
+/** The pages of the site, in the order the header and the footer list them. */
+export function sitePages(lang: Languages) {
+  const t = useTranslations(lang);
+  return [
+    { id: "wayfold", href: getLocalizedPath("/wayfold/", lang), label: t("nav.wayfold") },
+    { id: "projects", href: getLocalizedPath("/projekty/", lang), label: t("nav.projects") },
+    { id: "about", href: getLocalizedPath("/o-mnie/", lang), label: t("nav.about") },
+    { id: "uses", href: getLocalizedPath("/uses/", lang), label: t("nav.uses") },
+  ] as const;
 }

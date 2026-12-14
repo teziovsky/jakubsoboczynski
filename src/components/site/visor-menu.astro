@@ -8,15 +8,13 @@ export type MenuLink = {
   label: string;
   /** The page being shown. */
   current?: boolean;
-  /** The other language: the link carries `hreflang` and `lang`. */
-  language?: { code: Languages; name: string };
 };
 
 export type Props = {
   lang: Languages;
   /** The rows: the sections of the page or the page's own targets. */
   links: MenuLink[];
-  /** The tray under the rows: the other pages of the site and the language. */
+  /** The tray under the rows: the other pages of the site. */
   pages: MenuLink[];
 };
 
@@ -64,13 +62,7 @@ const id = "visor-menu";
     ))}
     <div class="tray" style={`--i:${links.length}`}>
       {pages.map((page) => (
-        <a
-          href={page.href}
-          aria-current={page.current ? "page" : undefined}
-          hreflang={page.language?.code}
-          lang={page.language?.code}
-          aria-label={page.language?.name}
-        >
+        <a href={page.href} aria-current={page.current ? "page" : undefined}>
           {page.label}
         </a>
       ))}

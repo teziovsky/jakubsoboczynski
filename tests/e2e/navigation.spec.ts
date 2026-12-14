@@ -40,7 +40,6 @@ test.describe("visor menu on a phone", () => {
       "Projekty",
       "O mnie",
       "Uses",
-      "EN",
     ]);
     await closeButton(page).click();
     await expect(visor(page)).toBeHidden();
@@ -99,7 +98,8 @@ test.describe("visor menu on a phone", () => {
   test("a choice on another page leaves the menu to the browser", async ({ page }) => {
     await openMenu(page);
     await expect(choice(page, "Projekty")).toHaveAttribute("href", "/projekty/");
-    await expect(choice(page, "EN, English")).toHaveAttribute("href", "/en/");
+    // The language is a key on the dashboard, not a choice in the menu.
+    await expect(visor(page).locator("[hreflang]")).toHaveCount(0);
   });
 
   test("Kontakt lands on the visible contact heading", async ({ page }) => {
@@ -209,25 +209,27 @@ test.describe("header on the road", () => {
 
   test("language link keeps the page", async ({ page }) => {
     await openCockpit(page, desk);
-    const language = page.locator("header > nav").getByRole("link", { name: "English" });
+    const language = page.locator("header").getByRole("link", { name: "English" });
     await expect(language).toHaveAttribute("href", "/en/");
     await expect(language).toHaveAttribute("hreflang", "en");
     await expect(language).toHaveAttribute("lang", "en");
-    await expect(page.locator("footer nav").getByRole("link", { name: "English" })).toHaveAttribute("href", "/en/");
+    await expect(page.locator("footer [hreflang]")).toHaveCount(0);
   });
 
   test("the menu button is hidden, the links stand in the header", async ({ page }) => {
     await openCockpit(page, desk);
     await expect(menuButton(page)).toBeHidden();
-    await expect(page.locator("header > nav a:visible")).toHaveText(["Wayfold", "Projekty", "O mnie", "Uses", ""]);
-    await expect(page.locator("header > nav a[hreflang] svg")).toBeVisible();
+    await expect(page.locator("header > nav a:visible")).toHaveText(["Wayfold", "Projekty", "O mnie", "Uses"]);
+    await expect(page.locator("header > a[hreflang] svg")).toBeVisible();
     await expect(page.locator("header [data-theme-toggle]")).toBeVisible();
   });
 
-  test("on the homepage the theme key is only on the dial of a phone", async ({ page }) => {
+  test("on the homepage the theme and language keys are only on the dial of a phone", async ({ page }) => {
     await openCockpit(page, phone);
     await expect(page.locator("header [data-theme-toggle]")).toBeHidden();
+    await expect(page.locator("header [hreflang]")).toBeHidden();
     await expect(page.locator(".road-car [data-theme-toggle]")).toBeVisible();
+    await expect(page.locator(".road-car [hreflang]")).toBeVisible();
   });
 });
 
@@ -252,7 +254,7 @@ test("footer: mirror from 900 px, road signs below", async ({ page }) => {
   expect(brand.left).toBeLessThan(nav.left);
 
   await page.setViewportSize(phone);
-  // The landscape: four signs on a pole, the arrow of the last one points back, the brand is under them.
+  // The landscape: four signs on a pole, one under another, the brand is under them.
   await expect(footer.locator(".pole")).toBeVisible();
   const signs = await footer.locator("a.sign").all();
   expect(signs).toHaveLength(4);
@@ -262,10 +264,31 @@ test("footer: mirror from 900 px, road signs below", async ({ page }) => {
     expect(box.width).toBeGreaterThanOrEqual(44);
     if (index > 0) expect(box.top).toBeGreaterThan((boxes[index - 1] ?? box).top + 49);
   }
-  expect(boxes[3]?.left).toBeLessThan(boxes[0]?.left ?? 0);
+  for (const box of boxes) expect(box.left).toBe(boxes[0]?.left);
   expect((await rect(footer.locator(".brand"))).top).toBeGreaterThan(boxes[3]?.bottom ?? 0);
   expect((await rect(footer.locator("#kontakt"))).bottom).toBeLessThan(boxes[0]?.top ?? 0);
 });
+
+for (const home of ["/", "/en/"]) {
+  for (const size of [phone, desk]) {
+    test(`the footer lists the pages of the header (${home} ${size.width}x${size.height})`, async ({ page }) => {
+      await openCockpit(page, size, home);
+      const links = (scope: string) =>
+        page
+          // Hidden ones too: on a phone the pages of the header are in the menu.
+          .locator(`${scope} a`)
+          .evaluateAll((all) =>
+            all.map((link) => [link.textContent?.trim(), link.getAttribute("href"), link.getAttribute("hreflang")]),
+          );
+      const pages = await links("header > nav");
+      expect(pages.map(([text]) => text)).toEqual(
+        home === "/" ? ["Wayfold", "Projekty", "O mnie", "Uses"] : ["Wayfold", "Projects", "About me", "Uses"],
+      );
+      expect(await links("footer nav")).toEqual(pages);
+      await expect(page.locator("footer nav a:visible")).toHaveCount(4);
+    });
+  }
+}
 
 test("the contact is in the page once, on both footers", async ({ page }) => {
   for (const size of [phone, desk]) {

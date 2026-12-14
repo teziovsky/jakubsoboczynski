@@ -5,14 +5,12 @@ import AppLinks from "@/components/shared/app-links.astro";
 import Logo from "@/components/shared/logo.astro";
 import Road from "@/components/shared/road.astro";
 import type { Languages } from "@/i18n/ui";
-import { getLocalizedPath, languageLinkName, useTranslations } from "@/i18n/utils";
+import { getLocalizedPath, sitePages, useTranslations } from "@/i18n/utils";
 import { fixOrphans } from "@/lib/typography";
 import "@/styles/footer.css";
 
 export type Props = {
   lang: Languages;
-  /** Where the language link leads; by default the same page in the other language. */
-  alternate?: string | undefined;
 };
 
 /**
@@ -20,17 +18,13 @@ export type Props = {
  * 900 px, a landscape with signposts below it (footer.css). The contact is in the page once, and it is the
  * footer itself that the cockpit and the layouts below style.
  */
-const { lang, alternate } = Astro.props;
+const { lang } = Astro.props;
 const t = useTranslations(lang);
-const other = lang === "pl" ? "en" : "pl";
 const contact = await getEntry("home-section", `${lang}/contact`);
 if (!contact) throw new Error(`Missing contact content for "${lang}"`);
 const { Content } = await render(contact);
-const nav = [
-  { href: getLocalizedPath("/projekty/", lang), label: t("nav.projects") },
-  { href: getLocalizedPath("/o-mnie/", lang), label: t("nav.about") },
-  { href: getLocalizedPath("/uses/", lang), label: t("nav.uses") },
-];
+// The pages of the header, in its order; the language is switched by the globe of the header.
+const nav = sitePages(lang);
 ---
 
 <footer>
@@ -68,16 +62,6 @@ const nav = [
           <span class="label">{label}</span>
         </a>
       ))}
-      <a
-        class="sign back"
-        href={alternate ?? getLocalizedPath(Astro.url.pathname, other)}
-        hreflang={other}
-        lang={other}
-        aria-label={languageLinkName(lang)}
-      >
-        <span class="board" aria-hidden="true" />
-        <span class="label">{t("nav.language")}</span>
-      </a>
     </nav>
   </div>
 </footer>

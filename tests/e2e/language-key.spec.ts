@@ -4,7 +4,7 @@ import { cockpitWindows, openCockpit, sectionIds } from "./helpers/cockpit";
 
 const desktop = { width: 1440, height: 900 };
 const languageKey = (page: Page) => page.locator("[data-dashboard] a[hreflang]");
-const headerLanguage = (page: Page) => page.locator("header > nav a[hreflang]");
+const headerLanguage = (page: Page) => page.locator("header > a[hreflang]");
 
 /** Besides the usual windows: the design size and the low ones, where the dashboard rises the most. */
 const windows = [
@@ -197,4 +197,116 @@ test("on the English page the language key is held down and lit like the pressed
       };
     });
   expect(await look("[data-dashboard] a[hreflang]")).toEqual(await look("[data-dashboard] [data-theme-toggle]"));
+});
+
+/** The phone homepage: portrait phones and the phones on their side that the road layout of a phone covers. */
+const phoneWindows = [
+  { width: 320, height: 640 },
+  { width: 360, height: 640 },
+  { width: 390, height: 844 },
+  { width: 430, height: 932 },
+  { width: 640, height: 360 },
+  { width: 667, height: 375 },
+  { width: 740, height: 360 },
+  { width: 844, height: 390 },
+];
+const phoneLanguageKey = (page: Page) => page.locator(".road-car a[hreflang]");
+const phoneThemeKey = (page: Page) => page.locator(".road-car [data-theme-toggle]");
+
+/** The two round keys of the phone dashboard, the centre of its wheel, and how they stand to the rim and the face. */
+const phoneLayout = (page: Page) =>
+  page.evaluate(() => {
+    const one = (selector: string) => document.querySelector(selector) as Element;
+    const keys = [one(".road-car [data-theme-toggle]"), one(".road-car a[hreflang]")].map((key) => {
+      const { left, top, right, bottom, width, height } = key.getBoundingClientRect();
+      return { left, top, right, bottom, width, height };
+    });
+    // The wheel is drawn around (300, 845) and scaled into the drawing of the phone.
+    const wheel = one(".road-car .wheel") as SVGGElement;
+    const toScreen = wheel.getScreenCTM() as DOMMatrix;
+    const centre = new DOMPoint(300, 845).matrixTransform(toScreen);
+    const rim = wheel.querySelector("path[fill-rule='evenodd']:not([filter])") as SVGPathElement;
+    const toRim = (rim.getScreenCTM() as DOMMatrix).inverse();
+    const face = one("[data-phone-dash]") as SVGPathElement;
+    const toFace = (face.getScreenCTM() as DOMMatrix).inverse();
+    // A key is 60 units across: points on a circle 4 units wider than the key must miss the rim, and the points
+    // of the key's own edge must lie on the face of the dashboard.
+    const unit = (keys[0]?.width ?? 0) / 60;
+    const around = keys.map(({ left, top, width }) => {
+      let onRim = 0;
+      let offFace = 0;
+      for (let step = 0; step < 72; step++) {
+        const angle = (step / 72) * 2 * Math.PI;
+        const point = (radius: number) =>
+          new DOMPoint(left + width / 2 + radius * Math.cos(angle), top + width / 2 + radius * Math.sin(angle));
+        if (rim.isPointInFill(point(width / 2 + 4 * unit).matrixTransform(toRim))) onRim++;
+        if (!face.isPointInFill(point(width / 2).matrixTransform(toFace))) offFace++;
+      }
+      return { onRim, offFace };
+    });
+    const wheelKeys = [...document.querySelectorAll(".road-car [data-key]")].map((key) => {
+      const { left, top, right, bottom } = key.getBoundingClientRect();
+      return { left, top, right, bottom };
+    });
+    return { keys, centre: { x: centre.x, y: centre.y }, around, wheelKeys, width: innerWidth };
+  });
+
+for (const size of phoneWindows) {
+  test(`on a phone the language key mirrors the theme key about the wheel (${size.width}x${size.height})`, async ({
+    page,
+  }) => {
+    await openCockpit(page, size);
+    await expect(phoneLanguageKey(page)).toBeVisible();
+    await expect(headerLanguage(page)).toBeHidden();
+    const { keys, centre, around, wheelKeys, width } = await phoneLayout(page);
+    const [theme, language] = keys as [Box, Box];
+
+    // The wheel stands in the middle of the window, the keys level on either side of it.
+    expect(Math.abs(centre.x - width / 2)).toBeLessThanOrEqual(1);
+    expect(Math.abs(language.width - theme.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(language.top - theme.top)).toBeLessThanOrEqual(1);
+    expect(Math.abs(theme.left + language.right - 2 * centre.x)).toBeLessThanOrEqual(1);
+
+    for (const [index, key] of keys.entries()) {
+      const name = index === 0 ? "theme key" : "language key";
+      expect(key.width, name).toBeGreaterThanOrEqual(44);
+      expect(key.left, name).toBeGreaterThanOrEqual(0);
+      expect(key.right, name).toBeLessThanOrEqual(width);
+      expect(around[index], name).toEqual({ onRim: 0, offFace: 0 });
+      const overlaps = wheelKeys.filter(
+        (other) => key.left < other.right && other.left < key.right && key.top < other.bottom && other.top < key.bottom,
+      );
+      expect(overlaps, name).toEqual([]);
+    }
+  });
+}
+
+test("on a phone the language key leads to the other language and is held down on English pages", async ({ page }) => {
+  await openCockpit(page, { width: 390, height: 844 });
+  const key = phoneLanguageKey(page);
+  await expect(key).toHaveAccessibleName("English");
+  await expect(key).toHaveAttribute("href", "/en/");
+  await expect(key).toHaveAttribute("hreflang", "en");
+  await expect(key).toHaveAttribute("lang", "en");
+  await expect(key).not.toHaveAttribute("data-on");
+
+  await openCockpit(page, { width: 390, height: 844 }, "/en/");
+  await expect(key).toHaveAccessibleName("Polski");
+  await expect(key).toHaveAttribute("href", "/");
+  await expect(key).toHaveAttribute("data-on", "");
+});
+
+test("on a phone the language key follows the section scrolled to", async ({ page }) => {
+  await openCockpit(page, { width: 390, height: 844 });
+  await page.evaluate(() => document.getElementById("narzedzia")?.scrollIntoView({ block: "center" }));
+  await expect(phoneLanguageKey(page)).toHaveAttribute("href", "/en/#narzedzia");
+  await expect(headerLanguage(page)).toHaveAttribute("href", "/en/#narzedzia");
+});
+
+test("on a phone Tab goes from the theme key to the language key", async ({ page, browserName }) => {
+  await openCockpit(page, { width: 390, height: 844 });
+  const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+  await phoneThemeKey(page).focus();
+  await page.keyboard.press(tab);
+  await expect(phoneLanguageKey(page)).toBeFocused();
 });

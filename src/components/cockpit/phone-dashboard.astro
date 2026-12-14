@@ -1,5 +1,6 @@
 ---
 import Hud from "@/components/cockpit/hud.astro";
+import LanguageKey from "@/components/cockpit/language-key.astro";
 import Peaks from "@/components/cockpit/peaks.astro";
 import SteeringWheel from "@/components/cockpit/steering-wheel.astro";
 import WheelKeys from "@/components/cockpit/wheel-keys.astro";
@@ -17,6 +18,8 @@ import { phonePeaks } from "@/lib/peaks";
  * bottom of the hero. Drawn in the units of the 390 px wide design (--u, at most 1.25 px), where y 0 is the
  * top of the page; the box itself starts under the header, at y 76. The parent places the box.
  * Wider than 390 units the dashboard runs on to the sides and the panorama continues as its mirror image.
+ * The wheel stands in the middle, x 195, small enough for the keys of the theme and the language to stand level on
+ * either side of it, 4 units clear of its rim.
  */
 export type Props = {
   /** The reading on the dial. */
@@ -69,19 +72,22 @@ const top = "M-400 626C-200 625-60 622 0 613Q40 606 80 595Q140 582 214 582Q310 5
       </linearGradient>
     </defs>
     <ellipse cx="195" cy="580" rx="150" ry="40" fill={`url(#${beam})`}></ellipse>
-    <path d={`${top}V812H-400z`} fill={`url(#${dash})`}></path>
+    <path d={`${top}V812H-400z`} fill={`url(#${dash})`} data-phone-dash></path>
     <path d={top} fill="none" stroke={`url(#${edge})`} stroke-width="1.4"></path>
-    <path d="M123 812V684Q123 621 214 621T305 684V812z" fill={`url(#${hood})`}></path>
-    <Gauge faces={[face]} lang={lang} size="dash" cx={214} cy={684} r={60} scaleLabels={false} readoutId={readout} />
-    <SteeringWheel transform="translate(214 780) scale(.684) translate(-300 -845)" />
+    <path d="M104 812V684Q104 621 195 621T286 684V812z" fill={`url(#${hood})`}></path>
+    <Gauge faces={[face]} lang={lang} size="dash" cx={195} cy={684} r={60} scaleLabels={false} readoutId={readout} />
+    <SteeringWheel class="wheel" transform="translate(195 780) scale(.625) translate(-300 -845)" />
   </svg>
   <GaugeReadout faces={[face]} lang={lang} id={readout} />
 
   <div class="peaks-place">
     <Peaks peaks={phonePeaks} />
   </div>
-  <div class="theme-key">
+  <div class="round-key theme-key">
     <ThemeButton lang={lang} variant="dash" />
+  </div>
+  <div class="round-key language-key">
+    <LanguageKey lang={lang} />
   </div>
   <div class="keys">
     <WheelKeys keys={["peaks", "email"]} email={email} lang={lang} />
@@ -105,6 +111,7 @@ const top = "M-400 626C-200 625-60 622 0 613Q40 606 80 595Q140 582 214 582Q310 5
 
     .road-car {
       --t: 1px;
+      --wheel-u: calc(var(--u) * 0.625 / 0.684);
 
       position: relative;
       display: block;
@@ -206,35 +213,50 @@ const top = "M-400 626C-200 625-60 622 0 613Q40 606 80 595Q140 582 214 582Q310 5
       inset: 0;
     }
 
-    .theme-key {
-      left: calc(50% - 187 * var(--u));
+    /* Two round keys, 60 units across, level on either side of the wheel: the mirror images of each other about x 195. */
+    .round-key {
       top: calc((614 - 76) * var(--u));
       transform: scale(var(--s));
       transform-origin: 0 0;
     }
 
-    .keys :global([data-key]) {
-      position: absolute;
-      top: calc((748 - 76) * var(--u));
-      width: max(70 * var(--u), 44px);
-      height: max(48 * var(--u), 44px);
+    .theme-key {
+      left: calc(50% - 187 * var(--u));
     }
 
+    /* 195 + 187 - 60 */
+    .language-key {
+      left: calc(50% + 127 * var(--u));
+    }
+
+    /*
+     * The keys on the arms of the wheel, placed and sized in the units of the wheel: they were drawn for a wheel at
+     * .684 of the cockpit, which is now at .625. A line at the height of the wheel's centre, y 780.
+     */
     .keys {
-      inset: 0;
+      left: 0;
+      right: 0;
+      top: calc((780 - 76) * var(--u));
       pointer-events: none;
     }
 
     .keys :global([data-key]) {
+      --u: var(--wheel-u);
+
+      position: absolute;
+      top: calc(-8 * var(--u));
+      width: max(70 * var(--u), 44px);
+      height: max(48 * var(--u), 44px);
+      translate: -50% -50%;
       pointer-events: auto;
     }
 
     .keys :global([data-key="peaks"]) {
-      left: calc(50% - 117 * var(--u));
+      left: calc(50% - 101 * var(--u));
     }
 
     .keys :global([data-key="email"]) {
-      left: calc(50% + 85 * var(--u));
+      left: calc(50% + 101 * var(--u));
     }
 
     .hud-place {

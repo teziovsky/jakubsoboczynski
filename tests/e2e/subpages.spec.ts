@@ -16,13 +16,13 @@ const missing = "/nie-ma-takiej-strony/";
 /** What the header, the menu and the language link say in each language. */
 const words = {
   pl: {
-    menu: ["Wayfold", "Kontakt", "Projekty", "O mnie", "Uses", "EN"],
+    menu: ["Wayfold", "Kontakt", "Projekty", "O mnie", "Uses"],
     write: "Napisz do mnie",
     contact: "Kontakt",
     other: { code: "en", name: "English" },
   },
   en: {
-    menu: ["Wayfold", "Contact", "Projects", "About me", "Uses", "PL"],
+    menu: ["Wayfold", "Contact", "Projects", "About me", "Uses"],
     write: "Get in touch",
     contact: "Contact",
     other: { code: "pl", name: "Polski" },
@@ -1160,19 +1160,18 @@ for (const { path, lang, current, other } of subpages) {
       if (current) await expect(visor(page).locator("[aria-current=page]")).toHaveText(current);
       await expect(visor(page).locator("[aria-current]")).toHaveCount(current ? 1 : 0);
       await expect(visor(page).locator("nav a")).toHaveText(menu);
+      await expect(visor(page).locator("[hreflang]")).toHaveCount(0);
     });
 
     test("the language link points to the same page in the other language", async ({ page }) => {
       await open(page, path, desk);
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
-      const link = page.locator("header > nav").getByRole("link", { name: language.name });
+      const link = page.locator("header").getByRole("link", { name: language.name });
       await expect(link).toHaveAttribute("href", other);
       await expect(link).toHaveAttribute("hreflang", language.code);
       await expect(link).toHaveAttribute("lang", language.code);
-      await expect(page.locator("footer nav").getByRole("link", { name: language.name })).toHaveAttribute(
-        "href",
-        other,
-      );
+      // The globe in the header is the only language link: none in the menu, none in the footer.
+      await expect(page.locator("[hreflang]:not(link)")).toHaveCount(1);
     });
 
     test(`${write} lands on the visible contact heading`, async ({ page }) => {
@@ -1196,7 +1195,7 @@ test("the language key in the header is a globe shaped like the theme key next t
   // The light theme, where the theme key is not held down, like the language key on a Polish page.
   await page.emulateMedia({ colorScheme: "light" });
   await open(page, "/uses/", desktop);
-  const key = page.locator("header > nav a[hreflang]");
+  const key = page.locator("header > a[hreflang]");
   const theme = page.locator("header [data-theme-toggle]");
   await expect(key).toHaveText("");
   await expect(key.locator("svg")).toBeVisible();
@@ -1211,7 +1210,8 @@ test("the language key in the header is a globe shaped like the theme key next t
         middle: (top + bottom) / 2,
         radius: style.borderRadius,
         background: style.backgroundColor,
-        underline: getComputedStyle(element, "::after").display,
+        // No underline: the globe draws nothing after itself, unlike the words of the nav.
+        underline: getComputedStyle(element, "::after").content,
       };
     });
   const [ours, theirs] = await Promise.all([look(key), look(theme)]);
@@ -1229,7 +1229,7 @@ for (const { path } of subpages.filter(({ lang }) => lang === "en")) {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await open(page, path, desktop);
     await page.mouse.move(0, 0);
-    const key = page.locator("header > nav a[hreflang]");
+    const key = page.locator("header > a[hreflang]");
     const theme = page.locator("header [data-theme-toggle]");
     await expect(key).toHaveAttribute("data-on", "");
     await expect(theme).toHaveAttribute("aria-pressed", "true");
@@ -1242,6 +1242,36 @@ for (const { path } of subpages.filter(({ lang }) => lang === "en")) {
       });
     expect(await look(key)).toEqual(await look(theme));
   });
+}
+
+/** A phone subpage: the globe stands right before the theme key, the same size and on the same line. */
+for (const path of ["/uses/", "/en/wayfold/", missing]) {
+  for (const size of [{ width: 320, height: 640 }, small, phone, { width: 430, height: 932 }]) {
+    test(`on a phone the globe stands right before the theme key (${path} ${name(size)})`, async ({ page }) => {
+      await open(page, path, size);
+      const key = page.locator("header > a[hreflang]");
+      const theme = page.locator("header [data-theme-toggle]");
+      await expect(key).toBeVisible();
+      await expect(theme).toBeVisible();
+      expect(await key.evaluate((element) => element.nextElementSibling?.matches("[data-theme-toggle]") ?? false)).toBe(
+        true,
+      );
+      const [ours, theirs, menu, header] = await Promise.all([
+        box(key),
+        box(theme),
+        box(page.locator("header > .menu-button")),
+        box(page.locator("header")),
+      ]);
+      expect(ours.width).toBe(theirs.width);
+      expect(ours.height).toBe(theirs.height);
+      expect(Math.abs(ours.top + ours.height / 2 - (theirs.top + theirs.height / 2))).toBeLessThan(1);
+      expect(ours.right).toBeLessThanOrEqual(theirs.left);
+      // The whole row fits: the menu button stays inside the window.
+      expect(menu.right).toBeLessThanOrEqual(size.width);
+      expect(menu.top).toBeLessThan(header.top + 30);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
+    });
+  }
 }
 
 test.describe("header with a larger default font", () => {

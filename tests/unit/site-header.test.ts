@@ -3,7 +3,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { describe, expect, test } from "vitest";
 
 import SiteHeader from "@/components/site/site-header.astro";
-import { getLocalizedPath, languageLinkName } from "@/i18n/utils";
+import { getLocalizedPath, sitePages } from "@/i18n/utils";
 
 type Props = { lang?: "pl" | "en"; variant?: "home" | "subpage"; current?: "wayfold" | "projects" | "about" | "uses" };
 type Anchor = { text: string; attrs: Record<string, string> };
@@ -50,17 +50,15 @@ describe("subpage header", () => {
 
   test("language link keeps the page", async () => {
     const html = await render("/projekty/", { variant: "subpage", current: "projects" });
+    // Only the globe in the header: the menu has no language link.
     const languages = anchors(html).filter(({ attrs }) => "hreflang" in attrs);
-    expect(languages).toHaveLength(2);
-    for (const { attrs } of languages) {
-      expect(attrs["href"]).toBe("/en/projekty/");
-      expect(attrs["hreflang"]).toBe("en");
-      expect(attrs["lang"]).toBe("en");
-    }
-    // The header shows a globe, so it is named by the language; the menu shows "EN" first, then the name.
-    const [header, menuLink] = languages;
-    expect(header?.attrs["aria-label"]).toBe("English");
-    expect(menuLink?.attrs["aria-label"]).toBe("EN, English");
+    expect(languages).toHaveLength(1);
+    const [globe] = languages;
+    expect(globe?.attrs["href"]).toBe("/en/projekty/");
+    expect(globe?.attrs["hreflang"]).toBe("en");
+    expect(globe?.attrs["lang"]).toBe("en");
+    // The globe shows no text, so it is named by the language.
+    expect(globe?.attrs["aria-label"]).toBe("English");
     expect(getLocalizedPath("/en/projekty/", "pl")).toBe("/projekty/");
   });
 
@@ -72,14 +70,12 @@ describe("subpage header", () => {
       ["Projekty", "/projekty/"],
       ["O mnie", "/o-mnie/"],
       ["Uses", "/uses/"],
-      ["EN", "/en/uses/"],
     ]);
     expect(targets(headerNav(html))).toEqual([
       ["Wayfold", "/wayfold/"],
       ["Projekty", "/projekty/"],
       ["O mnie", "/o-mnie/"],
       ["Uses", "/uses/"],
-      ["", "/en/uses/"],
     ]);
     expect(html).toMatch(/data-variant="?subpage"?/);
   });
@@ -97,7 +93,6 @@ describe("home header", () => {
       ["Projekty", "/projekty/"],
       ["O mnie", "/o-mnie/"],
       ["Uses", "/uses/"],
-      ["EN", "/en/"],
     ]);
     expect(html).not.toContain("aria-current");
   });
@@ -109,7 +104,6 @@ describe("home header", () => {
       ["Projekty", "/projekty/"],
       ["O mnie", "/o-mnie/"],
       ["Uses", "/uses/"],
-      ["", "/en/"],
     ]);
     expect(anchors(headerNav(html)).filter(({ attrs }) => attrs["class"]?.includes("road-only"))).toEqual([]);
     expect(
@@ -127,25 +121,63 @@ describe("home header", () => {
   });
 });
 
+/** The globe: the link with `hreflang`, which must stand right before the theme button, outside the nav. */
+function globe(html: string) {
+  const at = html.search(/<a\b[^>]*\bhreflang=/);
+  expect(at, "the globe is in the markup").toBeGreaterThanOrEqual(0);
+  const end = html.indexOf("</a>", at) + "</a>".length;
+  const [key] = anchors(html.slice(at, end));
+  return { key, before: html.slice(0, at), after: html.slice(end) };
+}
+
 describe("language key in the header", () => {
-  test("a globe, held down only while the page is in English", async () => {
-    const polish = anchors(headerNav(await render("/uses/", { variant: "subpage" }))).find(
-      ({ attrs }) => "hreflang" in attrs,
-    );
-    expect(polish?.attrs["class"]).toContain("language");
+  for (const variant of ["home", "subpage"] as const) {
+    test(`a globe right before the theme button, outside the nav (${variant})`, async () => {
+      const html = await render("/uses/", { variant });
+      const { key, before, after } = globe(html);
+      expect(key?.attrs["class"]).toContain("language");
+      expect(key?.text).toBe("");
+      // The nav of the header is closed before it, and the next element is the theme button.
+      expect(before.lastIndexOf("</nav>")).toBeGreaterThan(before.lastIndexOf("<nav"));
+      expect(after.trimStart()).toMatch(/^<button\b[^>]*\bdata-theme-toggle=/);
+    });
+  }
+
+  test("held down only while the page is in English", async () => {
+    const polish = globe(await render("/uses/", { variant: "subpage" })).key;
     expect(polish?.attrs).not.toHaveProperty("data-on");
     // The home variant: the subpage one needs the English contact, which comes with the English version.
-    const english = await render("/en/uses/", { lang: "en" });
-    const key = anchors(part(english, /<nav aria-label=(?:"Main menu"|Main menu)[\s>]/)).find(
-      ({ attrs }) => "hreflang" in attrs,
-    );
-    expect(key?.attrs).toHaveProperty("data-on");
-    expect(key?.attrs["aria-label"]).toBe("Polski");
-    expect(key?.attrs["href"]).toBe("/uses/");
+    const english = globe(await render("/en/uses/", { lang: "en" })).key;
+    expect(english?.attrs).toHaveProperty("data-on");
+    expect(english?.attrs["aria-label"]).toBe("Polski");
+    expect(english?.attrs["href"]).toBe("/uses/");
   });
 });
 
-test("the language link is named by what it shows first, then by the language", () => {
-  expect(languageLinkName("pl")).toBe("EN, English");
-  expect(languageLinkName("en")).toBe("PL, Polski");
+describe("the pages of the site", () => {
+  // The footer lists the same pages (navigation.spec.ts checks the built footer).
+  for (const [lang, path, nav] of [
+    ["pl", "/uses/", /<nav aria-label=(?:"Menu główne"|Menu główne)[\s>]/],
+    ["en", "/en/uses/", /<nav aria-label=(?:"Main menu"|Main menu)[\s>]/],
+  ] as const) {
+    test(`the header lists them in their order (${lang})`, async () => {
+      const html = await render(path, { lang });
+      expect(targets(part(html, nav))).toEqual(sitePages(lang).map(({ label, href }) => [label, href]));
+    });
+  }
+
+  test("Wayfold, then the projects, the about page and the uses, in both languages", () => {
+    expect(sitePages("pl").map(({ id, href, label }) => [id, href, label])).toEqual([
+      ["wayfold", "/wayfold/", "Wayfold"],
+      ["projects", "/projekty/", "Projekty"],
+      ["about", "/o-mnie/", "O mnie"],
+      ["uses", "/uses/", "Uses"],
+    ]);
+    expect(sitePages("en").map(({ id, href, label }) => [id, href, label])).toEqual([
+      ["wayfold", "/en/wayfold/", "Wayfold"],
+      ["projects", "/en/projekty/", "Projects"],
+      ["about", "/en/o-mnie/", "About me"],
+      ["uses", "/en/uses/", "Uses"],
+    ]);
+  });
 });

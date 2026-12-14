@@ -71,7 +71,7 @@
   /* The dashboard has its own keys for the theme and the language. */
   & .road-only,
   & header [data-theme-toggle],
-  & header > nav [hreflang] {
+  & header > [hreflang] {
     display: none;
   }
 
