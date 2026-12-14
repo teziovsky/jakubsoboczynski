@@ -1274,6 +1274,30 @@ for (const path of ["/uses/", "/en/wayfold/", missing]) {
   }
 }
 
+for (const path of ["/uses/", "/en/uses/"]) {
+  for (const width of [360, 390]) {
+    test(`a phone header keeps the name on one line beside three buttons (${path}, ${width} px)`, async ({ page }) => {
+      await open(page, path, { width, height: 780 });
+      const name = page.locator("header > .brand span");
+      const { height, fontSize } = await name.evaluate((element) => ({
+        height: element.getBoundingClientRect().height,
+        fontSize: parseFloat(getComputedStyle(element).fontSize),
+      }));
+      expect(height).toBeLessThan(fontSize * 2);
+      expect(fontSize).toBeGreaterThanOrEqual(15);
+      const boxes = await Promise.all(
+        ["header > a[hreflang]", "header [data-theme-toggle]", "header > .menu-button"].map((selector) =>
+          box(page.locator(selector)),
+        ),
+      );
+      for (const [index, current] of boxes.entries()) {
+        const next = boxes[index + 1];
+        if (next) expect(next.left - current.right).toBeGreaterThanOrEqual(4);
+      }
+    });
+  }
+}
+
 test.describe("header with a larger default font", () => {
   for (const path of ["/", "/en/", ...subpages.map(({ path }) => path)]) {
     for (const width of [900, 960, 1000, 1010]) {

@@ -101,12 +101,18 @@ if (variant === "home") {
 
   @media (max-width: 899.98px) {
     /*
-     * The three round buttons stand side by side, so the name next to the logo stays on one line from about 372 px.
-     * Their icons are narrower than the buttons, which keeps them about 24 px apart.
+     * Three round buttons stand beside the brand on a subpage. On narrow phones the name gets a little smaller, so it
+     * stays on one line from 360 px; the same on the homepage, so the brand does not change between pages. The
+     * buttons keep 4 px between them, so two lit ones (English, dark theme) do not run into one shape.
      */
+    .brand {
+      gap: clamp(9px, 3.3vw, 13px);
+      font-size: clamp(15px, 4.3vw, 18px);
+    }
+
     header :global([data-theme-toggle]),
     header > :global(.menu-button) {
-      margin-left: -12px;
+      margin-left: -8px;
     }
 
     /* On the homepage the dial of the dashboard has the keys for the language and the theme. */
