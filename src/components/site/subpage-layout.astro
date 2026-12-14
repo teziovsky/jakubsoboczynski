@@ -16,6 +16,8 @@ import SiteHeader, { type Props as HeaderProps } from "./site-header.astro";
 export type Props = {
   title: string;
   description: string;
+  /** The share image; by default the general one of the language (see SiteLayout). */
+  image?: string | undefined;
   /** The page being shown, marked in the header; the 404 page has none. */
   current?: HeaderProps["current"] | undefined;
   /** Added to the class of <body>, for rules of one page. */
@@ -38,7 +40,7 @@ export type Props = {
  *                  `[data-tabs]` become tabs (src/scripts/subpage.ts); left out, there is no road, the
  *                  footer follows the headline
  */
-const { title, description, current, class: className, alternate } = Astro.props;
+const { title, description, image, current, class: className, alternate } = Astro.props;
 const lang = getLang(Astro.url);
 const aside = Astro.slots.has("aside");
 const intro = Astro.slots.has("intro");
@@ -55,6 +57,7 @@ const panoramas: PanoramaSource[] = [
 <SiteLayout
   title={title}
   description={description}
+  image={image}
   class={["subpage", className].filter(Boolean).join(" ")}
   panoramas={panoramas}
 >

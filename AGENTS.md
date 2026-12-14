@@ -12,6 +12,7 @@
 - This is a fully static Astro 7 portfolio (no adapter) deployed to Cloudflare Workers static assets; `wrangler.jsonc` serves `./dist` with `not_found_handling: "404-page"`.
 - `@/*` resolves to `src/*`; keep imports in that style when matching existing code.
 - Tailwind is v4 via `@tailwindcss/vite` and configured in `src/global.css` with `@theme`, `@utility`, and `@variant`, not a `tailwind.config.*` file.
+- The share images (`public/og/{lang}/*.png`, 1200 × 630) and the icons (`public/favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`) are made from sources kept outside the repo, in `../jakubsoboczynski-media/og-src/`: `render.sh` renders the share images, `render-icons.mjs` the PNG icons. `favicon.svg` keeps its light colours as attributes and only the dark ones in CSS, because the SVG minifier would inline plain CSS rules and break the dark variant.
 
 ## I18n And Content
 

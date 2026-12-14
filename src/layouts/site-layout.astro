@@ -4,13 +4,15 @@ import { Font } from "astro:assets";
 
 import { getLang, getLanguageAlternates } from "@/i18n/utils";
 import { type PanoramaSource, headScript, homeHeadScript, panoramaPreload } from "@/lib/head-script";
+import { structuredData } from "@/lib/structured-data";
 import "@/styles/site.css";
 
 export type Props = {
   /** The complete document title; nothing is appended to it. */
   title: string;
   description: string;
-  image?: string;
+  /** The share image, a 1200 × 630 PNG under public/og/{lang}/; by default the general one of the language. */
+  image?: string | undefined;
   class?: string;
   /** Homepage only: large windows get the cockpit layout, set before first paint. */
   cockpit?: boolean;
@@ -18,15 +20,27 @@ export type Props = {
   panoramas?: PanoramaSource[];
 };
 
-const { title, description, image = "/og_image.png", class: className, cockpit = false, panoramas } = Astro.props;
-
 const { url } = Astro;
 const lang = getLang(url);
+
+const {
+  title,
+  description,
+  image = `/og/${lang}/default.png`,
+  class: className,
+  cockpit = false,
+  panoramas,
+} = Astro.props;
 const canonicalURL = new URL(url.pathname, Astro.site);
 const absoluteImage = new URL(image, Astro.site).href;
 const inline = [cockpit ? homeHeadScript : headScript, panoramas && panoramaPreload(panoramas)]
   .filter(Boolean)
   .join(";");
+// "<" escaped, so no text in the data can close the script element.
+const jsonLd = JSON.stringify(structuredData({ lang, url: canonicalURL.href, title, description })).replaceAll(
+  "<",
+  "\\u003c",
+);
 ---
 
 <!doctype html>
@@ -58,7 +72,7 @@ const inline = [cockpit ? homeHeadScript : headScript, panoramas && panoramaPrel
           localeAlternate: [lang === "pl" ? "en_US" : "pl_PL"],
           siteName: "Jakub Soboczyński",
         },
-        image: { alt: "Jakub Soboczyński" },
+        image: { type: "image/png", width: 1200, height: 630, alt: "Jakub Soboczyński" },
       }}
       twitter={{
         card: "summary_large_image",
@@ -70,12 +84,15 @@ const inline = [cockpit ? homeHeadScript : headScript, panoramas && panoramaPrel
       extend={{
         meta: [{ name: "generator", content: Astro.generator }],
         link: [
-          { rel: "icon", type: "image/svg+xml", media: "(prefers-color-scheme: dark)", href: "/favicon-dark.svg" },
-          { rel: "icon", type: "image/svg+xml", media: "(prefers-color-scheme: light)", href: "/favicon-light.svg" },
+          // The PNG first and with its size, so browsers that read SVG icons pick the SVG.
+          { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32.png" },
+          { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+          { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
           { rel: "sitemap", href: "/sitemap-index.xml" },
         ],
       }}
     />
+    <script is:inline type="application/ld+json" set:html={jsonLd} />
   </head>
 
   <body class={className}>
