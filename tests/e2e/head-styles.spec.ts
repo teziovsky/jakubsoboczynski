@@ -11,8 +11,11 @@ const routes = [
   "/uses/",
   "/nie-ma-takiej-strony/",
   "/en/",
+  "/en/wayfold/",
   "/en/projekty/",
+  "/en/o-mnie/",
   "/en/uses/",
+  "/en/404/",
 ];
 
 for (const route of routes) {

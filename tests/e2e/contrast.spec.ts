@@ -35,10 +35,16 @@ const lowWindows = [
 ];
 
 for (const colorScheme of ["dark", "light"] as const) {
-  for (const size of [...cockpitWindows, ...lowWindows]) {
-    test(`text on the landscape is readable (${size.width}x${size.height}, ${colorScheme})`, async ({ page }) => {
+  for (const [home, size] of [
+    ...[...cockpitWindows, ...lowWindows].map((size) => ["/", size] as const),
+    // English: the longer header words over the snow.
+    ...[...cockpitWindows, ...lowWindows.slice(0, 5)].map((size) => ["/en/", size] as const),
+  ]) {
+    test(`text on the landscape is readable (${home} ${size.width}x${size.height}, ${colorScheme})`, async ({
+      page,
+    }) => {
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-      await openCockpit(page, size);
+      await openCockpit(page, size, home);
       await page.waitForLoadState("networkidle");
 
       const texts = [
@@ -99,7 +105,10 @@ const tokenTexts = (page: Page) =>
   });
 
 /** Where the accent and the muted colour are text: the road pages, the phone homepage and the open menu. */
-const tokenPages = ["/", "/wayfold/", "/projekty/", "/o-mnie/", "/uses/", "/nie-ma-takiej-strony/"];
+const tokenPages = [
+  ...["/", "/wayfold/", "/projekty/", "/o-mnie/", "/uses/", "/nie-ma-takiej-strony/"],
+  ...["/en/", "/en/wayfold/", "/en/projekty/", "/en/o-mnie/", "/en/uses/", "/en/404/"],
+];
 
 for (const colorScheme of ["light", "dark"] as const) {
   for (const size of [

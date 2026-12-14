@@ -139,3 +139,38 @@ test("the globe and the lamp look like the moon and the lamp of the theme key", 
     });
   expect(await look("[data-dashboard] a[hreflang]")).toEqual(await look("[data-dashboard] [data-theme-toggle]"));
 });
+
+test("on the English page the language key is held down and lit like the pressed theme key", async ({ page }) => {
+  // In the dark theme the theme key is down and its lamp lit, as the language key is on an English page.
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await openCockpit(page, desktop, "/en/");
+  await page.mouse.move(0, 0);
+  const key = languageKey(page);
+  await expect(key).toHaveAttribute("data-on", "");
+  await expect(key).toHaveAccessibleName("Polski");
+  await expect(key).toHaveAttribute("href", "/");
+  await expect(page.locator("[data-dashboard] [data-theme-toggle]")).toHaveAttribute("aria-pressed", "true");
+  const look = (selector: string) =>
+    page.locator(selector).evaluate(async (element) => {
+      // The cap goes down and the lamp lights with a transition: read them once it has ended.
+      await Promise.all(element.getAnimations({ subtree: true }).map(({ finished }) => finished));
+      const cap = element.querySelector(".cap") as HTMLElement;
+      const icon = element.querySelector("svg") as SVGSVGElement;
+      const lamp = element.querySelector("i") as HTMLElement;
+      // Rounded: the two keys stand at different sub-pixel offsets.
+      const { width, height } = icon.getBoundingClientRect();
+      const size = { width: Math.round(width * 100) / 100, height: Math.round(height * 100) / 100 };
+      const style = (part: Element) => getComputedStyle(part);
+      return {
+        cap: {
+          transform: style(cap).transform,
+          color: style(cap).color,
+          background: style(cap).backgroundImage,
+          shadow: style(cap).boxShadow,
+        },
+        icon: { color: style(icon).color, filter: style(icon).filter, ...size },
+        lamp: { background: style(lamp).backgroundColor, shadow: style(lamp).boxShadow },
+      };
+    });
+  expect(await look("[data-dashboard] a[hreflang]")).toEqual(await look("[data-dashboard] [data-theme-toggle]"));
+});

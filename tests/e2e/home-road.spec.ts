@@ -40,25 +40,28 @@ async function scrollToShare(locator: Locator, share: number) {
   }, share);
 }
 
-for (const size of [...phones, ...desks]) {
-  test(`no horizontal scroll (${name(size)})`, async ({ page }) => {
-    await openCockpit(page, size);
-    await expect(page.locator("html")).not.toHaveAttribute("data-layout");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
-    expect(await page.evaluate(() => document.body.scrollWidth)).toBe(size.width);
-  });
+// The homepage in both languages: the English text must fit the same road.
+for (const home of ["/", "/en/"]) {
+  for (const size of [...phones, ...desks]) {
+    test(`no horizontal scroll (${home} ${name(size)})`, async ({ page }) => {
+      await openCockpit(page, size, home);
+      await expect(page.locator("html")).not.toHaveAttribute("data-layout");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
+      expect(await page.evaluate(() => document.body.scrollWidth)).toBe(size.width);
+    });
 
-  test(`touch targets are at least 44 px (${name(size)})`, async ({ page }) => {
-    await openCockpit(page, size);
-    const small = await page.locator("a, button").evaluateAll((elements) =>
-      elements
-        .filter((element) => element.checkVisibility({ visibilityProperty: true }))
-        .map((element) => ({ text: element.textContent?.trim(), box: element.getBoundingClientRect() }))
-        .filter(({ box }) => box.width < 44 || box.height < 44)
-        .map(({ text, box }) => `${text} ${Math.round(box.width)}x${Math.round(box.height)}`),
-    );
-    expect(small).toEqual([]);
-  });
+    test(`touch targets are at least 44 px (${home} ${name(size)})`, async ({ page }) => {
+      await openCockpit(page, size, home);
+      const small = await page.locator("a, button").evaluateAll((elements) =>
+        elements
+          .filter((element) => element.checkVisibility({ visibilityProperty: true }))
+          .map((element) => ({ text: element.textContent?.trim(), box: element.getBoundingClientRect() }))
+          .filter(({ box }) => box.width < 44 || box.height < 44)
+          .map(({ text, box }) => `${text} ${Math.round(box.width)}x${Math.round(box.height)}`),
+      );
+      expect(small).toEqual([]);
+    });
+  }
 }
 
 for (const size of phones) {

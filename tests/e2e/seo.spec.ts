@@ -6,25 +6,37 @@ const site = "https://jakubsoboczynski.pl";
 /** An address the site does not have, so the server answers with the 404 page. */
 const missing = "/nie-ma-takiej-strony/";
 
-/** The title and description a page renders: the frontmatter of its file in src/data/page/pl. */
-function pageMeta(file: string) {
-  const source = readFileSync(new URL(`../../src/data/page/pl/${file}.mdx`, import.meta.url), "utf8");
+type Lang = "pl" | "en";
+
+/** The title and description a page renders: the frontmatter of its file in src/data/page/{lang}. */
+function pageMeta(lang: Lang, file: string) {
+  const source = readFileSync(new URL(`../../src/data/page/${lang}/${file}.mdx`, import.meta.url), "utf8");
   const field = (name: string) => {
-    const value = source.match(new RegExp(`^${name}: (.+)$`, "m"))?.[1];
-    if (!value) throw new Error(`${file}.mdx has no ${name}`);
+    const value = source.match(new RegExp(`^${name}: (.+)$`, "m"))?.[1]?.replace(/^"(.*)"$/, "$1");
+    if (!value) throw new Error(`${lang}/${file}.mdx has no ${name}`);
     return value;
   };
   return { title: field("title"), description: field("description") };
 }
 
-/** The Polish pages on the new layout, with their data file and share image. */
-const pages = [
-  { path: "/", file: "index", image: "/og/pl/default.png" },
-  { path: "/wayfold/", file: "wayfold", image: "/og/pl/wayfold.png" },
-  { path: "/projekty/", file: "projekty", image: "/og/pl/default.png" },
-  { path: "/o-mnie/", file: "o-mnie", image: "/og/pl/default.png" },
-  { path: "/uses/", file: "uses", image: "/og/pl/default.png" },
-];
+/** The pages on the new layout in both languages, with their data file and share image. */
+const pages: { path: string; lang: Lang; file: string; image: string }[] = (["pl", "en"] as const).flatMap((lang) => {
+  const prefix = lang === "pl" ? "" : "/en";
+  return [
+    { path: `${prefix}/`, lang, file: "index", image: `/og/${lang}/default.png` },
+    { path: `${prefix}/wayfold/`, lang, file: "wayfold", image: `/og/${lang}/wayfold.png` },
+    { path: `${prefix}/projekty/`, lang, file: "projekty", image: `/og/${lang}/default.png` },
+    { path: `${prefix}/o-mnie/`, lang, file: "o-mnie", image: `/og/${lang}/default.png` },
+    { path: `${prefix}/uses/`, lang, file: "uses", image: `/og/${lang}/default.png` },
+  ];
+});
+
+/** The same page in the other language: Polish without a prefix, English under /en/. */
+const polishPath = (path: string) => path.replace(/^\/en\//, "/");
+const englishPath = (path: string) => `/en${polishPath(path)}`;
+
+/** The job title in the structured data, from the approved copy of each language. */
+const jobTitles = { pl: "Programista aplikacji webowych i mobilnych", en: "Web and mobile app developer" };
 
 const meta = (page: Page, selector: string) => page.locator(selector).getAttribute("content");
 
@@ -38,9 +50,9 @@ async function pngSize(request: APIRequestContext, path: string) {
 }
 
 test.describe("page metadata", () => {
-  for (const { path, file, image } of pages) {
+  for (const { path, lang, file, image } of pages) {
     test(`${path} has its title, description, links and share image`, async ({ page, request }) => {
-      const { title, description } = pageMeta(file);
+      const { title, description } = pageMeta(lang, file);
       await page.goto(path);
 
       await expect(page).toHaveTitle(title);
@@ -49,15 +61,20 @@ test.describe("page metadata", () => {
       expect(await meta(page, 'meta[property="og:description"]')).toBe(description);
 
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${site}${path}`);
-      const english = path === "/" ? "/en/" : `/en${path}`;
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
       const alternates = await page
         .locator('link[rel="alternate"][hreflang]')
         .evaluateAll((links) => links.map((link) => [link.getAttribute("hreflang"), link.getAttribute("href")]));
       expect(alternates).toEqual([
-        ["pl", `${site}${path}`],
-        ["en", `${site}${english}`],
-        ["x-default", `${site}${path}`],
+        ["pl", `${site}${polishPath(path)}`],
+        ["en", `${site}${englishPath(path)}`],
+        ["x-default", `${site}${polishPath(path)}`],
       ]);
+      // Every alternate is a page of the site.
+      for (const [, href] of alternates) {
+        const local = new URL(href ?? "").pathname;
+        expect((await request.get(local)).status(), local).toBe(200);
+      }
 
       expect(await meta(page, 'meta[property="og:image"]')).toBe(`${site}${image}`);
       expect(await meta(page, 'meta[name="twitter:image"]')).toBe(`${site}${image}`);
@@ -67,25 +84,44 @@ test.describe("page metadata", () => {
     });
   }
 
-  test("the 404 page has its title, description and the general share image", async ({ page }) => {
-    const { title, description } = pageMeta("404");
-    await page.goto(missing);
-    await expect(page).toHaveTitle(title);
-    expect(await meta(page, 'meta[name="description"]')).toBe(description);
-    expect(await meta(page, 'meta[property="og:image"]')).toBe(`${site}/og/pl/default.png`);
-  });
+  // The English 404 page is served from /en/ by Cloudflare (deployed.spec.ts); `astro preview` serves it here.
+  for (const { lang, path } of [
+    { lang: "pl", path: missing },
+    { lang: "en", path: "/en/404/" },
+  ] as const) {
+    test(`the ${lang} 404 page has its title, description and the general share image`, async ({ page, request }) => {
+      const { title, description } = pageMeta(lang, "404");
+      await page.goto(path);
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(page).toHaveTitle(title);
+      expect(await meta(page, 'meta[name="description"]')).toBe(description);
+      expect(await meta(page, 'meta[property="og:image"]')).toBe(`${site}/og/${lang}/default.png`);
+      // Its alternates are the 404 pages themselves, which the server answers with 200 at their own address.
+      const alternates = await page
+        .locator('link[rel="alternate"][hreflang]')
+        .evaluateAll((links) => links.map((link) => [link.getAttribute("hreflang"), link.getAttribute("href")]));
+      expect(alternates.map(([hreflang]) => hreflang)).toEqual(["pl", "en", "x-default"]);
+      for (const [hreflang, href] of alternates) {
+        const response = await request.get(new URL(href ?? "").pathname);
+        expect(response.status(), href ?? "").toBe(200);
+        expect(await response.text(), href ?? "").toMatch(
+          new RegExp(`<html lang="?${hreflang === "en" ? "en" : "pl"}\\b`),
+        );
+      }
+    });
+  }
 
   test("structured data names the person and the page", async ({ page }) => {
-    for (const { path, file } of pages) {
+    for (const { path, lang, file } of pages) {
       await page.goto(path);
       const scripts = await page.locator('script[type="application/ld+json"]').allTextContents();
       expect(scripts, path).toHaveLength(1);
       const graph = (JSON.parse(scripts[0]!) as { "@graph": Record<string, unknown>[] })["@graph"];
       const person = graph.find((node) => node["@type"] === "Person");
-      expect(person?.["jobTitle"], path).toBe("Programista aplikacji webowych i mobilnych");
+      expect(person?.["jobTitle"], path).toBe(jobTitles[lang]);
       expect(person?.["name"]).toBe("Jakub Soboczyński");
       const webPage = graph.find((node) => node["@type"] === "WebPage");
-      expect(webPage).toMatchObject({ url: `${site}${path}`, name: pageMeta(file).title, inLanguage: "pl" });
+      expect(webPage).toMatchObject({ url: `${site}${path}`, name: pageMeta(lang, file).title, inLanguage: lang });
     }
   });
 
@@ -130,20 +166,27 @@ test.describe("files for search engines and AI chats", () => {
     expect(await pngSize(request, "/apple-touch-icon.png")).toEqual({ width: 180, height: 180 });
   });
 
-  test("the sitemap lists the new pages and not the 404 page", async ({ request }) => {
+  test("the sitemap lists every page in both languages and not the 404 page", async ({ request }) => {
     const index = await (await request.get("/sitemap-index.xml")).text();
     const maps = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => new URL(url!).pathname);
-    const urls = (await Promise.all(maps.map(async (map) => (await request.get(map)).text())))
+    const paths = (await Promise.all(maps.map(async (map) => (await request.get(map)).text())))
       .flatMap((xml) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)])
-      .map(([, url]) => url);
-    expect(urls).toContain(`${site}/wayfold/`);
-    expect(urls).toContain(`${site}/o-mnie/`);
-    expect(urls.filter((url) => url!.includes("404"))).toEqual([]);
+      .map(([, url]) => new URL(url!).pathname);
+    expect([...paths].sort()).toEqual(pages.map(({ path }) => path).sort());
+    // Each Polish page has its English one and the other way round.
+    for (const path of paths) {
+      expect(paths, path).toContain(path.startsWith("/en/") ? polishPath(path) : englishPath(path));
+    }
+    expect(paths.filter((path) => path.includes("404"))).toEqual([]);
   });
 
-  test("llms.txt lists every Polish page, and each of its addresses on the site answers", async ({ request }) => {
+  test("llms.txt lists every page in both languages, and each of its addresses on the site answers", async ({
+    request,
+  }) => {
     const text = await (await request.get("/llms.txt")).text();
     expect(text).toContain("> Programista, który buduje aplikacje webowe i mobilne od pierwszego ekranu po wdrożenie.");
+    expect(text).toContain("A developer who builds web and mobile apps from the first screen to launch.");
+    expect(text).toContain("\n## Optional\n");
     const paths = [...text.matchAll(/\]\((https:\/\/jakubsoboczynski\.pl[^)\s]*)\)/g)].map(
       ([, url]) => new URL(url!).pathname,
     );

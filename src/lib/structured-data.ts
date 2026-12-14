@@ -4,9 +4,10 @@ const SITE = "https://jakubsoboczynski.pl/";
 const WEBSITE_ID = `${SITE}#website`;
 const PERSON_ID = `${SITE}#person`;
 
-/** The job title in the data for search engines; a language without its own uses the Polish one. */
-const JOB_TITLE: { pl: string } & Partial<Record<Languages, string>> = {
+/** The job title in the data for search engines, in the language of the page. */
+const JOB_TITLE: Record<Languages, string> = {
   pl: "Programista aplikacji webowych i mobilnych",
+  en: "Web and mobile app developer",
 };
 
 export type PageFacts = {
@@ -36,7 +37,7 @@ export function structuredData({ lang, url, title, description }: PageFacts): ob
         name: "Jakub Soboczyński",
         url: SITE,
         email: "kontakt@jakubsoboczynski.pl",
-        jobTitle: JOB_TITLE[lang] ?? JOB_TITLE.pl,
+        jobTitle: JOB_TITLE[lang],
         sameAs: [
           "https://github.com/teziovsky",
           "https://x.com/teziovsky/",

@@ -1,16 +1,21 @@
 ---
 import RoundKey from "@/components/shared/round-key.astro";
+import type { Languages } from "@/i18n/ui";
+import { useTranslations } from "@/i18n/utils";
 
 export type Props = {
+  /** The language of the page, for the name of the button. */
+  lang: Languages;
   /** `header` is the small round button in the site header, `dash` the round key on the dashboard. */
   variant?: "header" | "dash";
 };
 
-const { variant = "header" } = Astro.props;
+const { lang, variant = "header" } = Astro.props;
+const name = useTranslations(lang)("theme.toggle");
 ---
 
 {variant === "dash" ? (
-  <RoundKey aria-label="Tryb ciemny" data-theme-toggle={variant}>
+  <RoundKey aria-label={name} data-theme-toggle={variant}>
     <svg
       width="20"
       height="20"
@@ -25,7 +30,7 @@ const { variant = "header" } = Astro.props;
     </svg>
   </RoundKey>
 ) : (
-  <button class="th" type="button" aria-label="Tryb ciemny" data-theme-toggle={variant}>
+  <button class="th" type="button" aria-label={name} data-theme-toggle={variant}>
     <svg
       width="20"
       height="20"

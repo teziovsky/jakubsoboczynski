@@ -4,6 +4,8 @@ import sharp from "sharp";
 import { cockpitWindows, openCockpit, sectionIds } from "./helpers/cockpit";
 
 const desktop = { width: 1440, height: 900 };
+/** The homepage in both languages: the English text must fit the same screens. */
+const homes = ["/", "/en/"];
 const tab = (page: Page, id: string) => page.locator(`[data-tab="${id}"]`);
 const panel = (page: Page, id: string) => page.locator(`[data-section="${id}"]`);
 
@@ -73,89 +75,93 @@ async function expectHeroClear(page: Page) {
   expect(boxes.lines).toBe(2);
 }
 
-for (const size of cockpitWindows) {
-  test.describe(`${size.width}x${size.height}`, () => {
-    test("fits without scrolling", async ({ page }) => {
-      await openCockpit(page, size);
-      await expect(page.locator("html")).toHaveAttribute("data-layout", "cockpit");
-      await expectNoScrolling(page, size);
-    });
-
-    test("no section is clipped", async ({ page }) => {
-      await openCockpit(page, size);
-      await expectSectionsFit(page);
-    });
-
-    test("hero does not touch the dashboard or the mirror", async ({ page }) => {
-      await openCockpit(page, size);
-      await expectHeroClear(page);
-    });
-
-    test("text sizes", async ({ page }) => {
-      await openCockpit(page, size);
-      for (const id of sectionIds) {
-        await tab(page, id).click();
-        const small = await page.evaluate(() => {
-          const found: string[] = [];
-          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-          while (walker.nextNode()) {
-            const parent = walker.currentNode.parentElement;
-            const text = walker.currentNode.textContent?.trim();
-            if (!text || !parent || parent.closest("script, style, .gauge-readout")) continue;
-            if (!parent.checkVisibility({ opacityProperty: true })) continue;
-            const scale = parent instanceof SVGGraphicsElement ? (parent.getScreenCTM()?.a ?? 1) : 1;
-            const minimum = parent.closest(".scale") ? 11 : parent.closest(".gl") ? 14 : 16;
-            const px = parseFloat(getComputedStyle(parent).fontSize) * scale;
-            if (px < minimum - 0.01) found.push(`${text}: ${px}`);
-          }
-          return found;
-        });
-        expect(small, id).toEqual([]);
-      }
-    });
-
-    test("every link and button is at least 44 px in both directions", async ({ page }) => {
-      await openCockpit(page, size);
-      for (const id of sectionIds) {
-        await tab(page, id).click();
-        const small = await page.locator("a:visible, button:visible").evaluateAll((elements) =>
-          elements
-            .map((element) => ({ element, box: element.getBoundingClientRect() }))
-            .filter(({ box }) => box.width < 43.99 || box.height < 43.99)
-            .map(({ element, box }) => `${element.textContent?.trim()}: ${box.width}x${box.height}`),
-        );
-        expect(small, id).toEqual([]);
-      }
-    });
-
-    test("panorama spans the window and the road meets the dashboard", async ({ page }) => {
-      await openCockpit(page, size);
-      const world = await page.evaluate(() => {
-        const box = (selector: string) => (document.querySelector(selector) as Element).getBoundingClientRect();
-        const pano = box("[data-panorama]");
-        const road = box("[data-world] .road path");
-        const edge = box("[data-dash-edge]");
-        return {
-          left: pano.left,
-          right: pano.right - innerWidth,
-          ratio: pano.width / pano.height,
-          horizonAboveDash: edge.top - road.top,
-          roadBelowDashEdge: road.bottom - edge.top,
-        };
+for (const home of homes) {
+  for (const size of cockpitWindows) {
+    test.describe(`${home} ${size.width}x${size.height}`, () => {
+      test("fits without scrolling", async ({ page }) => {
+        await openCockpit(page, size, home);
+        await expect(page.locator("html")).toHaveAttribute("data-layout", "cockpit");
+        await expectNoScrolling(page, size);
       });
-      expect(world.left).toBeLessThanOrEqual(0.5);
-      expect(world.right).toBeGreaterThanOrEqual(-0.5);
-      expect(world.ratio).toBeCloseTo(1440 / 640, 2);
-      expect(world.horizonAboveDash).toBeGreaterThan(24);
-      expect(world.roadBelowDashEdge).toBeGreaterThan(0);
+
+      test("no section is clipped", async ({ page }) => {
+        await openCockpit(page, size, home);
+        await expectSectionsFit(page);
+      });
+
+      test("hero does not touch the dashboard or the mirror", async ({ page }) => {
+        await openCockpit(page, size, home);
+        await expectHeroClear(page);
+      });
+
+      test("text sizes", async ({ page }) => {
+        await openCockpit(page, size, home);
+        for (const id of sectionIds) {
+          await tab(page, id).click();
+          const small = await page.evaluate(() => {
+            const found: string[] = [];
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) {
+              const parent = walker.currentNode.parentElement;
+              const text = walker.currentNode.textContent?.trim();
+              if (!text || !parent || parent.closest("script, style, .gauge-readout")) continue;
+              if (!parent.checkVisibility({ opacityProperty: true })) continue;
+              const scale = parent instanceof SVGGraphicsElement ? (parent.getScreenCTM()?.a ?? 1) : 1;
+              const minimum = parent.closest(".scale") ? 11 : parent.closest(".gl") ? 14 : 16;
+              const px = parseFloat(getComputedStyle(parent).fontSize) * scale;
+              if (px < minimum - 0.01) found.push(`${text}: ${px}`);
+            }
+            return found;
+          });
+          expect(small, id).toEqual([]);
+        }
+      });
+
+      test("every link and button is at least 44 px in both directions", async ({ page }) => {
+        await openCockpit(page, size, home);
+        for (const id of sectionIds) {
+          await tab(page, id).click();
+          const small = await page.locator("a:visible, button:visible").evaluateAll((elements) =>
+            elements
+              .map((element) => ({ element, box: element.getBoundingClientRect() }))
+              .filter(({ box }) => box.width < 43.99 || box.height < 43.99)
+              .map(({ element, box }) => `${element.textContent?.trim()}: ${box.width}x${box.height}`),
+          );
+          expect(small, id).toEqual([]);
+        }
+      });
+
+      test("panorama spans the window and the road meets the dashboard", async ({ page }) => {
+        await openCockpit(page, size, home);
+        const world = await page.evaluate(() => {
+          const box = (selector: string) => (document.querySelector(selector) as Element).getBoundingClientRect();
+          const pano = box("[data-panorama]");
+          const road = box("[data-world] .road path");
+          const edge = box("[data-dash-edge]");
+          return {
+            left: pano.left,
+            right: pano.right - innerWidth,
+            ratio: pano.width / pano.height,
+            horizonAboveDash: edge.top - road.top,
+            roadBelowDashEdge: road.bottom - edge.top,
+          };
+        });
+        expect(world.left).toBeLessThanOrEqual(0.5);
+        expect(world.right).toBeGreaterThanOrEqual(-0.5);
+        expect(world.ratio).toBeCloseTo(1440 / 640, 2);
+        expect(world.horizonAboveDash).toBeGreaterThan(24);
+        expect(world.roadBelowDashEdge).toBeGreaterThan(0);
+      });
     });
-  });
+  }
 }
 
-test("no section is clipped where the screen is narrowest", async ({ page }) => {
-  await openCockpit(page, { width: 1280, height: 800 });
-  await expectSectionsFit(page);
-});
+for (const home of homes) {
+  test(`no section is clipped where the screen is narrowest (${home})`, async ({ page }) => {
+    await openCockpit(page, { width: 1280, height: 800 }, home);
+    await expectSectionsFit(page);
+  });
+}
 
 test("a tall window is still covered by the panorama", async ({ page }) => {
   await openCockpit(page, { width: 1280, height: 1100 });
@@ -472,11 +478,12 @@ test.describe("larger default font", () => {
     size: { width: number; height: number },
     baseURL: string,
     run: (p: Page) => Promise<void>,
+    path = "/",
   ) {
     const browser = await chromium.launch({ args: ["--blink-settings=defaultFontSize=20"] });
     try {
       const page = await browser.newPage({ viewport: size, baseURL });
-      await page.goto("/");
+      await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
       await run(page);
     } finally {
@@ -491,18 +498,25 @@ test.describe("larger default font", () => {
     });
   });
 
-  for (const size of [
-    { width: 1600, height: 875 },
-    { width: 1920, height: 950 },
-  ]) {
-    test(`larger default font is not clipped (${size.width}x${size.height})`, async ({ baseURL }) => {
-      await withLargeFont(size, baseURL ?? "", async (page) => {
-        await expect(page.locator("html")).toHaveAttribute("data-layout", "cockpit");
-        await expect(page.locator("#wayfold p").first()).toHaveCSS("font-size", "20px");
-        await expectNoScrolling(page, size);
-        await expectHeroClear(page);
-        await expectSectionsFit(page);
+  for (const home of homes) {
+    for (const size of [
+      { width: 1600, height: 875 },
+      { width: 1920, height: 950 },
+    ]) {
+      test(`larger default font is not clipped (${home} ${size.width}x${size.height})`, async ({ baseURL }) => {
+        await withLargeFont(
+          size,
+          baseURL ?? "",
+          async (page) => {
+            await expect(page.locator("html")).toHaveAttribute("data-layout", "cockpit");
+            await expect(page.locator("#wayfold p").first()).toHaveCSS("font-size", "20px");
+            await expectNoScrolling(page, size);
+            await expectHeroClear(page);
+            await expectSectionsFit(page);
+          },
+          home,
+        );
       });
-    });
+    }
   }
 });

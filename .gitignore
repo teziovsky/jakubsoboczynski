@@ -119,3 +119,6 @@ node_modules
 # playwright
 test-results
 playwright-report
+
+# Local state of `wrangler dev` (tests/e2e/deployed.spec.ts)
+.wrangler/

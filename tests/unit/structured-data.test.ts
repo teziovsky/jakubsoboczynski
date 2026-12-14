@@ -28,6 +28,17 @@ describe("structuredData", () => {
     });
   });
 
+  it("gives the job title in the language of the page", () => {
+    const english = structuredData({
+      lang: "en",
+      url: "https://jakubsoboczynski.pl/en/",
+      title: "Title",
+      description: "Description",
+    });
+    expect(node(english, "Person")).toMatchObject({ jobTitle: "Web and mobile app developer" });
+    expect(node(english, "WebPage")).toMatchObject({ inLanguage: "en" });
+  });
+
   it("names the page by its title, address and language", () => {
     expect(node(data, "WebPage")).toEqual({
       "@type": "WebPage",

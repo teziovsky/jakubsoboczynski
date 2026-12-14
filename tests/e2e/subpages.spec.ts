@@ -13,17 +13,39 @@ const name = ({ width, height }: Size) => `${width}x${height}`;
 /** An address the site does not have, so the server answers with the 404 page. */
 const missing = "/nie-ma-takiej-strony/";
 
+/** What the header, the menu and the language link say in each language. */
+const words = {
+  pl: {
+    menu: ["Wayfold", "Kontakt", "Projekty", "O mnie", "Uses", "EN"],
+    write: "Napisz do mnie",
+    contact: "Kontakt",
+    other: { code: "en", name: "English" },
+  },
+  en: {
+    menu: ["Wayfold", "Contact", "Projects", "About me", "Uses", "PL"],
+    write: "Get in touch",
+    contact: "Contact",
+    other: { code: "pl", name: "Polski" },
+  },
+};
+
 /**
  * Every page on <SubpageLayout>. The tests in "every subpage" run for each; a new page only adds its entry.
- * `current` is its name in the header (none for the 404 page), `english` the address its language link leads to.
+ * `current` is its name in the header (none for the 404 page), `other` the address its language link leads to.
+ * The 404 pages lead to the homepage of the other language. `astro preview` serves the English 404 page at its
+ * own address; on Cloudflare every missing English address gets it (deployed.spec.ts).
  */
-const subpages: { path: string; current?: string; english: string }[] = [
-  { path: "/wayfold/", current: "Wayfold", english: "/en/wayfold/" },
-  { path: "/projekty/", current: "Projekty", english: "/en/projekty/" },
-  { path: "/o-mnie/", current: "O mnie", english: "/en/o-mnie/" },
-  { path: "/uses/", current: "Uses", english: "/en/uses/" },
-  // No English 404 page yet: its language link leads to the English homepage.
-  { path: missing, english: "/en/" },
+const subpages: { path: string; lang: keyof typeof words; current?: string; other: string }[] = [
+  { path: "/wayfold/", lang: "pl", current: "Wayfold", other: "/en/wayfold/" },
+  { path: "/projekty/", lang: "pl", current: "Projekty", other: "/en/projekty/" },
+  { path: "/o-mnie/", lang: "pl", current: "O mnie", other: "/en/o-mnie/" },
+  { path: "/uses/", lang: "pl", current: "Uses", other: "/en/uses/" },
+  { path: missing, lang: "pl", other: "/en/" },
+  { path: "/en/wayfold/", lang: "en", current: "Wayfold", other: "/wayfold/" },
+  { path: "/en/projekty/", lang: "en", current: "Projects", other: "/projekty/" },
+  { path: "/en/o-mnie/", lang: "en", current: "About me", other: "/o-mnie/" },
+  { path: "/en/uses/", lang: "en", current: "Uses", other: "/uses/" },
+  { path: "/en/404/", lang: "en", other: "/" },
 ];
 
 async function open(page: Page, path: string, size: Size) {
@@ -83,6 +105,34 @@ test.describe("Wayfold page", () => {
     await expect(main.getByRole("link", { name: "Otwórz Wayfold" })).toHaveAttribute("href", "https://wayfold.pl");
     // The contact is only in the footer.
     await expect(main.getByRole("link", { name: "Napisz do mnie" })).toHaveCount(0);
+  });
+
+  test("the English page tells the same story in English, with English links and shots", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page, "/en/wayfold/", desktop);
+    await expect(page.locator("main :is(h1, h2)")).toHaveText([
+      "From first sketch to the App Store in under 11 weeks",
+      "At a glance",
+      "How it started",
+      "One decision that shapes the rest",
+      "The road to the App Store",
+      "Three problems I had to solve",
+      "What I changed along the way",
+      "How I work with AI",
+      "What’s next",
+    ]);
+    const main = page.locator("main");
+    await expect(main.getByRole("link", { name: "Try the demo" })).toHaveAttribute(
+      "href",
+      "https://app.wayfold.pl/?demo=1&lang=en",
+    );
+    await expect(main.getByRole("link", { name: "Open Wayfold" })).toHaveAttribute("href", "https://wayfold.pl/en");
+    const shots = main.locator("picture img");
+    await expect(shots).toHaveCount(2);
+    for (const shot of await shots.all()) await expect(shot).toHaveAttribute("src", /wayfold-(map|stats)-en/);
+    await scrollToShare(page.getByRole("heading", { name: "Importing from photos without uploading photos" }), 0.35);
+    await expect(gauge(page).locator(".gv")).toHaveText("1.4");
+    await expect(gauge(page).locator(".gl")).toHaveText("seconds instead of 13");
   });
 
   test("the shots of the app are optimised pictures", async ({ page }) => {
@@ -449,10 +499,30 @@ test.describe("Projects page", () => {
     }
   }
 
-  test("the English page keeps the old list until it is translated", async ({ page }) => {
+  test("the English page shows the same projects in English", async ({ page }) => {
     await open(page, "/en/projekty/", desktop);
     await expect(page.locator("h1")).toHaveText("Projects");
+    await expect(page.locator("main h2")).toHaveText([
+      "Wayfold",
+      "Raycast extensions",
+      "Deskhand",
+      "Teziovsky Utilities",
+      "Smaller projects",
+    ]);
     await expect(page.locator("main")).not.toContainText("Vehicle Service Book");
+    await expect(page.locator("#wayfold").getByRole("link", { name: "Demo" })).toHaveAttribute(
+      "href",
+      "https://app.wayfold.pl/?demo=1&lang=en",
+    );
+    await expect(page.locator("#wayfold").getByRole("link", { name: "See how I built it" })).toHaveAttribute(
+      "href",
+      "/en/wayfold/",
+    );
+    await expect(page.locator("#wayfold img.web, #wayfold .web img").first()).toHaveAttribute("src", /wayfold-web-en/);
+    await expect(page.locator("#deskhand").getByRole("link", { name: "email me" })).toHaveAttribute(
+      "href",
+      "mailto:kontakt@jakubsoboczynski.pl",
+    );
   });
 });
 
@@ -899,10 +969,36 @@ test.describe("Uses page", () => {
     }
   }
 
-  test("the English page keeps the old list until it is translated", async ({ page }) => {
+  test("the English page links to the English pages of the makers and of the site", async ({ page }) => {
     await open(page, "/en/uses/", desktop);
     await expect(page.locator("h1")).toHaveText("Uses");
-    await expect(page.locator("main")).toContainText("Last update");
+    await expect(page.locator(".road-content h2")).toHaveText([
+      "Hardware",
+      "Coding",
+      "Everyday work",
+      "Files, photos and videos",
+    ]);
+    await expect(page.locator(".road-aside nav")).toHaveAccessibleName("On this page");
+    const main = page.locator("main");
+    await expect(main.getByRole("link", { name: 'MacBook Pro 14" M4 Pro' })).toHaveAttribute(
+      "href",
+      "https://www.apple.com/macbook-pro/",
+    );
+    await expect(main.getByRole("link", { name: "Deskhand" })).toHaveAttribute("href", "/en/projekty/#deskhand");
+    await expect(main.getByRole("link", { name: "Teziovsky Utilities" })).toHaveAttribute(
+      "href",
+      "/en/projekty/#teziovsky-utilities",
+    );
+    // Only the two makers without an English address the author gave keep their Polish one.
+    const polish = await main
+      .locator("a[href^='http']")
+      .evaluateAll((links) =>
+        links.map((link) => link.getAttribute("href") ?? "").filter((href) => /\/pl[/-]|pl\.|\.pl\//.test(href)),
+      );
+    expect(polish).toEqual([
+      "https://nuphy.pl/products/nuphy-node-75",
+      "https://pl.baseus.com/products/inspire-xh1-s-uchawki-bezprzewodowe-nauszne-anc-dolby-audi",
+    ]);
   });
 });
 
@@ -941,7 +1037,8 @@ test.describe("Not found page", () => {
   }
 });
 
-for (const { path, current, english } of subpages) {
+for (const { path, lang, current, other } of subpages) {
+  const { menu, write, contact, other: language } = words[lang];
   test.describe(`every subpage: ${path}`, () => {
     const menuButton = (page: Page) => page.locator("header > .menu-button");
     const visor = (page: Page) => page.locator("#visor-menu");
@@ -1062,29 +1159,33 @@ for (const { path, current, english } of subpages) {
       await menuButton(page).click();
       if (current) await expect(visor(page).locator("[aria-current=page]")).toHaveText(current);
       await expect(visor(page).locator("[aria-current]")).toHaveCount(current ? 1 : 0);
-      await expect(visor(page).locator("nav a")).toHaveText(["Wayfold", "Kontakt", "Projekty", "O mnie", "Uses", "EN"]);
+      await expect(visor(page).locator("nav a")).toHaveText(menu);
     });
 
-    test("the language link points to the English page", async ({ page }) => {
+    test("the language link points to the same page in the other language", async ({ page }) => {
       await open(page, path, desk);
-      const language = page.locator("header > nav").getByRole("link", { name: "English" });
-      await expect(language).toHaveAttribute("href", english);
-      await expect(language).toHaveAttribute("hreflang", "en");
-      await expect(language).toHaveAttribute("lang", "en");
-      await expect(page.locator("footer nav").getByRole("link", { name: "English" })).toHaveAttribute("href", english);
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      const link = page.locator("header > nav").getByRole("link", { name: language.name });
+      await expect(link).toHaveAttribute("href", other);
+      await expect(link).toHaveAttribute("hreflang", language.code);
+      await expect(link).toHaveAttribute("lang", language.code);
+      await expect(page.locator("footer nav").getByRole("link", { name: language.name })).toHaveAttribute(
+        "href",
+        other,
+      );
     });
 
-    test("Napisz do mnie lands on the visible contact heading", async ({ page }) => {
+    test(`${write} lands on the visible contact heading`, async ({ page }) => {
       await open(page, path, desk);
-      await page.locator("header").getByRole("link", { name: "Napisz do mnie" }).click();
+      await page.locator("header").getByRole("link", { name: write }).click();
       await expectContactHeadingReached(page);
     });
 
-    test("Kontakt in the menu lands on the visible contact heading", async ({ page }) => {
+    test(`${contact} in the menu lands on the visible contact heading`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await open(page, path, phone);
       await menuButton(page).click();
-      await visor(page).getByRole("link", { name: "Kontakt", exact: true }).click();
+      await visor(page).getByRole("link", { name: contact, exact: true }).click();
       await expect(visor(page)).toBeHidden();
       await expectContactHeadingReached(page);
     });
@@ -1121,6 +1222,27 @@ test("the language key in the header is a globe shaped like the theme key next t
   expect(ours.background).toBe(theirs.background);
   expect(ours.underline).toBe("none");
 });
+
+for (const { path } of subpages.filter(({ lang }) => lang === "en")) {
+  test(`on ${path} the globe in the header is held down like the pressed theme key`, async ({ page }) => {
+    // The dark theme, where the theme key is held down, as the language key is on an English page.
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await open(page, path, desktop);
+    await page.mouse.move(0, 0);
+    const key = page.locator("header > nav a[hreflang]");
+    const theme = page.locator("header [data-theme-toggle]");
+    await expect(key).toHaveAttribute("data-on", "");
+    await expect(theme).toHaveAttribute("aria-pressed", "true");
+    const look = (locator: Locator) =>
+      locator.evaluate(async (element) => {
+        await Promise.all(element.getAnimations({ subtree: true }).map(({ finished }) => finished));
+        const style = getComputedStyle(element);
+        const icon = getComputedStyle(element.querySelector("svg") as SVGSVGElement);
+        return { background: style.backgroundColor, color: style.color, icon: icon.color, radius: style.borderRadius };
+      });
+    expect(await look(key)).toEqual(await look(theme));
+  });
+}
 
 test.describe("header with a larger default font", () => {
   for (const path of ["/", ...subpages.map(({ path }) => path)]) {

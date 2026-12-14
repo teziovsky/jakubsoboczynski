@@ -54,6 +54,8 @@ export const ui = {
     "nav.language-name": "English",
     "nav.on-this-page": "Na tej stronie",
 
+    "theme.toggle": "Tryb ciemny",
+
     "home.tabs.aria-label": "Sekcje strony głównej",
 
     // Keys on the steering wheel and what they say on the windscreen; {} is the name of a button or the address.
@@ -98,7 +100,7 @@ export const ui = {
     "projects.store.soon": "Coming soon",
     "projects.extensions.aria-label": "Extensions",
     "projects.installs": "installs",
-    "projects.smaller": "Smaller things",
+    "projects.smaller": "Smaller projects",
 
     "uses.seo.title": "Uses",
     "uses.seo.description": "A current list of hardware, software and tools that I use regularly!",
@@ -116,13 +118,15 @@ export const ui = {
     "nav.projects": "Projects",
     "nav.about": "About me",
     "nav.uses": "Uses",
-    "nav.contact": "Write to me",
+    "nav.contact": "Get in touch",
     "nav.menu": "Menu",
     "nav.language": "PL",
     "nav.language-name": "Polski",
     "nav.on-this-page": "On this page",
 
-    "home.tabs.aria-label": "Home page sections",
+    "theme.toggle": "Dark mode",
+
+    "home.tabs.aria-label": "Homepage sections",
 
     "keys.up": "Previous section",
     "keys.down": "Next section",
@@ -130,14 +134,14 @@ export const ui = {
     "keys.ok.open": "OK: open {}",
     "keys.ok.contact": "OK: go to contact",
     "keys.cruise": "Cruise control: show all sections in turn",
-    "keys.peaks": "Names of the peaks",
-    "keys.email": "Copy the e-mail address",
+    "keys.peaks": "Peak names",
+    "keys.email": "Copy email address",
     "hud.opening": "Opening: {}",
-    "hud.cruise-on": "Cruise control: showing sections in turn",
+    "hud.cruise-on": "Cruise control: sections in turn",
     "hud.cruise-off": "Cruise control off",
-    "hud.cruise-end": "End of the route",
-    "hud.peaks-on": "The Tatras seen from Podhale",
-    "hud.peaks-off": "Names of the peaks hidden",
+    "hud.cruise-end": "End of route",
+    "hud.peaks-on": "The Tatras from Podhale",
+    "hud.peaks-off": "Peak names hidden",
     "hud.copied": "Copied: {}",
 
     "footer.nav.aria-label": "Pages",

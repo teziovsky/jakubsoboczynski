@@ -1,0 +1,20 @@
+---
+order: 5
+heading: Three problems I had to solve
+kind: cases
+items:
+  - title: Importing from photos without uploading photos
+    text: Wayfold can rebuild your trips from the photo library on your iPhone. An off-the-shelf library took about 13 seconds for 20,000 photos, so I wrote my own Swift module that does it in 1.4 seconds (measured in the simulator). The photos never leave the phone. The server only gets rounded coordinates and replies with the name of the city.
+    gauge:
+      id: photos
+      scale: ["0", "3", "6", "9", "12", "15"]
+      minor: 5
+      max: 15
+      value: 1.4
+      from: 13
+      label: seconds instead of 13
+  - title: Changes that show up instantly
+    text: User data is also stored on the device, so every change shows up immediately and the server confirms it in the background. If saving fails, the app undoes the change.
+  - title: Payments in two worlds
+    text: You can buy the Plus plan in the app or in the browser. These are two different payment systems, but the user gets one account and the same access in both.
+---

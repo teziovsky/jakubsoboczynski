@@ -112,3 +112,21 @@ test("404 takes its text from the content", async ({ page }) => {
   await expect(page.locator("h1")).toHaveText("Tej strony tu nie ma");
   await expect(page).toHaveTitle("Tej strony tu nie ma | Jakub Soboczyński");
 });
+
+test("the English homepage has the English demo, screenshot and road-only sentences", async ({ page }) => {
+  await page.goto("/en/");
+  await expect(page.locator("h1")).toHaveText("I build web and mobile apps, from the first screen to launch.");
+  await expect(page.locator("main > .app-links a")).toHaveAttribute("href", "https://app.wayfold.pl/?demo=1&lang=en");
+  const img = page.locator("#wayfold picture img");
+  await expect(img).toHaveAttribute("src", /wayfold-web-en/);
+  await expect(img).toHaveAttribute("alt", "The Wayfold travel map, web version");
+  const marked = await page.locator("p.road-only").allTextContents();
+  expect(marked.map(normalize)).toEqual([
+    "It works on iPhone and in the browser. An Android version is in the works.",
+    "I’ve been coding professionally since 2021.",
+  ]);
+  await expect(page.locator("#doswiadczenie").getByRole("link", { name: "Full work history" })).toHaveAttribute(
+    "href",
+    "/en/o-mnie/",
+  );
+});

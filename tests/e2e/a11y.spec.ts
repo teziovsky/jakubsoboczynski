@@ -1,8 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
-/** The six Polish pages; the 404 page through an address the site does not have. */
-const pages = ["/", "/wayfold/", "/projekty/", "/o-mnie/", "/uses/", "/nie-ma-takiej-strony/"];
+/**
+ * The six pages in both languages; the Polish 404 page through an address the site does not have, the English one
+ * at the address where `astro preview` serves it.
+ */
+const pages = [
+  ...["/", "/wayfold/", "/projekty/", "/o-mnie/", "/uses/", "/nie-ma-takiej-strony/"],
+  ...["/en/", "/en/wayfold/", "/en/projekty/", "/en/o-mnie/", "/en/uses/", "/en/404/"],
+];
 
 const windows = [
   { width: 390, height: 844 },

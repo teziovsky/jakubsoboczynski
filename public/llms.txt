@@ -2,6 +2,8 @@
 
 > Programista, który buduje aplikacje webowe i mobilne od pierwszego ekranu po wdrożenie. Specjalizuje się w Vue i Nuxt. Autor Wayfold, mapy podróży w App Store.
 
+A developer who builds web and mobile apps from the first screen to launch. Specializes in Vue and Nuxt. Creator of Wayfold, a travel map on the App Store.
+
 ## Strony
 
 - [Strona główna](https://jakubsoboczynski.pl/): Buduję aplikacje webowe i mobilne, od pierwszego ekranu po wdrożenie. Specjalizuję się w Vue i Nuxt. Zobacz Wayfold, moją mapę podróży w App Store.
@@ -9,9 +11,14 @@
 - [Projekty](https://jakubsoboczynski.pl/projekty/): Mapa podróży w App Store, pięć rozszerzeń Raycast i natywne aplikacje na macOS. Projekty, które zaprojektowałem i zbudowałem.
 - [O mnie](https://jakubsoboczynski.pl/o-mnie/): Programista specjalizujący się w Vue i Nuxt. Doświadczenie, technologie i kilka słów o tym, jak pracuję.
 - [Uses](https://jakubsoboczynski.pl/uses/): Sprzęt, programy i narzędzia, z których korzystam na co dzień jako programista na macOS.
-- [About me (EN)](https://jakubsoboczynski.pl/en/): English introduction, experience, and interests
-- [Projects (EN)](https://jakubsoboczynski.pl/en/projekty/): Selected projects and implementations
-- [Uses (EN)](https://jakubsoboczynski.pl/en/uses/): Hardware, software, and tools in regular use
+
+## Pages
+
+- [Home (EN)](https://jakubsoboczynski.pl/en/): what I build, experience and contact
+- [How I built Wayfold (EN)](https://jakubsoboczynski.pl/en/wayfold/): from first sketch to the App Store in under 11 weeks
+- [Projects (EN)](https://jakubsoboczynski.pl/en/projekty/): Wayfold, Raycast extensions and macOS apps
+- [About me (EN)](https://jakubsoboczynski.pl/en/o-mnie/): experience, education and tech stack
+- [Uses (EN)](https://jakubsoboczynski.pl/en/uses/): the hardware and software I use every day
 
 ## Apps
 
