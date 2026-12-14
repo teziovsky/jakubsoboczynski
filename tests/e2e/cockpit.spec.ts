@@ -491,12 +491,19 @@ test.describe("larger default font", () => {
     }
   }
 
-  test("larger default font uses the road", async ({ baseURL }) => {
-    await withLargeFont({ width: 1440, height: 780 }, baseURL ?? "", async (page) => {
-      await expect(page.locator("html")).not.toHaveAttribute("data-layout");
-      await expect(page.locator("[data-section]:visible")).toHaveCount(5);
+  for (const home of homes) {
+    test(`larger default font uses the road (${home})`, async ({ baseURL }) => {
+      await withLargeFont(
+        { width: 1440, height: 780 },
+        baseURL ?? "",
+        async (page) => {
+          await expect(page.locator("html")).not.toHaveAttribute("data-layout");
+          await expect(page.locator("[data-section]:visible")).toHaveCount(5);
+        },
+        home,
+      );
     });
-  });
+  }
 
   for (const home of homes) {
     for (const size of [

@@ -60,24 +60,26 @@ const cases = [
   { name: "phone", size: { width: 390, height: 844 }, pano: 120, file: "pano-phone" },
 ] as const;
 
-for (const colorScheme of ["light", "dark"] as const) {
-  for (const { name, size, pano, file } of cases) {
-    test(`the homepage stays in its budget (${name}, ${colorScheme})`, async ({ page, baseURL }) => {
-      await page.emulateMedia({ colorScheme });
-      const { fetched, inline } = await load(page, "/", size);
-      const own = fetched.filter(({ url }) => url.startsWith(baseURL ?? ""));
+for (const home of ["/", "/en/"]) {
+  for (const colorScheme of ["light", "dark"] as const) {
+    for (const { name, size, pano, file } of cases) {
+      test(`the homepage stays in its budget (${home}, ${name}, ${colorScheme})`, async ({ page, baseURL }) => {
+        await page.emulateMedia({ colorScheme });
+        const { fetched, inline } = await load(page, home, size);
+        const own = fetched.filter(({ url }) => url.startsWith(baseURL ?? ""));
 
-      expect(sum(fetched), list(fetched).join("\n")).toBeLessThanOrEqual(600 * KB);
+        expect(sum(fetched), list(fetched).join("\n")).toBeLessThanOrEqual(600 * KB);
 
-      // One panorama, the one of this window and theme.
-      const panoramas = own.filter(({ url }) => /\/pano-[^/]*\.(avif|webp)$/.test(url));
-      expect(list(panoramas)).toHaveLength(1);
-      expect(panoramas[0]?.url).toContain(`${file}-${colorScheme}`);
-      expect(sum(panoramas)).toBeLessThanOrEqual(pano * KB);
+        // One panorama, the one of this window and theme.
+        const panoramas = own.filter(({ url }) => /\/pano-[^/]*\.(avif|webp)$/.test(url));
+        expect(list(panoramas)).toHaveLength(1);
+        expect(panoramas[0]?.url).toContain(`${file}-${colorScheme}`);
+        expect(sum(panoramas)).toBeLessThanOrEqual(pano * KB);
 
-      // Analytics (Partytown and what it loads) do not count towards the site's own code.
-      const scripts = own.filter(({ url, type }) => /javascript/.test(type) && !/partytown/i.test(url));
-      expect(sum(scripts) + inline, list(scripts).join("\n")).toBeLessThanOrEqual(15 * KB);
-    });
+        // Analytics (Partytown and what it loads) do not count towards the site's own code.
+        const scripts = own.filter(({ url, type }) => /javascript/.test(type) && !/partytown/i.test(url));
+        expect(sum(scripts) + inline, list(scripts).join("\n")).toBeLessThanOrEqual(15 * KB);
+      });
+    }
   }
 }

@@ -1245,7 +1245,7 @@ for (const { path } of subpages.filter(({ lang }) => lang === "en")) {
 }
 
 test.describe("header with a larger default font", () => {
-  for (const path of ["/", ...subpages.map(({ path }) => path)]) {
+  for (const path of ["/", "/en/", ...subpages.map(({ path }) => path)]) {
     for (const width of [900, 960, 1000, 1010]) {
       test(`one row that stays inside the page (${path}, ${width} px, 20 px font)`, async ({ page, browserName }) => {
         // Only Chromium lets a test change the default font size, which the em media queries depend on.

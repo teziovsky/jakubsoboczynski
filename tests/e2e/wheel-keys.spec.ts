@@ -504,3 +504,50 @@ test("the road layout stops the cruise and brings the headline back", async ({ p
   expect(await bar(page)).toBeNull();
   await expectSection(page, "wayfold");
 });
+
+/**
+ * Every text the HUD can show on this page: the names of the keys (OK with the main link of each card) and what
+ * they say when used. Each one is put on the HUD in turn and must stay inside the window, clear of the screen.
+ */
+const hudFits = (page: Page, root: string) =>
+  page.evaluate((selector) => {
+    const scope = document.querySelector(selector) as HTMLElement;
+    const display = scope.querySelector("[data-hud]") as HTMLElement;
+    const hintText = display.querySelector("[data-hud-hint]") as HTMLElement;
+    const keys = [...scope.querySelectorAll<HTMLElement>("[data-key]")];
+    const links = [...document.querySelectorAll("[data-section] [data-primary]")].map((link) => link.textContent ?? "");
+    const address = keys.find((key) => key.dataset["address"])?.dataset["address"] ?? "";
+    const texts = keys.flatMap((key) => {
+      const words = ["open", "contact", "opening", "on", "off", "end", "copied"].flatMap(
+        (name) => key.dataset[name] ?? [],
+      );
+      return [key.getAttribute("aria-label") ?? "", ...words].flatMap((text) =>
+        text.includes("{}") ? [...links, address].map((part) => text.replace("{}", part.trim())) : [text],
+      );
+    });
+    const screen = scope.querySelector(".screen")?.getBoundingClientRect();
+    display.toggleAttribute("data-on", true);
+    const bad = texts.filter((text) => {
+      hintText.textContent = text;
+      const { left, right, top, bottom } = display.getBoundingClientRect();
+      const onScreen =
+        screen && left < screen.right && screen.left < right && top < screen.bottom && screen.top < bottom;
+      return left < 0 || right > innerWidth || top < 0 || bottom > innerHeight || onScreen;
+    });
+    return { count: texts.length, bad };
+  }, root);
+
+for (const home of ["/", "/en/"]) {
+  test(`every HUD text fits on the windscreen (${home}, cockpit and phone)`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openCockpit(page, { width: 1280, height: 700 }, home);
+    const cockpit = await hudFits(page, "[data-dashboard]");
+    expect(cockpit.count).toBeGreaterThan(10);
+    expect(cockpit.bad).toEqual([]);
+
+    await openCockpit(page, { width: 390, height: 844 }, home);
+    const phone = await hudFits(page, ".road-car");
+    expect(phone.count).toBeGreaterThan(3);
+    expect(phone.bad).toEqual([]);
+  });
+}
