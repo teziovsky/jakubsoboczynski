@@ -447,8 +447,8 @@
       --h1-top: 12px;
       --below-text: 230px;
       --alone-pad: 130px;
-      /* The panorama in units of the 390 px design, at most 1.25 px. */
-      --fu: min(100vw / 390, 1.25px);
+      /* The panorama in units of the 390 px design, at most 1.25 px (min() of whole lengths: see --world). */
+      --fu: calc(min(100vw, 487.5px) / 390);
 
       & .road-hero {
         /* Up under the header, which is 76 px high on a phone. */

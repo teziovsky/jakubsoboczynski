@@ -104,8 +104,8 @@ const top = "M-400 626C-200 625-60 622 0 613Q40 606 80 595Q140 582 214 582Q310 5
 
   @media (max-width: 899.98px) {
     :global(:root:not([data-layout="cockpit"])) {
-      /* One unit of the 390 px design, and the same as a number. */
-      --u: min(100vw / 390, 1.25px);
+      /* One unit of the 390 px design, and the same as a number (min() of whole lengths: see --world). */
+      --u: calc(min(100vw, 487.5px) / 390);
       --s: tan(atan2(var(--u), 1px));
     }
 

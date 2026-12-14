@@ -39,8 +39,13 @@
    * over. It is moved so that the road runs under the dashboard, and lower when that keeps the
    * peaks (y 300) below the lead; the start of the road (y 472) always stays in sight.
    */
-  --world: max(100vw / 1440, var(--dash-top) / 760);
-  --world-x: calc(655 * (100vw / 1440 - var(--world)));
+  /*
+   * Firefox rounds min() and max() to 1/60 px, also inside a longer calc(), so they compare whole lengths here:
+   * a rounded 1 px unit multiplied by 1440 would leave the world short of the window.
+   */
+  --world: calc(max(100vw, var(--dash-top) * 1440 / 760) / 1440);
+  /* 655 / 1440 of what the world is wider than the window (as 655 * (100vw / 1440 - --world)). */
+  --world-x: calc(max(0px, var(--dash-top) * 1440 / 760 - 100vw) * -655 / 1440);
   --world-y: calc(
     var(--dash-top) -
       clamp(508 * var(--world), 300 * var(--world) + var(--dash-top) - var(--lead-bottom), 594 * var(--world))
