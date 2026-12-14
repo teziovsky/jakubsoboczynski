@@ -11,7 +11,7 @@
 ## Development
 
 - `pnpm dev` serves the site on port 8010.
-- `pnpm test` runs the unit tests, `pnpm test:e2e` builds the site and runs the browser tests.
+- `pnpm test` runs the unit tests (after `pnpm run build`: one of them reads `dist`), `pnpm test:e2e` builds the site and runs the browser tests.
 - Share images and icons are rendered from sources outside the repo, in `../jakubsoboczynski-media/og-src/`.
 
 ## Author 🙎🏼‍
