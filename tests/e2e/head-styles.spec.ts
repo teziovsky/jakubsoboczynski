@@ -39,9 +39,12 @@ for (const route of routes) {
   });
 }
 
+type KeyMotion = { count: number; started: string[]; running: string[] };
+
 /**
- * Records which of the keys run a transition before the page has loaded, and on what: every `transitionstart`
- * from the first script on, and in the load handler those still running.
+ * Records which of the keys run a transition, and on what: every `transitionstart` from the first script on, and
+ * those still running, once in the load handler and once more when the page has settled (the network quiet, two
+ * more frames drawn), so a late stylesheet or script that changes their look is caught too.
  */
 async function keysAtLoad(page: Page, selector: string, path: string) {
   await page.addInitScript((keys) => {
@@ -50,17 +53,19 @@ async function keysAtLoad(page: Page, selector: string, path: string) {
       return key ? key.getAttribute("aria-label") : null;
     };
     const started: string[] = [];
-    const onStart = (event: TransitionEvent) => {
-      const key = name(event.target);
-      if (key !== null) started.push(`${key}: ${event.propertyName}`);
-    };
-    addEventListener("transitionstart", onStart, true);
-    addEventListener("load", () => {
-      removeEventListener("transitionstart", onStart, true);
+    addEventListener(
+      "transitionstart",
+      (event: TransitionEvent) => {
+        const key = name(event.target);
+        if (key !== null) started.push(`${key}: ${event.propertyName}`);
+      },
+      true,
+    );
+    const snapshot = () => {
       const found = [...document.querySelectorAll(keys)];
-      (window as unknown as { keys: unknown }).keys = {
+      return {
         count: found.length,
-        started,
+        started: [...started],
         running: found.flatMap((key) =>
           key
             .getAnimations({ subtree: true })
@@ -70,12 +75,23 @@ async function keysAtLoad(page: Page, selector: string, path: string) {
             ),
         ),
       };
-    });
+    };
+    const own = window as unknown as { keys: KeyMotion; snapshot: () => KeyMotion };
+    own.snapshot = snapshot;
+    addEventListener("load", () => (own.keys = snapshot()));
   }, selector);
   await openCockpit(page, { width: 1440, height: 900 }, path);
-  return page.evaluate(
-    () => (window as unknown as { keys: { count: number; started: string[]; running: string[] } }).keys,
+  const atLoad = await page.evaluate(() => (window as unknown as { keys: KeyMotion }).keys);
+  await page.waitForLoadState("networkidle");
+  const settled = await page.evaluate(
+    () =>
+      new Promise<KeyMotion>((resolve) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => resolve((window as unknown as { snapshot: () => KeyMotion }).snapshot())),
+        ),
+      ),
   );
+  return { atLoad, settled };
 }
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -83,17 +99,21 @@ for (const colorScheme of ["light", "dark"] as const) {
   // makes the keys ease into their look on every load.
   test(`the cockpit keys have their look when the page has loaded (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
-    const keys = await keysAtLoad(page, ".rk", "/");
-    expect(keys.count).toBeGreaterThanOrEqual(2);
-    expect(keys.started).toEqual([]);
-    expect(keys.running).toEqual([]);
+    const { atLoad, settled } = await keysAtLoad(page, ".rk", "/");
+    expect(atLoad.count).toBeGreaterThanOrEqual(2);
+    for (const keys of [atLoad, settled]) {
+      expect(keys.started).toEqual([]);
+      expect(keys.running).toEqual([]);
+    }
   });
 
   test(`the theme button of the header has its look when the page has loaded (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
-    const keys = await keysAtLoad(page, "header [data-theme-toggle]", "/o-mnie/");
-    expect(keys.count).toBe(1);
-    expect(keys.started).toEqual([]);
-    expect(keys.running).toEqual([]);
+    const { atLoad, settled } = await keysAtLoad(page, "header [data-theme-toggle]", "/o-mnie/");
+    expect(atLoad.count).toBe(1);
+    for (const keys of [atLoad, settled]) {
+      expect(keys.started).toEqual([]);
+      expect(keys.running).toEqual([]);
+    }
   });
 }

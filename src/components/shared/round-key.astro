@@ -107,8 +107,13 @@ const Tag = href ? "a" : "button";
     box-shadow: 0 0 7px var(--lc);
   }
 
+  /*
+   * The rules for the theme key before its script repeat the states below with the selector of the dark theme,
+   * which is more specific, so it looks the same under the pointer and when held down as after the script.
+   */
   @media (hover: hover) {
-    .rk:hover .cap {
+    .rk:hover .cap,
+    :global(:root[data-theme="dark"]) .rk[data-theme-toggle]:not([aria-pressed]):hover .cap {
       color: #fff;
     }
 
@@ -118,13 +123,15 @@ const Tag = href ? "a" : "button";
 
     /* The dashboard is dark in both themes, so the brighter dark-theme
        link blue, not the theme's --lk. */
-    .rk:is([aria-pressed="true"], [data-on]):hover i {
+    .rk:is([aria-pressed="true"], [data-on]):hover i,
+    :global(:root[data-theme="dark"]) .rk[data-theme-toggle]:not([aria-pressed]):hover i {
       background: #a9ccff;
       box-shadow: 0 0 10px var(--lc);
     }
   }
 
-  .rk:active .cap {
+  .rk:active .cap,
+  :global(:root[data-theme="dark"]) .rk[data-theme-toggle]:not([aria-pressed]):active .cap {
     transform: translateY(3px) scale(0.925);
     transition:
       transform 0.06s,

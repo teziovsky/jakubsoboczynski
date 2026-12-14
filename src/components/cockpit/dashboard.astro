@@ -439,10 +439,8 @@ const flat = "M620 594Q1000 590 1440 622";
       transition: translate 0.4s cubic-bezier(0.3, 0.8, 0.4, 1);
     }
 
-    /* Moved by a sideways scroll, see steer.ts. */
-    .world,
-    .steer,
-    .keys {
+    /* Moved by a sideways scroll, see steer.ts; the wheel and its keys get their layer there, while they turn. */
+    .world {
       will-change: transform;
     }
 

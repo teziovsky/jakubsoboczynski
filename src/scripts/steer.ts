@@ -116,9 +116,18 @@ export function createSteer(dashboard: HTMLElement): { feed(event: WheelEvent): 
     for (const world of worlds) world.style.transform = angle ? `translateX(${shift.toFixed(2)}px)` : "";
   }
 
+  /*
+   * A layer of their own only while they turn: kept for good, it holds memory for nothing at rest. The text on
+   * the keys looks the same either way.
+   */
+  function layer(on: boolean) {
+    for (const element of turning) element.style.willChange = on ? "transform" : "";
+  }
+
   function tick(time: number) {
     show(steering.angleAt(time));
     frame = steering.resting ? 0 : requestAnimationFrame(tick);
+    if (!frame) layer(false);
   }
 
   function reset() {
@@ -126,6 +135,7 @@ export function createSteer(dashboard: HTMLElement): { feed(event: WheelEvent): 
     frame = 0;
     steering = createSteering();
     show(0);
+    layer(false);
   }
 
   onLayoutChange(reset);
@@ -142,7 +152,10 @@ export function createSteer(dashboard: HTMLElement): { feed(event: WheelEvent): 
         blocked = scrollsSideways(over);
       }
       if (blocked) return;
-      if (steering.resting) scale = parseFloat(document.documentElement.style.getPropertyValue("--k")) || 1;
+      if (steering.resting) {
+        scale = parseFloat(document.documentElement.style.getPropertyValue("--k")) || 1;
+        layer(true);
+      }
       steering.feed({ deltaX, deltaY, deltaMode, ctrlKey, time });
       if (!frame) frame = requestAnimationFrame(tick);
     },

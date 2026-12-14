@@ -71,7 +71,8 @@ const name = useTranslations(lang)("theme.toggle");
   }
 
   @media (hover: hover) {
-    .th:hover {
+    .th:hover,
+    :global(:root[data-theme="dark"]) .th:not([aria-pressed]):hover {
       background: color-mix(in srgb, var(--nd) 28%, transparent);
     }
   }

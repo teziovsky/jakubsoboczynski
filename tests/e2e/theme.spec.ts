@@ -213,3 +213,55 @@ test("a page change fades at the browser's own pace, not the theme's", async ({ 
   expect(durations.every((duration) => duration !== 550)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.classList.contains("theme-fade"))).toBe(false);
 });
+
+/**
+ * The look of a theme key and its parts (cap, lamp, icon) as drawn, with transitions off: what the theme chosen in
+ * the head shows before src/scripts/theme.ts sets `aria-pressed` must be what the script then shows.
+ */
+const keyLook = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((key) =>
+    [key, ...key.querySelectorAll(".cap, i, svg")].map((part) => {
+      const { color, backgroundColor, backgroundImage, boxShadow, transform, filter } = getComputedStyle(part);
+      return {
+        part: part.className || part.tagName,
+        color,
+        backgroundColor,
+        backgroundImage,
+        boxShadow,
+        transform,
+        filter,
+      };
+    }),
+  );
+
+for (const colorScheme of ["dark", "light"] as const) {
+  for (const { path, selector } of [
+    { path: "/", selector: "[data-dashboard] [data-theme-toggle]" },
+    { path: "/o-mnie/", selector: "header [data-theme-toggle]" },
+  ]) {
+    test(`the theme key looks the same under the pointer before and after its script (${path}, ${colorScheme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(path);
+      await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; }" });
+      const key = page.locator(selector);
+      await expect(key).toHaveAttribute("aria-pressed", String(colorScheme === "dark"));
+      const box = (await key.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+
+      const pressed = await key.getAttribute("aria-pressed");
+      const scripted = { hover: await keyLook(page, selector) };
+      await key.evaluate((element) => element.removeAttribute("aria-pressed"));
+      const early = { hover: await keyLook(page, selector) };
+      // Held down; it is never let go, so the theme stays.
+      await page.mouse.down();
+      Object.assign(early, { active: await keyLook(page, selector) });
+      await key.evaluate((element, value) => element.setAttribute("aria-pressed", value!), pressed);
+      Object.assign(scripted, { active: await keyLook(page, selector) });
+
+      expect(early).toEqual(scripted);
+    });
+  }
+}

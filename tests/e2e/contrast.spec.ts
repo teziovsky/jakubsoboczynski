@@ -38,7 +38,7 @@ for (const colorScheme of ["dark", "light"] as const) {
   for (const [home, size] of [
     ...[...cockpitWindows, ...lowWindows].map((size) => ["/", size] as const),
     // English: the longer header words over the snow.
-    ...[...cockpitWindows, ...lowWindows.slice(0, 5)].map((size) => ["/en/", size] as const),
+    ...[...cockpitWindows, ...lowWindows].map((size) => ["/en/", size] as const),
   ]) {
     test(`text on the landscape is readable (${home} ${size.width}x${size.height}, ${colorScheme})`, async ({
       page,

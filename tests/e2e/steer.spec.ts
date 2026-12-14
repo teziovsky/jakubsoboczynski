@@ -138,6 +138,23 @@ test("a sideways scroll turns the wheel and the world a little, and both come ba
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
 });
 
+/** What the browser is told to keep ready for the wheel and its keys. */
+const layers = (page: Page) =>
+  page
+    .locator("[data-dashboard] [data-steer]")
+    .evaluateAll((elements) => elements.map((element) => getComputedStyle(element).willChange));
+
+test("the wheel and its keys get a layer of their own only while they turn", async ({ page }) => {
+  await openCockpit(page, desktop);
+  expect(await layers(page)).toEqual(["auto", "auto"]);
+  await record(page);
+  const swiping = swipe(page, 300);
+  await expect.poll(() => layers(page)).toEqual(["transform", "transform"]);
+  await swiping;
+  await expect.poll(async () => (await motion(page)).movedFor, { timeout: 3000 }).toBeGreaterThan(0);
+  expect(await layers(page)).toEqual(["auto", "auto"]);
+});
+
 test("a scroll to the left turns the other way", async ({ page }) => {
   await openCockpit(page, desktop);
   await record(page);
