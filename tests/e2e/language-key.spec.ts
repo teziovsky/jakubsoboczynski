@@ -106,6 +106,30 @@ test("the key replaces the language link of the header", async ({ page }) => {
   }
 });
 
+test("the language links lead to the section in sight, the first one without a hash", async ({ page }) => {
+  await openCockpit(page, desktop);
+  const links = page.locator("a[hreflang]");
+  await page.locator('[data-tab="doswiadczenie"]').click();
+  for (const link of await links.all()) await expect(link).toHaveAttribute("href", "/en/#doswiadczenie");
+  await page.locator('[data-tab="kontakt"]').click();
+  await expect(languageKey(page)).toHaveAttribute("href", "/en/#kontakt");
+  await page.locator(`[data-tab="${sectionIds[0]}"]`).click();
+  for (const link of await links.all()) await expect(link).toHaveAttribute("href", "/en/");
+
+  // The English cockpit opens on that section.
+  await page.locator('[data-tab="narzedzia"]').click();
+  await languageKey(page).click();
+  await expect(page).toHaveURL(/\/en\/#narzedzia$/);
+  await expect(page.locator('[data-section="narzedzia"]')).toHaveAttribute("data-active", "");
+  await expect(page.locator('[data-tab="narzedzia"]')).toHaveAttribute("aria-selected", "true");
+});
+
+test("on the road the language links follow the section scrolled to", async ({ page }) => {
+  await openCockpit(page, { width: 1024, height: 768 });
+  await page.evaluate(() => document.getElementById("doswiadczenie")?.scrollIntoView({ block: "center" }));
+  await expect(headerLanguage(page)).toHaveAttribute("href", "/en/#doswiadczenie");
+});
+
 test("on the road the header keeps the language link", async ({ page }) => {
   await openCockpit(page, { width: 1024, height: 768 });
   await expect(languageKey(page)).toBeHidden();

@@ -3,6 +3,7 @@ import type { RoadParams } from "@/lib/geometry/road";
 import { createCruise } from "@/scripts/cruise";
 import { createGauge } from "@/scripts/gauge";
 import { type Hud, createHud } from "@/scripts/hud";
+import { keepSectionInLanguageLinks } from "@/scripts/language-links";
 import { WIDE_QUERY, getLayout, onLayoutChange } from "@/scripts/layout";
 import { createRoadMotion } from "@/scripts/road-motion";
 import { createScrollSpy } from "@/scripts/scroll-spy";
@@ -12,6 +13,7 @@ import { bindWheelKeys } from "@/scripts/wheel-keys";
 import { bindWheelSections } from "@/scripts/wheel-sections";
 
 const sections = createSections(document.body);
+keepSectionInLanguageLinks(sections, document.querySelectorAll<HTMLAnchorElement>("a[hreflang]"));
 const wide = matchMedia(WIDE_QUERY);
 
 const dial = document.querySelector<SVGElement>("[data-dashboard] [data-gauge]");
