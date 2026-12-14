@@ -163,10 +163,10 @@ const { title, description, heading, lead, links } = page.data;
               <h2 id={`${app.id}-heading`}>{app.name}</h2>
               <app.Content />
               {app.tech.length > 0 && <p class="tech">{app.tech.join(", ")}</p>}
-              {note && (
+              {note &&
                 // One expression: separate ones on their own lines would leave spaces around the link.
-                <p>{[note.before, note.link && <a href={note.link.href}>{note.link.label}</a>, note.after]}</p>
-              )}
+                // prettier-ignore
+                <p>{[note.before, note.link && <a class="cta" href={note.link.href}>{note.link.label}</a>, note.after]}</p>}
               <AppLinks links={app.links} lang={lang} />
             </section>
           );
@@ -205,6 +205,11 @@ const { title, description, heading, lead, links } = page.data;
   /* Gaps from the 1440 px design (150 px between the halves), smaller in narrower windows. */
   :root:not([data-layout="cockpit"]) .subpage .projects {
     --halves-gap: calc(2 * var(--road-gap) + 30px);
+
+    /* A short call to action ("email me") moves to the next line whole instead of breaking inside the link. */
+    & .cta {
+      white-space: nowrap;
+    }
 
     & > * + * {
       margin-top: 84px;

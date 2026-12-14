@@ -16,8 +16,9 @@ describe("fixOrphans", () => {
     expect(fixOrphans("Dom na wsi, a", "pl")).toBe("Dom na wsi, a");
   });
 
-  it("leaves English text untouched", () => {
-    expect(fixOrphans("a map of places", "en")).toBe("a map of places");
+  it("glues the English single-letter words I and a, and no others", () => {
+    expect(fixOrphans("a map of places I visit", "en")).toBe("a\u00a0map of places I\u00a0visit");
+    expect(fixOrphans("Plan o z", "en")).toBe("Plan o z");
   });
 });
 
@@ -40,10 +41,11 @@ describe("remarkFixOrphans", () => {
     expect(last.value).toBe("Dom na wsi, a ");
   });
 
-  it("leaves English files untouched", () => {
-    const between = { type: "text", value: " a " };
-    const tree = { type: "root", children: [{ type: "strong", children: [link("x"), between, link("y")] }] };
-    remarkFixOrphans()(tree, { path: "/site/src/data/uses-category/en/hardware.mdx" });
-    expect(between.value).toBe(" a ");
+  it("glues an English I that ends a text node to the link after it", () => {
+    // for everything I can do from the keyboard. I [talk about it more here](…).
+    const before = { type: "text", value: "from the keyboard. I " };
+    const tree = { type: "root", children: [{ type: "paragraph", children: [before, link("talk about it")] }] };
+    remarkFixOrphans()(tree, { path: "/site/src/data/uses-category/en/daily.mdx" });
+    expect(before.value).toBe("from the keyboard. I\u00a0");
   });
 });

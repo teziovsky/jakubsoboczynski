@@ -13,7 +13,7 @@ function walk(node: Node, lang: Languages, followed = false) {
   node.children?.forEach((child, index, children) => walk(child, lang, index < children.length - 1));
 }
 
-/** Glues Polish single-letter words to the next word in MDX bodies. The language comes from the file path. */
+/** Glues single-letter words to the next word in MDX bodies. The language comes from the file path. */
 export function remarkFixOrphans() {
   return (tree: Node, file: { path?: string }) => {
     const lang = contentPath.exec(file.path ?? "")?.[1] as Languages | undefined;
