@@ -8,12 +8,11 @@
 
 #### [🏠 Link to demo here!](https://www.jakubsoboczynski.pl/)
 
-## Automatic project screenshot updates
+## Development
 
-- Projects that should have screenshots refreshed automatically must set `autoUpdateScreenshot: true` in frontmatter (in `src/data/project/en/*.mdx`).
-- Screenshot file path is read from `screenshot.src` and replaced in place.
-- Use `npm run update:project-screenshots` to run the update manually.
-- GitHub Actions workflow `.github/workflows/update-project-screenshots.yml` runs this weekly and can be triggered manually.
+- `pnpm dev` serves the site on port 8010.
+- `pnpm test` runs the unit tests, `pnpm test:e2e` builds the site and runs the browser tests.
+- Share images and icons are rendered from sources outside the repo, in `../jakubsoboczynski-media/og-src/`.
 
 ## Author 🙎🏼‍
 

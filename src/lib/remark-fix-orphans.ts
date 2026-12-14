@@ -1,9 +1,8 @@
 import type { Languages } from "@/i18n/ui";
 import { fixOrphans } from "@/lib/typography";
 
-// Only the rebuilt collections; the old ones keep their text as written.
-const contentPath =
-  /[\\/]src[\\/]data[\\/](?:page|home-section|wayfold-section|app|extension|job|uses-category)[\\/](pl|en)[\\/]/;
+// The language comes from the folder of the entry: src/data/<collection>/<lang>/.
+const contentPath = /[\\/]src[\\/]data[\\/][^\\/]+[\\/](pl|en)[\\/]/;
 
 type Node = { type: string; value?: string; children?: Node[] };
 

@@ -13,7 +13,7 @@ export type Props = {
 const { params, viewBox, preserveAspectRatio, class: className } = Astro.props;
 const paths = roadPaths(params);
 const bed = domId(Astro.request, "rb");
-const blur = domId(Astro.request, "rf");
+const blur = domId(Astro.request, "rs");
 ---
 
 <svg

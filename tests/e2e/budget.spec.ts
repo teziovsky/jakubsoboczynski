@@ -41,12 +41,11 @@ async function load(page: Page, path: string, size: { width: number; height: num
     )
     .toBe(true);
   const fetched = (await Promise.all(pending)).filter((file): file is Fetched => file !== null);
-  // The inline scripts of the page itself, counted with the files of the site; analytics do not count.
+  // The inline scripts of the page itself, counted with the files of the site.
   const inline = await page.evaluate(() =>
     [...document.querySelectorAll("script:not([src])")]
       .filter((script) => !script.getAttribute("type") || script.getAttribute("type") === "module")
       .map((script) => script.textContent ?? "")
-      .filter((code) => !/partytown/i.test(code))
       .join("\n"),
   );
   return { fetched, inline: gzipSync(Buffer.from(inline), { level: 9 }).length };
@@ -76,8 +75,7 @@ for (const home of ["/", "/en/"]) {
         expect(panoramas[0]?.url).toContain(`${file}-${colorScheme}`);
         expect(sum(panoramas)).toBeLessThanOrEqual(pano * KB);
 
-        // Analytics (Partytown and what it loads) do not count towards the site's own code.
-        const scripts = own.filter(({ url, type }) => /javascript/.test(type) && !/partytown/i.test(url));
+        const scripts = own.filter(({ type }) => /javascript/.test(type));
         expect(sum(scripts) + inline, list(scripts).join("\n")).toBeLessThanOrEqual(15 * KB);
       });
     }

@@ -1,20 +1,15 @@
 import compress from "astro-compress";
-import icon from "astro-icon";
 import robotsTxt from "astro-robots-txt";
 import { defineConfig, fontProviders } from "astro/config";
-import { rename, rmdir } from "node:fs/promises";
+import { access, rename, rmdir } from "node:fs/promises";
 
 import { unified } from "@astrojs/markdown-remark";
 import mdx from "@astrojs/mdx";
-import partytown from "@astrojs/partytown";
 import sitemap from "@astrojs/sitemap";
 
-import tailwindcss from "@tailwindcss/vite";
 import rehypeExternalLinks from "rehype-external-links";
 
 import { remarkFixOrphans } from "./src/lib/remark-fix-orphans.ts";
-import { remarkModifiedTime } from "./src/lib/remark-modified-time.mjs";
-import { remarkReadingTime } from "./src/lib/remark-reading-time.mjs";
 
 /**
  * Cloudflare answers a missing address with the nearest 404.html (wrangler.jsonc), but Astro writes the English
@@ -24,7 +19,12 @@ const englishNotFoundPage = {
   name: "english-404-page",
   hooks: {
     "astro:build:done": async ({ dir }) => {
-      await rename(new URL("en/404/index.html", dir), new URL("en/404.html", dir));
+      const page = new URL("en/404/index.html", dir);
+      // A newer Astro may write the page elsewhere (another build.format); say so instead of a bare ENOENT.
+      await access(page).catch(() => {
+        throw new Error(`The English 404 page is not at en/404/index.html in ${dir.pathname}; update english-404-page.`);
+      });
+      await rename(page, new URL("en/404.html", dir));
       await rmdir(new URL("en/404/", dir));
     },
   },
@@ -44,7 +44,7 @@ export default defineConfig({
 
   markdown: {
     processor: unified({
-      remarkPlugins: [remarkModifiedTime, remarkReadingTime, remarkFixOrphans],
+      remarkPlugins: [remarkFixOrphans],
       rehypePlugins: [[rehypeExternalLinks, { target: "_blank", rel: ["noopener", "noreferrer"] }]],
     }),
   },
@@ -62,12 +62,6 @@ export default defineConfig({
 
   integrations: [
     compress(),
-    icon(),
-    partytown({
-      config: {
-        forward: ["dataLayer.push"],
-      },
-    }),
     // The English 404 page is a page to Astro, so the sitemap would list it.
     sitemap({ filter: (page) => !new URL(page).pathname.endsWith("/404/") }),
     robotsTxt(),
@@ -76,7 +70,6 @@ export default defineConfig({
   ],
 
   vite: {
-    plugins: [tailwindcss()],
     // Keep small images (asphalt.webp) as files instead of base64 inside the shared CSS.
     build: { assetsInlineLimit: 0 },
   },
