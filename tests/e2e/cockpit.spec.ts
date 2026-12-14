@@ -291,9 +291,15 @@ test("contact tab works across the footer", async ({ page, browserName }) => {
   await expect(page.getByRole("link", { name: "kontakt@jakubsoboczynski.pl" })).toBeFocused();
 });
 
-test("the cockpit header has no duplicates of the screen and the dashboard", async ({ page }) => {
+test("the cockpit header lists the pages of a subpage header, without the keys of the dashboard", async ({ page }) => {
   await openCockpit(page, desktop);
-  await expect(page.locator("header a:visible")).toHaveText(["Jakub Soboczyński", "Projekty", "O mnie", "Uses"]);
+  await expect(page.locator("header a:visible")).toHaveText([
+    "Jakub Soboczyński",
+    "Wayfold",
+    "Projekty",
+    "O mnie",
+    "Uses",
+  ]);
   await expect(page.getByRole("button", { name: "Tryb ciemny" })).toHaveCount(1);
   await expect(page.locator(".road-only:visible")).toHaveCount(0);
 });

@@ -1,6 +1,7 @@
 ---
 import { getCollection, getEntry } from "astro:content";
 
+import GlobeIcon from "@/components/shared/globe-icon.astro";
 import Logo from "@/components/shared/logo.astro";
 import ThemeButton from "@/components/shared/theme-button.astro";
 import type { Languages } from "@/i18n/ui";
@@ -61,16 +62,21 @@ if (variant === "home") {
     <span>Jakub Soboczyński</span>
   </a>
   <nav aria-label={t("nav.aria-label")}>
-    {
-      // In the cockpit Wayfold is on the screen, so the header leaves it out.
-      pages.map(({ id, href, label, current }) => (
-        <a href={href} class={id === "wayfold" ? "road-only" : undefined} aria-current={current ? "page" : undefined}>
-          {label}
-        </a>
-      ))
-    }
-    <a href={language.href} hreflang={other} lang={other} aria-label={language.language.name}>
-      {language.label}
+    {pages.map(({ href, label, current }) => (
+      <a href={href} aria-current={current ? "page" : undefined}>
+        {label}
+      </a>
+    ))}
+    {/* Like the key of the theme: a globe, held down while the page is in English. */}
+    <a
+      class="language"
+      href={language.href}
+      hreflang={other}
+      lang={other}
+      aria-label={t("nav.language-name")}
+      data-on={lang === "en" ? "" : undefined}
+    >
+      <GlobeIcon />
     </a>
   </nav>
   <ThemeButton />
@@ -145,6 +151,28 @@ if (variant === "home") {
     opacity: 0.7;
   }
 
+  /* The language key: round and lit like the theme key next to it (theme-button.astro), without the underline. */
+  nav .language {
+    justify-content: center;
+    /* Centred with the theme key, not dropped with the words around it (the 3 px of the nav at 900 px). */
+    margin-top: -1.5px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+
+  nav .language::after {
+    display: none;
+  }
+
+  nav .language[data-on] {
+    color: var(--nd);
+    background: color-mix(in srgb, var(--nd) 16%, transparent);
+  }
+
   .brand :global(svg) {
     transform-origin: 80% 20%;
     transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
@@ -162,6 +190,10 @@ if (variant === "home") {
   @media (hover: hover) {
     nav a:hover::after {
       transform: scaleX(1);
+    }
+
+    nav .language:hover {
+      background: color-mix(in srgb, var(--nd) 28%, transparent);
     }
 
     .brand:hover :global(svg) {

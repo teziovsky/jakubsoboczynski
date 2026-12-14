@@ -1091,6 +1091,37 @@ for (const { path, current, english } of subpages) {
   });
 }
 
+test("the language key in the header is a globe shaped like the theme key next to it", async ({ page }) => {
+  // The light theme, where the theme key is not held down, like the language key on a Polish page.
+  await page.emulateMedia({ colorScheme: "light" });
+  await open(page, "/uses/", desktop);
+  const key = page.locator("header > nav a[hreflang]");
+  const theme = page.locator("header [data-theme-toggle]");
+  await expect(key).toHaveText("");
+  await expect(key.locator("svg")).toBeVisible();
+  await expect(key).not.toHaveAttribute("data-on");
+  const look = (locator: Locator) =>
+    locator.evaluate((element) => {
+      const { width, height, top, bottom } = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        width,
+        height,
+        middle: (top + bottom) / 2,
+        radius: style.borderRadius,
+        background: style.backgroundColor,
+        underline: getComputedStyle(element, "::after").display,
+      };
+    });
+  const [ours, theirs] = await Promise.all([look(key), look(theme)]);
+  expect(ours.width).toBe(theirs.width);
+  expect(ours.height).toBe(theirs.height);
+  expect(Math.abs(ours.middle - theirs.middle)).toBeLessThan(1);
+  expect(ours.radius).toBe("50%");
+  expect(ours.background).toBe(theirs.background);
+  expect(ours.underline).toBe("none");
+});
+
 test.describe("header with a larger default font", () => {
   for (const path of ["/", ...subpages.map(({ path }) => path)]) {
     for (const width of [900, 960, 1000, 1010]) {

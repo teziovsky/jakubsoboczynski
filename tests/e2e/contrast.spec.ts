@@ -46,8 +46,8 @@ for (const colorScheme of ["dark", "light"] as const) {
         { locator: page.locator("h1"), minimum: 3 },
         { locator: page.locator("main > .lead"), minimum: 4.5 },
       ];
-      // The language switch is a key on the dashboard in the cockpit, not a link in the header.
-      expect(texts).toHaveLength(6);
+      // The brand and four pages; the language switch is a key on the dashboard in the cockpit.
+      expect(texts).toHaveLength(7);
       for (const { locator, minimum } of texts) {
         const ratio = await contrastBehindText(page, locator);
         expect.soft(ratio, (await locator.textContent())?.trim()).toBeGreaterThanOrEqual(minimum);

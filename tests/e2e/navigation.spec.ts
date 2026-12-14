@@ -219,7 +219,8 @@ test.describe("header on the road", () => {
   test("the menu button is hidden, the links stand in the header", async ({ page }) => {
     await openCockpit(page, desk);
     await expect(menuButton(page)).toBeHidden();
-    await expect(page.locator("header > nav a:visible")).toHaveText(["Wayfold", "Projekty", "O mnie", "Uses", "EN"]);
+    await expect(page.locator("header > nav a:visible")).toHaveText(["Wayfold", "Projekty", "O mnie", "Uses", ""]);
+    await expect(page.locator("header > nav a[hreflang] svg")).toBeVisible();
     await expect(page.locator("header [data-theme-toggle]")).toBeVisible();
   });
 

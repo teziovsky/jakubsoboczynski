@@ -5,7 +5,7 @@ import { describe, expect, test } from "vitest";
 import SiteHeader from "@/components/site/site-header.astro";
 import { getLocalizedPath, languageLinkName } from "@/i18n/utils";
 
-type Props = { variant?: "home" | "subpage"; current?: "wayfold" | "projects" | "about" | "uses" };
+type Props = { lang?: "pl" | "en"; variant?: "home" | "subpage"; current?: "wayfold" | "projects" | "about" | "uses" };
 type Anchor = { text: string; attrs: Record<string, string> };
 
 async function render(path: string, props: Props = {}) {
@@ -56,9 +56,11 @@ describe("subpage header", () => {
       expect(attrs["href"]).toBe("/en/projekty/");
       expect(attrs["hreflang"]).toBe("en");
       expect(attrs["lang"]).toBe("en");
-      // What the link shows first, then the name of the language.
-      expect(attrs["aria-label"]).toBe("EN, English");
     }
+    // The header shows a globe, so it is named by the language; the menu shows "EN" first, then the name.
+    const [header, menuLink] = languages;
+    expect(header?.attrs["aria-label"]).toBe("English");
+    expect(menuLink?.attrs["aria-label"]).toBe("EN, English");
     expect(getLocalizedPath("/en/projekty/", "pl")).toBe("/projekty/");
   });
 
@@ -77,7 +79,7 @@ describe("subpage header", () => {
       ["Projekty", "/projekty/"],
       ["O mnie", "/o-mnie/"],
       ["Uses", "/uses/"],
-      ["EN", "/en/uses/"],
+      ["", "/en/uses/"],
     ]);
     expect(html).toMatch(/data-variant="?subpage"?/);
   });
@@ -100,10 +102,16 @@ describe("home header", () => {
     expect(html).not.toContain("aria-current");
   });
 
-  test("the cockpit leaves out Wayfold and the button", async () => {
+  test("the header lists the same pages as on a subpage; the cockpit leaves out only the button", async () => {
     const html = await render("/");
-    const [wayfold] = anchors(headerNav(html));
-    expect(wayfold?.attrs["class"]).toContain("road-only");
+    expect(targets(headerNav(html))).toEqual([
+      ["Wayfold", "/wayfold/"],
+      ["Projekty", "/projekty/"],
+      ["O mnie", "/o-mnie/"],
+      ["Uses", "/uses/"],
+      ["", "/en/"],
+    ]);
+    expect(anchors(headerNav(html)).filter(({ attrs }) => attrs["class"]?.includes("road-only"))).toEqual([]);
     expect(
       anchors(html).find(({ attrs }) => attrs["href"] === "#kontakt" && attrs["class"]?.includes("write")),
     ).toBeTruthy();
@@ -116,6 +124,24 @@ describe("home header", () => {
     const controls = [...html.matchAll(/<button\b[^>]*popovertarget="?visor-menu"?[^>]*>/g)].map(([tag = ""]) => tag);
     expect(controls).toHaveLength(2);
     expect(controls.filter((tag) => /popovertargetaction="?hide"?/.test(tag))).toHaveLength(1);
+  });
+});
+
+describe("language key in the header", () => {
+  test("a globe, held down only while the page is in English", async () => {
+    const polish = anchors(headerNav(await render("/uses/", { variant: "subpage" }))).find(
+      ({ attrs }) => "hreflang" in attrs,
+    );
+    expect(polish?.attrs["class"]).toContain("language");
+    expect(polish?.attrs).not.toHaveProperty("data-on");
+    // The home variant: the subpage one needs the English contact, which comes with the English version.
+    const english = await render("/en/uses/", { lang: "en" });
+    const key = anchors(part(english, /<nav aria-label=(?:"Main menu"|Main menu)[\s>]/)).find(
+      ({ attrs }) => "hreflang" in attrs,
+    );
+    expect(key?.attrs).toHaveProperty("data-on");
+    expect(key?.attrs["aria-label"]).toBe("Polski");
+    expect(key?.attrs["href"]).toBe("/uses/");
   });
 });
 
