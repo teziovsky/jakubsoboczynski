@@ -49,22 +49,11 @@ for (const { path, lang, heading } of [
   });
 }
 
-test("the alternates of the 404 pages lead to the 404 page of their language", async () => {
+test("the 404 pages at their own addresses stay out of search results", async () => {
   for (const path of ["/404", "/en/404"]) {
     const html = await (await request.get(path)).text();
-    const alternates = [...html.matchAll(/<link\b[^>]*\brel="?alternate\b[^>]*>/g)].map(([tag]) => ({
-      hreflang: tag.match(/hreflang="?([\w-]+)/)?.[1],
-      href: tag.match(/href="?([^"\s>]+)/)?.[1],
-    }));
-    expect(
-      alternates.map(({ hreflang }) => hreflang),
-      path,
-    ).toEqual(["pl", "en", "x-default"]);
-    for (const { hreflang, href } of alternates) {
-      // Cloudflare drops the trailing slash of a page kept as a file (307), then serves it.
-      const response = await request.get(new URL(href ?? "").pathname);
-      expect(response.status(), href).toBe(200);
-      expect(language(await response.text()), href).toBe(hreflang === "en" ? "en" : "pl");
-    }
+    expect(html.match(/<meta\b[^>]*\bname="?robots\b[^>]*>/)?.[0], path).toMatch(/content="?noindex\b/);
+    expect(html, path).not.toMatch(/<link\b[^>]*\brel="?(canonical|alternate)\b/);
+    expect(html, path).not.toContain("application/ld+json");
   }
 });

@@ -4,7 +4,7 @@ import { Font } from "astro:assets";
 
 import { getLang, getLanguageAlternates } from "@/i18n/utils";
 import { type PanoramaSource, headScript, homeHeadScript, panoramaPreload } from "@/lib/head-script";
-import { structuredData } from "@/lib/structured-data";
+import { jsonLd, structuredData } from "@/lib/structured-data";
 import "@/styles/site.css";
 
 export type Props = {
@@ -13,6 +13,13 @@ export type Props = {
   description: string;
   /** The share image, a 1200 × 630 PNG under public/og/{lang}/; by default the general one of the language. */
   image?: string | undefined;
+  /** What the share image shows; by default the name, which the general image shows. */
+  imageAlt?: string | undefined;
+  /**
+   * The 404 page: it answers at any address, so it has no canonical address, no alternates and no structured
+   * data, and search engines are told to leave it out.
+   */
+  noindex?: boolean | undefined;
   class?: string;
   /** Homepage only: large windows get the cockpit layout, set before first paint. */
   cockpit?: boolean;
@@ -27,20 +34,19 @@ const {
   title,
   description,
   image = `/og/${lang}/default.png`,
+  imageAlt = "Jakub Soboczyński",
+  noindex = false,
   class: className,
   cockpit = false,
   panoramas,
 } = Astro.props;
-const canonicalURL = new URL(url.pathname, Astro.site);
-const absoluteImage = new URL(image, Astro.site).href;
+const site = new URL("/", Astro.site).href;
+const canonicalURL = new URL(url.pathname, site);
+const absoluteImage = new URL(image, site).href;
 const inline = [cockpit ? homeHeadScript : headScript, panoramas && panoramaPreload(panoramas)]
   .filter(Boolean)
   .join(";");
-// "<" escaped, so no text in the data can close the script element.
-const jsonLd = JSON.stringify(structuredData({ lang, url: canonicalURL.href, title, description })).replaceAll(
-  "<",
-  "\\u003c",
-);
+const data = noindex ? undefined : jsonLd(structuredData({ lang, site, url: canonicalURL.href, title, description }));
 ---
 
 <!doctype html>
@@ -61,9 +67,10 @@ const jsonLd = JSON.stringify(structuredData({ lang, url: canonicalURL.href, tit
       </style>
     </noscript>
     <SEO
-      canonical={canonicalURL.href}
+      canonical={noindex ? null : canonicalURL.href}
+      noindex={noindex}
       description={description}
-      languageAlternates={getLanguageAlternates(url.pathname, Astro.site)}
+      {...(noindex ? {} : { languageAlternates: getLanguageAlternates(url.pathname, Astro.site) })}
       openGraph={{
         basic: { title, type: "website", url: canonicalURL.href, image: absoluteImage },
         optional: {
@@ -72,13 +79,14 @@ const jsonLd = JSON.stringify(structuredData({ lang, url: canonicalURL.href, tit
           localeAlternate: [lang === "pl" ? "en_US" : "pl_PL"],
           siteName: "Jakub Soboczyński",
         },
-        image: { type: "image/png", width: 1200, height: 630, alt: "Jakub Soboczyński" },
+        image: { type: "image/png", width: 1200, height: 630, alt: imageAlt },
       }}
       twitter={{
         card: "summary_large_image",
         title,
         description,
         image: absoluteImage,
+        imageAlt,
         creator: "@teziovsky",
       }}
       extend={{
@@ -92,7 +100,7 @@ const jsonLd = JSON.stringify(structuredData({ lang, url: canonicalURL.href, tit
         ],
       }}
     />
-    <script is:inline type="application/ld+json" set:html={jsonLd} />
+    {data && <script is:inline type="application/ld+json" set:html={data} />}
   </head>
 
   <body class={className}>

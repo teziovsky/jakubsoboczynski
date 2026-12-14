@@ -38,7 +38,13 @@ for (const face of sections.flatMap((section) => [section.gauge, ...section.item
 const { title, description, heading, lead, links } = page.data;
 ---
 
-<SubpageLayout title={title} description={description} image={`/og/${lang}/wayfold.png`} current="wayfold">
+<SubpageLayout
+  title={title}
+  description={description}
+  image={`/og/${lang}/wayfold.png`}
+  imageAlt={heading}
+  current="wayfold"
+>
   <Fragment slot="hero">
     <h1>{fixOrphans(heading, lang)}</h1>
     {lead && <p class="lead">{fixOrphans(lead, lang)}</p>}

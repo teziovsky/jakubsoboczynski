@@ -1,9 +1,5 @@
 import type { Languages } from "@/i18n/ui";
 
-const SITE = "https://jakubsoboczynski.pl/";
-const WEBSITE_ID = `${SITE}#website`;
-const PERSON_ID = `${SITE}#person`;
-
 /** The job title in the data for search engines, in the language of the page. */
 const JOB_TITLE: Record<Languages, string> = {
   pl: "Programista aplikacji webowych i mobilnych",
@@ -12,6 +8,8 @@ const JOB_TITLE: Record<Languages, string> = {
 
 export type PageFacts = {
   lang: Languages;
+  /** The address of the site's homepage, with its trailing slash (Astro.site). */
+  site: string;
   /** The canonical address of the page. */
   url: string;
   title: string;
@@ -19,23 +17,25 @@ export type PageFacts = {
 };
 
 /** The schema.org graph of a page: the site, its author and the page itself, for <script type="application/ld+json">. */
-export function structuredData({ lang, url, title, description }: PageFacts): object {
+export function structuredData({ lang, site, url, title, description }: PageFacts): object {
+  const websiteId = `${site}#website`;
+  const personId = `${site}#person`;
   return {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "WebSite",
-        "@id": WEBSITE_ID,
-        url: SITE,
+        "@id": websiteId,
+        url: site,
         name: "Jakub Soboczyński",
         inLanguage: ["pl", "en"],
-        publisher: { "@id": PERSON_ID },
+        publisher: { "@id": personId },
       },
       {
         "@type": "Person",
-        "@id": PERSON_ID,
+        "@id": personId,
         name: "Jakub Soboczyński",
-        url: SITE,
+        url: site,
         email: "kontakt@jakubsoboczynski.pl",
         jobTitle: JOB_TITLE[lang],
         sameAs: [
@@ -50,10 +50,15 @@ export function structuredData({ lang, url, title, description }: PageFacts): ob
         url,
         name: title,
         description,
-        isPartOf: { "@id": WEBSITE_ID },
-        about: { "@id": PERSON_ID },
+        isPartOf: { "@id": websiteId },
+        about: { "@id": personId },
         inLanguage: lang,
       },
     ],
   };
+}
+
+/** The data as the text of a <script type="application/ld+json">: "<" escaped, so no text can end the element. */
+export function jsonLd(data: object): string {
+  return JSON.stringify(data).replaceAll("<", "\\u003c");
 }

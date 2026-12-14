@@ -66,7 +66,13 @@ function barrier({ cx, y, width, height }: Scene["barrier"]) {
 const ids = scenes.map(() => ({ shade: domId(Astro.request, "zs"), light: domId(Astro.request, "zl") }));
 ---
 
-<SubpageLayout title={title} description={description} class="not-found" alternate={getLocalizedPath("/", other)}>
+<SubpageLayout
+  title={title}
+  description={description}
+  noindex
+  class="not-found"
+  alternate={getLocalizedPath("/", other)}
+>
   <Fragment slot="hero">
     <h1>{fixOrphans(heading, lang)}</h1>
     {lead && <p class="lead">{fixOrphans(lead, lang)}</p>}

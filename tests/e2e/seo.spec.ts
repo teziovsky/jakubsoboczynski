@@ -1,5 +1,6 @@
 import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { parse } from "yaml";
 
 const site = "https://jakubsoboczynski.pl";
 
@@ -8,23 +9,31 @@ const missing = "/nie-ma-takiej-strony/";
 
 type Lang = "pl" | "en";
 
-/** The title and description a page renders: the frontmatter of its file in src/data/page/{lang}. */
-function pageMeta(lang: Lang, file: string) {
+type PageMeta = { title: string; description: string; heading: string };
+
+/** The title, description and heading a page renders: the frontmatter of its file in src/data/page/{lang}. */
+function pageMeta(lang: Lang, file: string): PageMeta {
   const source = readFileSync(new URL(`../../src/data/page/${lang}/${file}.mdx`, import.meta.url), "utf8");
-  const field = (name: string) => {
-    const value = source.match(new RegExp(`^${name}: (.+)$`, "m"))?.[1]?.replace(/^"(.*)"$/, "$1");
-    if (!value) throw new Error(`${lang}/${file}.mdx has no ${name}`);
-    return value;
-  };
-  return { title: field("title"), description: field("description") };
+  const frontmatter = source.match(/^---\n([\s\S]*?)\n---$/m)?.[1];
+  if (frontmatter === undefined) throw new Error(`${lang}/${file}.mdx has no frontmatter`);
+  const data = parse(frontmatter) as Partial<PageMeta>;
+  for (const name of ["title", "description", "heading"] as const) {
+    if (!data[name]) throw new Error(`${lang}/${file}.mdx has no ${name}`);
+  }
+  return data as PageMeta;
 }
 
-/** The pages on the new layout in both languages, with their data file and share image. */
-const pages: { path: string; lang: Lang; file: string; image: string }[] = (["pl", "en"] as const).flatMap((lang) => {
+/**
+ * The pages on the new layout in both languages, with their data file and share image. The image of the Wayfold
+ * page shows its heading, so that is its alt text; the general one shows the name.
+ */
+const pages: { path: string; lang: Lang; file: string; image: string; imageAlt?: "heading" }[] = (
+  ["pl", "en"] as const
+).flatMap((lang) => {
   const prefix = lang === "pl" ? "" : "/en";
   return [
     { path: `${prefix}/`, lang, file: "index", image: `/og/${lang}/default.png` },
-    { path: `${prefix}/wayfold/`, lang, file: "wayfold", image: `/og/${lang}/wayfold.png` },
+    { path: `${prefix}/wayfold/`, lang, file: "wayfold", image: `/og/${lang}/wayfold.png`, imageAlt: "heading" },
     { path: `${prefix}/projekty/`, lang, file: "projekty", image: `/og/${lang}/default.png` },
     { path: `${prefix}/o-mnie/`, lang, file: "o-mnie", image: `/og/${lang}/default.png` },
     { path: `${prefix}/uses/`, lang, file: "uses", image: `/og/${lang}/default.png` },
@@ -50,12 +59,13 @@ async function pngSize(request: APIRequestContext, path: string) {
 }
 
 test.describe("page metadata", () => {
-  for (const { path, lang, file, image } of pages) {
+  for (const { path, lang, file, image, imageAlt } of pages) {
     test(`${path} has its title, description, links and share image`, async ({ page, request }) => {
-      const { title, description } = pageMeta(lang, file);
+      const { title, description, heading } = pageMeta(lang, file);
       await page.goto(path);
 
       await expect(page).toHaveTitle(title);
+      expect(await meta(page, 'meta[name="robots"]')).toBe("index, follow");
       expect(await meta(page, 'meta[name="description"]')).toBe(description);
       expect(await meta(page, 'meta[property="og:title"]')).toBe(title);
       expect(await meta(page, 'meta[property="og:description"]')).toBe(description);
@@ -80,6 +90,9 @@ test.describe("page metadata", () => {
       expect(await meta(page, 'meta[name="twitter:image"]')).toBe(`${site}${image}`);
       expect(await meta(page, 'meta[property="og:image:width"]')).toBe("1200");
       expect(await meta(page, 'meta[property="og:image:height"]')).toBe("630");
+      const alt = imageAlt === "heading" ? heading : "Jakub Soboczyński";
+      await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", alt);
+      await expect(page.locator('meta[name="twitter:image:alt"]')).toHaveAttribute("content", alt);
       expect(await pngSize(request, image)).toEqual({ width: 1200, height: 630 });
     });
   }
@@ -89,25 +102,22 @@ test.describe("page metadata", () => {
     { lang: "pl", path: missing },
     { lang: "en", path: "/en/404/" },
   ] as const) {
-    test(`the ${lang} 404 page has its title, description and the general share image`, async ({ page, request }) => {
+    test(`the ${lang} 404 page has its title, description and the general share image`, async ({ page }) => {
       const { title, description } = pageMeta(lang, "404");
       await page.goto(path);
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       await expect(page).toHaveTitle(title);
       expect(await meta(page, 'meta[name="description"]')).toBe(description);
       expect(await meta(page, 'meta[property="og:image"]')).toBe(`${site}/og/${lang}/default.png`);
-      // Its alternates are the 404 pages themselves, which the server answers with 200 at their own address.
-      const alternates = await page
-        .locator('link[rel="alternate"][hreflang]')
-        .evaluateAll((links) => links.map((link) => [link.getAttribute("hreflang"), link.getAttribute("href")]));
-      expect(alternates.map(([hreflang]) => hreflang)).toEqual(["pl", "en", "x-default"]);
-      for (const [hreflang, href] of alternates) {
-        const response = await request.get(new URL(href ?? "").pathname);
-        expect(response.status(), href ?? "").toBe(200);
-        expect(await response.text(), href ?? "").toMatch(
-          new RegExp(`<html lang="?${hreflang === "en" ? "en" : "pl"}\\b`),
-        );
-      }
+    });
+
+    // It answers at any address, so it has none of its own to give and stays out of search results.
+    test(`the ${lang} 404 page is kept out of search results`, async ({ page }) => {
+      await page.goto(path);
+      expect(await meta(page, 'meta[name="robots"]')).toBe("noindex, follow");
+      await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+      await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+      await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
     });
   }
 
