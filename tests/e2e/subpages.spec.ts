@@ -638,7 +638,7 @@ test.describe("Uses page", () => {
     await open(page, "/uses/", desktop);
     const first = page.locator("#sprzet li").first();
     expect(await plain(first)).toBe('MacBook Pro 14" M4 Pro, 48 GB RAM, 512 GB SSD');
-    expect(await plain(page.locator("#sprzet li").nth(4))).toBe("Baseus Inspire XH1");
+    expect(await plain(page.locator("#sprzet li").nth(4))).toBe("Baseus Inspire XH1, słuchawki z redukcją szumów");
     // From 900 px the name and the description stand in two columns, so the comma is only there for readers.
     const comma = first.locator(".comma");
     expect((await box(comma)).width).toBeLessThanOrEqual(1);
