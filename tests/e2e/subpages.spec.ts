@@ -1275,7 +1275,7 @@ for (const path of ["/uses/", "/en/wayfold/", missing]) {
 }
 
 for (const path of ["/uses/", "/en/uses/"]) {
-  for (const width of [360, 390]) {
+  for (const width of [360, 370, 390]) {
     test(`a phone header keeps the name on one line beside three buttons (${path}, ${width} px)`, async ({ page }) => {
       await open(page, path, { width, height: 780 });
       const name = page.locator("header > .brand span");
@@ -1285,6 +1285,8 @@ for (const path of ["/uses/", "/en/uses/"]) {
       }));
       expect(height).toBeLessThan(fontSize * 2);
       expect(fontSize).toBeGreaterThanOrEqual(15);
+      // From 385 px the name has its designed size.
+      if (width >= 385) expect(fontSize).toBe(18);
       const boxes = await Promise.all(
         ["header > a[hreflang]", "header [data-theme-toggle]", "header > .menu-button"].map((selector) =>
           box(page.locator(selector)),
@@ -1297,6 +1299,19 @@ for (const path of ["/uses/", "/en/uses/"]) {
     });
   }
 }
+
+test("the round buttons of the header keep 4 px between them on narrow phones and from 900 px", async ({ page }) => {
+  for (const width of [320, 900, 960, 1200]) {
+    await open(page, "/en/uses/", { width, height: 780 });
+    const selectors = ["header > a[hreflang]", "header [data-theme-toggle]"];
+    if (width < 900) selectors.push("header > .menu-button");
+    const boxes = await Promise.all(selectors.map((selector) => box(page.locator(selector))));
+    for (const [index, current] of boxes.entries()) {
+      const next = boxes[index + 1];
+      if (next) expect(next.left - current.right, `${width} px`).toBeGreaterThanOrEqual(4);
+    }
+  }
+});
 
 test.describe("header with a larger default font", () => {
   for (const path of ["/", "/en/", ...subpages.map(({ path }) => path)]) {

@@ -107,7 +107,8 @@ if (variant === "home") {
      */
     .brand {
       gap: clamp(9px, 3.3vw, 13px);
-      font-size: clamp(15px, 4.3vw, 18px);
+      /* 18 px, as designed, from 385 px; 15.6 px at 360 px. */
+      font-size: clamp(15px, calc(18px - (385px - 100vw) * 0.096), 18px);
     }
 
     header :global([data-theme-toggle]),
@@ -267,6 +268,11 @@ if (variant === "home") {
 
     .language {
       margin-left: -6px;
+    }
+
+    /* 4 px between the globe and the theme key, as on a phone. */
+    header :global([data-theme-toggle]) {
+      margin-left: -16px;
     }
   }
 </style>
