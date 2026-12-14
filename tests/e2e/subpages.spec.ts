@@ -672,19 +672,13 @@ test.describe("Uses page", () => {
     );
   });
 
-  test("every name in the lists links to its official page, but two without one", async ({ page }) => {
-    // No official page answered a plain request for these (rate limited), so they stay unlinked.
-    const unlinked = ["NuPhy Node75 Low", "Baseus Inspire XH1"];
+  test("every name in the lists links to its official page", async ({ page }) => {
     await open(page, "/uses/", desktop);
     const names = page.locator(".road-content li > .name > strong");
     await expect(names).toHaveCount(categories.reduce((sum, { items }) => sum + items, 0));
     for (const name of await names.all()) {
       const text = await plain(name);
       const links = name.locator("a");
-      if (unlinked.includes(text)) {
-        await expect(links, text).toHaveCount(0);
-        continue;
-      }
       expect(await links.count(), text).toBeGreaterThan(0);
       for (const link of await links.all()) {
         const href = (await link.getAttribute("href")) ?? "";
