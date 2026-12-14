@@ -514,6 +514,11 @@
       & .road-intro + .road-aside {
         margin-top: 90px;
       }
+
+      /* An intro without the photo takes its place: up the panorama, just under the foot of the mountains. */
+      & .road-intro:not(:has(> .side)) {
+        margin-top: calc(30px - var(--below-text));
+      }
     }
   }
 }

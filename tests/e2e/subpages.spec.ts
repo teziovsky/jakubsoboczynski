@@ -645,6 +645,38 @@ test.describe("About page", () => {
     expect(heading.top).toBeGreaterThanOrEqual(bar.bottom);
   });
 
+  // Without the photo the greeting takes its place, just under the foot of the mountains, with no empty ground above it.
+  for (const size of [small, phone, { width: 768, height: 1024 }]) {
+    test(`below 900 px the intro without a photo starts up the panorama (${name(size)})`, async ({ page }) => {
+      await open(page, "/o-mnie/", size);
+      const [heading, hero, greeting] = await Promise.all([
+        box(page.locator("main > h1")),
+        box(page.locator(".road-hero")),
+        box(page.locator(".road-intro p").first()),
+      ]);
+      expect(greeting.top).toBeLessThanOrEqual(hero.bottom - 150);
+      expect(greeting.top).toBeGreaterThanOrEqual(heading.bottom + 120);
+    });
+  }
+
+  for (const colorScheme of ["dark", "light"] as const) {
+    test(`on a phone the intro on the panorama passes contrast (${colorScheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await open(page, "/o-mnie/", phone);
+      const hero = await box(page.locator(".road-hero"));
+      const paragraphs = page.locator(".road-intro p");
+      let measured = 0;
+      for (let index = 0; index < (await paragraphs.count()); index++) {
+        const paragraph = paragraphs.nth(index);
+        if ((await box(paragraph)).top >= hero.bottom) break;
+        await paragraph.scrollIntoViewIfNeeded();
+        expect.soft(await contrastBehindText(page, paragraph), `paragraph ${index + 1}`).toBeGreaterThanOrEqual(4.5);
+        measured++;
+      }
+      expect(measured).toBeGreaterThan(0);
+    });
+  }
+
   test("from 900 px the intro is in the text column, the gauge below it beside the jobs", async ({ page }) => {
     await open(page, "/o-mnie/", desktop);
     const [intro, aside, content] = await Promise.all([
