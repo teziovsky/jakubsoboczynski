@@ -34,7 +34,7 @@
     "typecheck": "astro check",
     "fix": "npm run format && npm run lint && npm run typecheck",
     "astro": "astro",
-    "lighthouse": "bunx unlighthouse --site localhost:3000",
+    "lighthouse": "bunx unlighthouse --site localhost:8010",
     "lint-staged": "lint-staged",
     "prepare": "husky",
     "test": "vitest run",

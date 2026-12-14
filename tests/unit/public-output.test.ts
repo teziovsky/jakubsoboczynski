@@ -32,6 +32,9 @@ const forbidden = [
   "favicon-dark",
   "favicon-light",
   "og_image",
+  // Icon sets of the old site.
+  "tabler:",
+  "lucide:",
 ];
 
 describe("the built site", () => {
