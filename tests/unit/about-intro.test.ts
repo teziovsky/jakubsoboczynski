@@ -3,7 +3,7 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { describe, expect, test } from "vitest";
 
 // Any picture from the repo stands in for the portrait, which is not there yet.
-import fixture from "@/assets/shots/raycast-infakt.jpg";
+import fixture from "@/assets/shots/raycast-infakt.png";
 import AboutIntro from "@/pages/_components/about-intro.astro";
 
 async function render(props: Record<string, unknown>) {
