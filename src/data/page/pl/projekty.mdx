@@ -3,17 +3,18 @@ title: Projekty | Jakub Soboczyński
 description: Mapa podróży w App Store, pięć rozszerzeń Raycast i natywne aplikacje na macOS. Projekty, które zaprojektowałem i zbudowałem.
 heading: Projekty
 lead: Aplikacje i narzędzia, które zbudowałem po godzinach.
+contributions: Dokładam się też do cudzych rozszerzeń. W Toggl Track dodałem tworzenie podobnego wpisu, usuwanie wpisów i oznaczanie ich jako płatne. Mniejsze zmiany mam w Cloudflare, Jirze, Raindrop.io i Browser Bookmarks.
 ---
 
 import AppLinks from "@/components/shared/app-links.astro";
 
-{/* The body opens the Raycast extensions; the view puts the extensions themselves after it. */}
+{/* The body opens the Raycast extensions; the view passes the installs and puts the extensions themselves after it. */}
 
 <div>
 
 <h2 id="rozszerzenia-raycast-heading">Rozszerzenia Raycast</h2>
 
-Raycast to program, który uruchamia aplikacje i polecenia na Macu z klawiatury. Napisałem do niego pięć rozszerzeń z otwartym kodem. Razem mają ponad 5500 instalacji. Najważniejsze z nich:
+Raycast to program, który uruchamia aplikacje i polecenia na Macu z klawiatury. Napisałem do niego pięć rozszerzeń z otwartym kodem. Razem mają ponad {props.installs} instalacji. Najważniejsze z nich:
 
 </div>
 

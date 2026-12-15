@@ -32,6 +32,7 @@
   - `home-section`: the homepage sections; `wayfold-section`: the sections of the Wayfold page;
   - `app`, `extension`: the projects page; `job`: the about page; `uses-category`: the uses page.
 - Both languages have the same file names and ids (`tests/unit/translations.test.ts`). Adding user-facing text usually requires both locale MDX files, plus matching keys in `src/i18n/ui.ts` for text outside the collections.
+- Installs of the Raycast extensions come from the Raycast Store when the site is built (`src/lib/raycast-installs.ts`); texts write them as `{installs}` (`{props.installs}` in the MDX body of `projekty`). When the store does not answer, the build warns and takes `src/data/raycast-installs.json`, the last known numbers; its keys are also the list of extensions in the total. Tests compare the gauge with the text instead of expecting a number.
 - `remarkFixOrphans` glues single-letter words (Polish, and English "I" and "a") to the next word in the Markdown of every collection; text from frontmatter goes through `fixOrphans` (`src/lib/typography.ts`) in the views.
 
 ## Tests

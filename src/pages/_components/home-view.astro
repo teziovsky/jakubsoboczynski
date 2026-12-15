@@ -19,6 +19,7 @@ import SiteHeader from "@/components/site/site-header.astro";
 import { getLang } from "@/i18n/utils";
 import SiteLayout from "@/layouts/site-layout.astro";
 import type { PanoramaSource } from "@/lib/head-script";
+import { fillInstalls, getInstalls, installsFace, totalInstalls } from "@/lib/raycast-installs";
 import { fixOrphans } from "@/lib/typography";
 import { COCKPIT_QUERY, WIDE_QUERY } from "@/scripts/layout";
 import "@/styles/cockpit.css";
@@ -28,16 +29,19 @@ const lang = getLang(Astro.url);
 const page = await getEntry("page", `${lang}/index`);
 if (!page) throw new Error(`Missing home page content for "${lang}"`);
 
+const installs = totalInstalls(await getInstalls());
 // The last section (contact) is rendered by the footer.
 const all = (await getCollection("home-section", (entry) => entry.id.startsWith(`${lang}/`))).sort(
   (a, b) => a.data.order - b.data.order,
 );
 // A reading belongs to a section, so it takes its id.
-const faces = all.map(({ data }) => ({ ...data.gauge, id: data.id }));
+const faces = all.map(({ data: { id, gauge } }) =>
+  "installs" in gauge ? installsFace({ id, minor: gauge.minor, label: gauge.label }, installs) : { ...gauge, id },
+);
 const sections = await Promise.all(
-  all.slice(0, -1).map(async (entry) => ({
+  all.slice(0, -1).map(async (entry, index) => ({
     ...entry.data,
-    face: { ...entry.data.gauge, id: entry.data.id },
+    face: faces[index]!,
     Content: (await render(entry)).Content,
   })),
 );
@@ -95,7 +99,7 @@ const { title, description, heading, lead, links } = page.data;
                       <span>{fixOrphans(item.title, lang)}</span>
                       {item.meta && <span class="meta"> {fixOrphans(item.meta, lang)}</span>}
                     </h3>
-                    <p>{fixOrphans(item.text, lang)}</p>
+                    <p>{fixOrphans(fillInstalls(item.text, installs, lang), lang)}</p>
                   </li>
                 ))}
               </ul>

@@ -2,7 +2,7 @@ import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 import { type ImageFunction, defineCollection } from "astro:content";
 
-import { gaugeFaceSchema, linkSchema, sectionIds } from "./lib/content-schema";
+import { gaugeFaceSchema, installsFaceSchema, linkSchema, sectionIds } from "./lib/content-schema";
 
 const sort = z.number().int().min(1);
 
@@ -26,6 +26,8 @@ const pageCollection = defineCollection({
       links: z.array(linkSchema).default([]),
       /** Small print at the end of the page, e.g. where the data of the panorama comes from. */
       credit: z.string().optional(),
+      /** Projects page: what I added to the Raycast extensions of other people, under my own. */
+      contributions: z.string().optional(),
       /** About page: the portrait beside the introduction; left out, the text takes its place. */
       photo: shot(image).optional(),
       /** About page: the heading and the first sentence above the jobs (collection `job`). */
@@ -85,7 +87,8 @@ const homeSectionCollection = defineCollection({
     id: z.enum(sectionIds),
     menuLabel: z.string(),
     heading: z.string(),
-    gauge: gaugeFaceSchema,
+    gauge: z.union([installsFaceSchema, gaugeFaceSchema]),
+    /** `{installs}` in a text becomes the number of installs of all Raycast extensions. */
     items: z.array(z.object({ title: z.string(), meta: z.string().optional(), text: z.string() })).default([]),
     links: z.array(linkSchema).default([]),
   }),
@@ -132,14 +135,12 @@ const appCollection = defineCollection({
 
 const extensionCollection = defineCollection({
   loader: glob({ base: "./src/data/extension", pattern: "**/*.{md,mdx}" }),
-  // The body is the description.
+  // The body is the description, the file name is the name in the Raycast Store.
   schema: ({ image }) =>
     z.object({
       order: sort,
       name: z.string(),
-      /** What the gauge shows. */
-      installs: z.number().int().min(0),
-      /** How the text puts the number, next to the name. */
+      /** The number next to the name, e.g. "over {installs}"; it comes from the Raycast Store (src/lib/raycast-installs.ts). */
       installsText: z.string(),
       shot: shot(image).optional(),
     }),

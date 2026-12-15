@@ -24,5 +24,13 @@ export const gaugeFaceSchema: z.ZodType<GaugeFace> = z.object({
   label: z.union([z.string(), pluralLabel]),
 });
 
+/** A face for all installs of the Raycast extensions: `installsFace` fills in the number and the scale. */
+export const installsFaceSchema = z.object({
+  id: z.string(),
+  installs: z.literal(true),
+  minor: z.number().int().min(1),
+  label: z.string(),
+});
+
 export const sectionIds = ["wayfold", "doswiadczenie", "narzedzia", "pomoc", "kontakt"] as const;
 export type SectionId = (typeof sectionIds)[number];

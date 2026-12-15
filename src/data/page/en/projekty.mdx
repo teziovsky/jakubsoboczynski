@@ -3,17 +3,18 @@ title: Projects | Jakub Soboczyński
 description: A travel map on the App Store, five Raycast extensions and native macOS apps. Projects I designed and built.
 heading: Projects
 lead: Apps and tools I built after hours.
+contributions: I also contribute to other people's extensions. In Toggl Track I added creating a similar time entry, deleting entries and marking them as billable. I've made smaller changes to Cloudflare, Jira, Raindrop.io and Browser Bookmarks.
 ---
 
 import AppLinks from "@/components/shared/app-links.astro";
 
-{/* The body opens the Raycast extensions; the view puts the extensions themselves after it. */}
+{/* The body opens the Raycast extensions; the view passes the installs and puts the extensions themselves after it. */}
 
 <div>
 
 <h2 id="rozszerzenia-raycast-heading">Raycast extensions</h2>
 
-Raycast is an app that launches apps and commands on a Mac from the keyboard. I've written five open-source extensions for it, with over 5,500 installs between them. The main ones:
+Raycast is an app that launches apps and commands on a Mac from the keyboard. I've written five open-source extensions for it, with over {props.installs} installs between them. The main ones:
 
 </div>
 

@@ -9,6 +9,14 @@ const homes = ["/", "/en/"];
 const tab = (page: Page, id: string) => page.locator(`[data-tab="${id}"]`);
 const panel = (page: Page, id: string) => page.locator(`[data-section="${id}"]`);
 
+/** The installs in the text of the tools; they come from the Raycast Store at build time, so no test can know them. */
+async function allInstalls(page: Page) {
+  const text = await panel(page, "narzedzia").textContent();
+  const number = /ponad (\d[\d\s]*\d) instalacji/.exec(text ?? "")?.[1];
+  if (!number) throw new Error("No installs in the text of the tools");
+  return number;
+}
+
 /** Everything in the panel is fully visible: nothing scrolls, nothing sticks out of the screen. */
 async function expectSectionsFit(page: Page) {
   for (const id of sectionIds) {
@@ -226,7 +234,7 @@ test("gauge follows the section", async ({ page }) => {
   const gauge = page.locator("[data-dashboard] [data-gauge]");
   await expect(gauge.locator(".gv")).toHaveText("74");
   await tab(page, "narzedzia").click();
-  await expect(gauge.locator(".gv")).toHaveText("5500");
+  await expect(gauge.locator(".gv")).toHaveText(await allInstalls(page));
   await expect(gauge.locator(".gl")).toHaveText("instalacji");
   await expect(gauge.locator(".scale.on text").last()).toHaveText("8000");
   await tab(page, "kontakt").click();
@@ -353,7 +361,7 @@ test("a page opened as the road becomes a working cockpit when the window grows"
   await expect(page.locator("[data-dashboard] [data-gauge] .gv")).toHaveText("74");
   await tab(page, "narzedzia").click();
   await expect(page.getByRole("tabpanel")).toHaveAttribute("id", "narzedzia");
-  await expect(page.locator("[data-dashboard] [data-gauge] .gv")).toHaveText("5500");
+  await expect(page.locator("[data-dashboard] [data-gauge] .gv")).toHaveText(await allInstalls(page));
 });
 
 test("a window that grows before the script runs still gets working tabs", async ({ page }) => {
@@ -467,7 +475,7 @@ test("reduced motion: the theme and the gauge change at once", async ({ page }) 
       value: document.querySelector("[data-dashboard] [data-gauge] .gv")?.textContent,
     };
   });
-  expect(after).toEqual({ theme: "light", value: "5500" });
+  expect(after).toEqual({ theme: "light", value: await allInstalls(page) });
 });
 
 test.describe("larger default font", () => {

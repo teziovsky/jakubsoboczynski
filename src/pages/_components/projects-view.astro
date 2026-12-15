@@ -7,7 +7,7 @@ import Gauge from "@/components/shared/gauge.astro";
 import Screen from "@/components/shared/screen.astro";
 import SubpageLayout from "@/components/site/subpage-layout.astro";
 import { getLang, useTranslations } from "@/i18n/utils";
-import type { GaugeFace } from "@/lib/gauge-state";
+import { fillInstalls, getInstalls, installsFace, installsText, totalInstalls } from "@/lib/raycast-installs";
 import { fixOrphans } from "@/lib/typography";
 
 const lang = getLang(Astro.url);
@@ -28,20 +28,28 @@ const apps = await Promise.all(
     Content: (await render(entry)).Content,
   })),
 );
+const allInstalls = await getInstalls();
+const installsOf = new Map<string, number>(Object.entries(allInstalls));
 const extensions = await Promise.all(
-  (await getCollection("extension", inLang)).sort(byOrder).map(async (entry) => ({
-    ...entry.data,
-    id: entry.id.slice(lang.length + 1),
-    Content: (await render(entry)).Content,
-  })),
+  (await getCollection("extension", inLang)).sort(byOrder).map(async (entry) => {
+    const id = entry.id.slice(lang.length + 1);
+    const installs = installsOf.get(id);
+    if (installs === undefined) throw new Error(`${id} is missing from src/data/raycast-installs.json`);
+    return {
+      ...entry.data,
+      id,
+      installs,
+      installsText: fillInstalls(entry.data.installsText, installs, lang),
+      Content: (await render(entry)).Content,
+    };
+  }),
 );
 
-// Installs of the chosen extension, on the scale of the design.
-const scale = ["0", "1000", "2000", "3000", "4000"];
-const faces: GaugeFace[] = extensions.map(({ id, name, installs }) => {
-  if (installs > 4000) throw new Error(`${name} has outgrown the installs gauge (0–4000)`);
-  return { id, scale, minor: 5, max: 4000, value: installs, label: t("projects.installs") };
-});
+// Installs of the chosen extension, all on one scale.
+const largest = Math.max(...extensions.map(({ installs }) => installs));
+const faces = extensions.map(({ id, installs }) =>
+  installsFace({ id, minor: 5, label: t("projects.installs") }, installs, largest),
+);
 
 /** The note of an app in up to three parts: text, its link (the part equal to the link's label), text. */
 function noteParts(app: (typeof apps)[number]) {
@@ -58,7 +66,7 @@ const screens = apps.filter(({ size }) => size === "screen");
 const halves = apps.filter(({ size }) => size === "half");
 const smaller = apps.filter(({ size }) => size === "small");
 const external = { target: "_blank", rel: "noopener noreferrer" };
-const { title, description, heading, lead, links } = page.data;
+const { title, description, heading, lead, links, contributions } = page.data;
 ---
 
 <SubpageLayout title={title} description={description} current="projects">
@@ -111,7 +119,7 @@ const { title, description, heading, lead, links } = page.data;
 
     <section id="rozszerzenia-raycast" aria-labelledby="rozszerzenia-raycast-heading" class="raycast">
       <div class="intro">
-        <RaycastIntro />
+        <RaycastIntro installs={installsText(totalInstalls(allInstalls), lang)} />
       </div>
       <!-- Plain content without a script: the list stays hidden and every extension is shown (src/scripts/tabs.ts). -->
       <div class="extensions" data-tabs>
@@ -145,6 +153,7 @@ const { title, description, heading, lead, links } = page.data;
           ))}
         </Screen>
       </div>
+      {contributions && <p class="contributions">{fixOrphans(contributions, lang)}</p>}
     </section>
 
     {halves.length > 0 && (
@@ -258,9 +267,15 @@ const { title, description, heading, lead, links } = page.data;
     }
 
     & .intro,
+    & .contributions,
     & .halves,
     & .smaller {
       padding-inline: 4px;
+    }
+
+    /* Below the shadow of the screen, which takes the contrast away in the light theme. */
+    & .contributions {
+      margin-top: 60px;
     }
 
     & .intro {
@@ -282,13 +297,14 @@ const { title, description, heading, lead, links } = page.data;
 
     /* Shown only with a script, see the end. */
     & .tab-list {
-      grid-template-columns: 1fr 1fr;
+      /* Three names of different length in one row, also on a 320 px phone. */
+      grid-template-columns: repeat(3, auto);
       gap: 4px;
       margin-bottom: 8px;
 
       & button {
         min-height: 46px;
-        padding: 4px 14px 0;
+        padding: 4px clamp(8px, 5vw - 8px, 14px) 0;
         border-radius: 10px;
         font-size: 0.9412rem;
         text-align: start;
@@ -392,7 +408,7 @@ const { title, description, heading, lead, links } = page.data;
   }
 
   /*
-   * Until src/scripts/tabs.ts has run (no script, or one that failed to load) the four extensions are plain
+   * Until src/scripts/tabs.ts has run (no script, or one that failed to load) the extensions are plain
    * content: no tab list, and no dial, as one number would speak for only one of them. After it, the tab list
    * and the `hidden` panels it sets.
    */
@@ -435,9 +451,15 @@ const { title, description, heading, lead, links } = page.data;
       }
 
       & .intro,
+      & .contributions,
       & .halves,
       & .smaller {
         padding-inline: 0;
+      }
+
+      /* On the left side of the road, clear of its centre line. */
+      & .contributions {
+        width: calc(50% - var(--halves-gap) / 2);
       }
 
       & .intro,

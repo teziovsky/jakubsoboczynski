@@ -259,7 +259,14 @@ test.describe("Projects page", () => {
   const extensions = (page: Page) => page.locator(".road-content [data-tabs]");
   const tab = (page: Page, name: string) => extensions(page).getByRole("tab", { name, exact: true });
   const installs = (page: Page) => extensions(page).locator(".gauge");
-  const names = ["Raydocs", "Meta Music", "inFakt", "CSS Calculations"];
+  const names = ["Raydocs", "Meta Music", "inFakt"];
+  /** The number beside the name: it comes from the Raycast Store at build time, so no test can know it. */
+  const installsBeside = async (page: Page, name: string) => {
+    const text = await extensions(page).locator(".extension", { hasText: name }).locator("small").textContent();
+    const number = /^ponad (\d[\d\s]*\d)( instalacji)?$/.exec(text ?? "")?.[1];
+    if (!number) throw new Error(`No installs beside ${name}: "${text}"`);
+    return number;
+  };
 
   test("projects come in the order of the page", async ({ page }) => {
     await open(page, "/projekty/", desktop);
@@ -331,10 +338,8 @@ test.describe("Projects page", () => {
     for (const id of ["deskhand", "teziovsky-utilities", "mniejsze-rzeczy"]) {
       await expect(page.locator(`section#${id} :is(img, picture, .shot)`), id).toHaveCount(0);
     }
-    for (const name of ["CSS Calculations", "Meta Music"]) {
-      await tab(page, name).click();
-      await expect(page.locator("[role=tabpanel]:visible :is(img, picture, .shot)"), name).toHaveCount(0);
-    }
+    await tab(page, "Meta Music").click();
+    await expect(page.locator("[role=tabpanel]:visible :is(img, picture, .shot)")).toHaveCount(0);
     await expect(page.locator("main")).not.toContainText("Tu trafi");
     // The old screenshot of Meta Music must never come back.
     expect(await (await page.request.get("/projekty/")).text()).not.toMatch(/meta.music\.(webp|png|jpe?g|avif)/i);
@@ -385,58 +390,89 @@ test.describe("Projects page", () => {
     await expect(extensions(page).getByRole("tablist")).toHaveAccessibleName("Rozszerzenia");
     await expect(extensions(page).getByRole("tab")).toHaveText(names);
     await expect(tab(page, "Raydocs")).toHaveAttribute("aria-selected", "true");
-    await expect(installs(page).locator(".gv")).toHaveText("3100");
+    await expect(installs(page).locator(".gv")).toHaveText(await installsBeside(page, "Raydocs"));
     await expect(installs(page).locator(".gl")).toHaveText("instalacji");
 
     await tab(page, "inFakt").click();
     await expect(tab(page, "inFakt")).toHaveAttribute("aria-selected", "true");
     await expect(tab(page, "Raydocs")).toHaveAttribute("aria-selected", "false");
-    await expect(installs(page).locator(".gv")).toHaveText("60");
-    await expect(installs(page).locator("[data-gauge-readout]")).toHaveText("60 instalacji");
+    const number = await installsBeside(page, "inFakt");
+    await expect(installs(page).locator(".gv")).toHaveText(number);
+    await expect(installs(page).locator("[data-gauge-readout]")).toHaveText(`${number} instalacji`);
     const panel = extensions(page).getByRole("tabpanel");
     await expect(panel).toHaveCount(1);
     await expect(panel).toHaveAccessibleName("inFakt");
     await expect(panel).toContainText("Wystawia faktury i wyszukuje klientów w polskim serwisie inFakt.");
-    await expect(panel.locator("h3")).toHaveText(/^inFakt\s*ponad 60$/);
+    await expect(panel.locator("h3")).toHaveText(/^inFakt\s*ponad \d+$/);
   });
+
+  test("what I added to the extensions of others comes after my own", async ({ page }) => {
+    await open(page, "/projekty/", desktop);
+    const text = page.locator("#rozszerzenia-raycast .contributions");
+    await expect(text).toContainText("Dokładam się też do cudzych rozszerzeń.");
+    expect((await box(text)).top).toBeGreaterThan((await box(extensions(page))).bottom);
+    // It keeps to its side of the road, off the centre line.
+    expect((await box(text)).right).toBeLessThan(desktop.width / 2 - 20);
+    await page.goto("/en/projekty/");
+    await expect(text).toContainText("I also contribute to other people's extensions.");
+  });
+
+  for (const width of [320, 390]) {
+    test(`the tabs of the extensions stand in one row on a phone (${width} px)`, async ({ page }) => {
+      await open(page, "/projekty/", { width, height: 800 });
+      await expect(extensions(page)).toHaveAttribute("data-tabs-ready", "");
+      const tabs = await Promise.all(names.map((name) => box(tab(page, name))));
+      expect(new Set(tabs.map(({ top }) => top)).size).toBe(1);
+      for (const name of names) {
+        const lines = await tab(page, name).evaluate((button) => {
+          const range = document.createRange();
+          range.selectNodeContents(button);
+          return new Set([...range.getClientRects()].map(({ top }) => top)).size;
+        });
+        expect(lines, name).toBe(1);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    });
+  }
 
   for (const size of [phone, desktop]) {
     test(`arrows, Home and End change the extension (${name(size)})`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await open(page, "/projekty/", size);
       await tab(page, "Raydocs").focus();
-      const steps: [string, string, string][] = [
-        ["ArrowRight", "Meta Music", "400"],
-        ["ArrowDown", "inFakt", "60"],
-        ["End", "CSS Calculations", "900"],
-        ["ArrowRight", "Raydocs", "3100"],
-        ["ArrowLeft", "CSS Calculations", "900"],
-        ["Home", "Raydocs", "3100"],
-        ["ArrowUp", "CSS Calculations", "900"],
+      const steps: [string, string][] = [
+        ["ArrowRight", "Meta Music"],
+        ["ArrowLeft", "Raydocs"],
+        ["End", "inFakt"],
+        ["ArrowRight", "Raydocs"],
+        ["ArrowLeft", "inFakt"],
+        ["Home", "Raydocs"],
+        ["ArrowDown", "Meta Music"],
+        ["ArrowUp", "Raydocs"],
+        ["ArrowUp", "inFakt"],
       ];
-      for (const [key, current, value] of steps) {
+      for (const [key, current] of steps) {
         await page.keyboard.press(key);
         await expect(tab(page, current), key).toBeFocused();
         await expect(tab(page, current), key).toHaveAttribute("aria-selected", "true");
-        await expect(installs(page).locator(".gv"), key).toHaveText(value);
+        await expect(installs(page).locator(".gv"), key).toHaveText(await installsBeside(page, current));
         // One tab stop: the chosen tab.
         await expect(extensions(page).locator("[role=tab][tabindex='0']")).toHaveCount(1);
-        await expect(extensions(page).locator("[role=tab][tabindex='-1']")).toHaveCount(3);
+        await expect(extensions(page).locator("[role=tab][tabindex='-1']")).toHaveCount(2);
       }
       // A panel without links is the next tab stop itself.
       await page.keyboard.press("Tab");
       await expect(extensions(page).getByRole("tabpanel")).toBeFocused();
-      await expect(extensions(page).getByRole("tabpanel")).toContainText("Liczy wartości clamp()");
+      await expect(extensions(page).getByRole("tabpanel")).toContainText("Wystawia faktury");
     });
   }
 
-  test("without JavaScript all four extensions are plain content", async ({ browser }) => {
+  test("without JavaScript all extensions are plain content", async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: desktop });
     const page = await context.newPage();
     await page.goto("/projekty/");
     for (const text of [
       "Przeszukuje dokumentację Raycasta",
-      "Liczy wartości clamp()",
       "Edytuje tytuł, wykonawcę i inne tagi plików audio.",
       "Wystawia faktury",
     ]) {
@@ -444,7 +480,7 @@ test.describe("Projects page", () => {
     }
     await expect(extensions(page).locator("h3")).toHaveText(names.map((name) => new RegExp(`^${name}`)));
     await expect(extensions(page).locator("button:visible, [role=tab]")).toHaveCount(0);
-    // A dial with one number would speak for only one of the four.
+    // A dial with one number would speak for only one of them.
     await expect(installs(page)).toBeHidden();
     await context.close();
   });
@@ -453,7 +489,7 @@ test.describe("Projects page", () => {
     test(`a script that fails to load leaves the same plain content (${name(size)})`, async ({ page }) => {
       await page.route(/subpage-layout.*\.js$/, (route) => route.abort());
       await open(page, "/projekty/", size);
-      await expect(extensions(page).locator(".extension:visible")).toHaveCount(4);
+      await expect(extensions(page).locator(".extension:visible")).toHaveCount(names.length);
       await expect(extensions(page).locator("button:visible")).toHaveCount(0);
       await expect(installs(page)).toBeHidden();
     });
@@ -462,7 +498,7 @@ test.describe("Projects page", () => {
   for (const size of [phone, desktop]) {
     test(`an address with a project lands on its heading (${name(size)})`, async ({ page }) => {
       await open(page, "/projekty/#deskhand", size);
-      // The tabs hide three extensions above it once the script runs; the heading has to stay in view.
+      // The tabs hide two extensions above it once the script runs; the heading has to stay in view.
       await expect(extensions(page)).toHaveAttribute("data-tabs-ready", "");
       const heading = page.locator("#deskhand h2");
       await expect(heading).toBeInViewport({ ratio: 1 });
@@ -493,13 +529,13 @@ test.describe("Projects page", () => {
         for (const screen of await screens.all()) {
           expect(await screen.evaluate((element) => getComputedStyle(element).colorScheme)).toBe("dark");
         }
-        await tab(page, "CSS Calculations").click();
+        await tab(page, "Meta Music").click();
         const visible = (locator: Locator) => locator.filter({ visible: true }).all();
         const headings = await visible(screens.locator(":is(h2, h3)"));
         const body = [
           ...(await visible(screens.locator(":is(p:not(.app-links), small, [role=tab], code)"))),
           ...(await installs(page).locator(":is(.gv, .gl)").all()),
-          ...(await visible(page.locator(".road-content :is(.tech, .intro p:not(.app-links))"))),
+          ...(await visible(page.locator(".road-content :is(.tech, .intro p:not(.app-links), .contributions)"))),
         ];
         const texts = [
           // Large text (24 px, or 18.66 px bold) needs 3:1, smaller headings 4.5:1 like any text.
