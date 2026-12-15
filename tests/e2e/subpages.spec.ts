@@ -338,8 +338,6 @@ test.describe("Projects page", () => {
     for (const id of ["deskhand", "teziovsky-utilities", "mniejsze-rzeczy"]) {
       await expect(page.locator(`section#${id} :is(img, picture, .shot)`), id).toHaveCount(0);
     }
-    await tab(page, "Meta Music").click();
-    await expect(page.locator("[role=tabpanel]:visible :is(img, picture, .shot)")).toHaveCount(0);
     await expect(page.locator("main")).not.toContainText("Tu trafi");
     // The old screenshot of Meta Music must never come back.
     expect(await (await page.request.get("/projekty/")).text()).not.toMatch(/meta.music\.(webp|png|jpe?g|avif)/i);
@@ -348,8 +346,8 @@ test.describe("Projects page", () => {
   test("the shots are optimised pictures", async ({ page }) => {
     await open(page, "/projekty/", desktop);
     const shots = page.locator("main picture");
-    // Wayfold in the browser and on the iPhone, Raydocs and inFakt.
-    await expect(shots).toHaveCount(4);
+    // Wayfold in the browser and on the iPhone, and the three extensions.
+    await expect(shots).toHaveCount(5);
     for (const picture of await shots.all()) {
       await expect(picture.locator('source[type="image/avif"]')).toHaveCount(1);
       await expect(picture.locator("img")).toHaveAttribute("alt", /\S/);
@@ -383,6 +381,25 @@ test.describe("Projects page", () => {
       });
     }
   });
+
+  for (const width of [320, 390, 899, 1024, 1199, 1200, 1440, 1920, 2560]) {
+    test(`the shot of an extension declares the width it is drawn at (${width} px)`, async ({ page }) => {
+      await open(page, "/projekty/", { width, height: 900 });
+      await expect(extensions(page)).toHaveAttribute("data-tabs-ready", "");
+      const { drawn, declared } = await extensions(page)
+        .locator(".shot:visible")
+        .evaluate((img: HTMLImageElement) => {
+          const size = img.sizes.split(/,\s*(?![^()]*\))/).map((part) => /^(\(.+?\))?\s*(.+)$/.exec(part.trim()));
+          const match = size.find((part) => part && (!part[1] || matchMedia(part[1]).matches));
+          const probe = document.createElement("div");
+          probe.style.cssText = `position: absolute; width: ${match?.[2]}`;
+          document.body.append(probe);
+          return { drawn: img.getBoundingClientRect().width, declared: probe.getBoundingClientRect().width };
+        });
+      expect(drawn).toBeGreaterThan(200);
+      expect(Math.abs(declared - drawn)).toBeLessThan(6);
+    });
+  }
 
   test("choosing inFakt shows its installs and its description", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });

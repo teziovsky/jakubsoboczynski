@@ -134,6 +134,7 @@ const { title, description, heading, lead, links, contributions } = page.data;
           </div>
           {extensions.map(({ id, name, installsText, shot, Content }) => (
             <section id={`extension-${id}`} class="extension" data-tab-panel={id}>
+              {/* The default quality leaves blotches in the dark gradients of the shots. */}
               {shot && (
                 <Picture
                   src={shot.src}
@@ -141,8 +142,9 @@ const { title, description, heading, lead, links, contributions } = page.data;
                   class="shot"
                   formats={["avif", "webp"]}
                   fallbackFormat="webp"
-                  widths={[400, 660, 900, 1200]}
-                  sizes="(min-width: 900px) 660px, calc(100vw - 56px)"
+                  quality={75}
+                  widths={[400, 660, 900, 1200, 1500]}
+                  sizes="(min-width: 1440px) calc(100vw - 818px), (min-width: 900px) calc(67.4vw - 348px), calc(100vw - 56px)"
                 />
               )}
               <h3>
@@ -335,10 +337,11 @@ const { title, description, heading, lead, links, contributions } = page.data;
         width: calc(100% + 28px);
         height: auto;
         margin: 0 -14px;
-        aspect-ratio: 1200 / 753;
-        border-radius: 11px;
+        aspect-ratio: 1496 / 946;
+        /* The corners of a Raycast window: they scale with the shot and hide what was behind them. */
+        border-radius: 3.6% / 5.7%;
+        box-shadow: 0 0 0 1px #ffffff24;
         object-fit: cover;
-        background: #131417;
       }
 
       & h3 {
