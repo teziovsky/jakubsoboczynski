@@ -335,9 +335,7 @@ test.describe("Projects page", () => {
 
   test("a project without a shot has no frame for one", async ({ page }) => {
     await open(page, "/projekty/", desktop);
-    for (const id of ["deskhand", "teziovsky-utilities", "mniejsze-rzeczy"]) {
-      await expect(page.locator(`section#${id} :is(img, picture, .shot)`), id).toHaveCount(0);
-    }
+    await expect(page.locator("section#mniejsze-rzeczy :is(img, picture, .shot)")).toHaveCount(0);
     await expect(page.locator("main")).not.toContainText("Tu trafi");
     // The old screenshot of Meta Music must never come back.
     expect(await (await page.request.get("/projekty/")).text()).not.toMatch(/meta.music\.(webp|png|jpe?g|avif)/i);
@@ -346,8 +344,8 @@ test.describe("Projects page", () => {
   test("the shots are optimised pictures", async ({ page }) => {
     await open(page, "/projekty/", desktop);
     const shots = page.locator("main picture");
-    // Wayfold in the browser and on the iPhone, and the three extensions.
-    await expect(shots).toHaveCount(5);
+    // Wayfold in the browser and on the iPhone, the three extensions, Deskhand and Teziovsky Utilities.
+    await expect(shots).toHaveCount(7);
     for (const picture of await shots.all()) {
       await expect(picture.locator('source[type="image/avif"]')).toHaveCount(1);
       await expect(picture.locator("img")).toHaveAttribute("alt", /\S/);
@@ -382,22 +380,41 @@ test.describe("Projects page", () => {
     }
   });
 
+  /** The width of a picture on the page and the one its `sizes` promises to the browser. */
+  const widths = (shot: Locator) =>
+    shot.evaluate((img: HTMLImageElement) => {
+      const size = img.sizes.split(/,\s*(?![^()]*\))/).map((part) => /^(\(.+?\))?\s*(.+)$/.exec(part.trim()));
+      const match = size.find((part) => part && (!part[1] || matchMedia(part[1]).matches));
+      const probe = document.createElement("div");
+      probe.style.cssText = `position: absolute; width: ${match?.[2]}`;
+      document.body.append(probe);
+      return { drawn: img.getBoundingClientRect().width, declared: probe.getBoundingClientRect().width };
+    });
+
   for (const width of [320, 390, 899, 1024, 1199, 1200, 1440, 1920, 2560]) {
-    test(`the shot of an extension declares the width it is drawn at (${width} px)`, async ({ page }) => {
+    test(`the shots of extensions and apps declare the width they are drawn at (${width} px)`, async ({ page }) => {
       await open(page, "/projekty/", { width, height: 900 });
       await expect(extensions(page)).toHaveAttribute("data-tabs-ready", "");
-      const { drawn, declared } = await extensions(page)
-        .locator(".shot:visible")
-        .evaluate((img: HTMLImageElement) => {
-          const size = img.sizes.split(/,\s*(?![^()]*\))/).map((part) => /^(\(.+?\))?\s*(.+)$/.exec(part.trim()));
-          const match = size.find((part) => part && (!part[1] || matchMedia(part[1]).matches));
-          const probe = document.createElement("div");
-          probe.style.cssText = `position: absolute; width: ${match?.[2]}`;
-          document.body.append(probe);
-          return { drawn: img.getBoundingClientRect().width, declared: probe.getBoundingClientRect().width };
-        });
-      expect(drawn).toBeGreaterThan(200);
-      expect(Math.abs(declared - drawn)).toBeLessThan(6);
+      const shots = [
+        extensions(page).locator(".shot:visible"),
+        ...["deskhand", "teziovsky-utilities"].map((id) => page.locator(`#${id} .shot`)),
+      ];
+      for (const shot of shots) {
+        const { drawn, declared } = await widths(shot);
+        expect(drawn).toBeGreaterThan(200);
+        expect(Math.abs(declared - drawn)).toBeLessThan(6);
+      }
+    });
+  }
+
+  for (const width of [900, 1440, 2560]) {
+    test(`the headings under the two app windows line up (${width} px)`, async ({ page }) => {
+      await open(page, "/projekty/", { width, height: 900 });
+      const [left, right] = await Promise.all([
+        box(page.locator("#deskhand h2")),
+        box(page.locator("#teziovsky-utilities h2")),
+      ]);
+      expect(Math.abs(left.top - right.top)).toBeLessThan(1);
     });
   }
 
@@ -523,15 +540,18 @@ test.describe("Projects page", () => {
     });
   }
 
-  test("from 900 px an address with a project leaves room above its heading", async ({ page }) => {
-    await open(page, "/projekty/#deskhand", desktop);
-    await expect(extensions(page)).toHaveAttribute("data-tabs-ready", "");
-    const heading = page.locator("#deskhand h2");
-    await expect(heading).toBeInViewport({ ratio: 1 });
-    const { top } = await box(heading);
-    expect(top).toBeGreaterThanOrEqual(24);
-    expect(top).toBeLessThanOrEqual(64);
-  });
+  for (const size of [desk, desktop, { width: 1920, height: 950 }, { width: 2560, height: 1300 }]) {
+    test(`an address with a project leaves room above its window and shows its heading (${name(size)})`, async ({
+      page,
+    }) => {
+      await open(page, "/projekty/#deskhand", size);
+      await expect(extensions(page)).toHaveAttribute("data-tabs-ready", "");
+      await expect(page.locator("#deskhand h2")).toBeInViewport({ ratio: 1 });
+      const { top } = await box(page.locator("#deskhand .shot"));
+      expect(top).toBeGreaterThanOrEqual(24);
+      expect(top).toBeLessThanOrEqual(64);
+    });
+  }
 
   for (const colorScheme of ["dark", "light"] as const) {
     for (const size of [phone, desktop]) {

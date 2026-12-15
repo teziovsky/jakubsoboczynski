@@ -171,8 +171,9 @@ const { title, description, heading, lead, links, contributions } = page.data;
                   class="shot"
                   formats={["avif", "webp"]}
                   fallbackFormat="webp"
-                  widths={[400, 600, 900]}
-                  sizes="(min-width: 900px) 450px, calc(100vw - 48px)"
+                  quality={75}
+                  widths={[400, 600, 900, 1200, 1800]}
+                  sizes="(min-width: 1440px) calc(50vw - 187px), (min-width: 900px) calc(32.4vw + 66px), calc(100vw - 48px)"
                 />
               )}
               <h2 id={`${app.id}-heading`}>{app.name}</h2>
@@ -369,7 +370,6 @@ const { title, description, heading, lead, links, contributions } = page.data;
         width: 100%;
         height: auto;
         margin-bottom: 22px;
-        border-radius: 11px;
       }
     }
 
@@ -458,6 +458,13 @@ const { title, description, heading, lead, links, contributions } = page.data;
       & .halves,
       & .smaller {
         padding-inline: 0;
+      }
+
+      /* Windows of different proportions stand on one line, so the headings below them line up. */
+      & .halves .shot {
+        aspect-ratio: 1796 / 1276;
+        object-fit: contain;
+        object-position: bottom;
       }
 
       /* On the left side of the road, clear of its centre line. */
