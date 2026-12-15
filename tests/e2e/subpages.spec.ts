@@ -279,7 +279,7 @@ test.describe("Projects page", () => {
       "Mniejsze rzeczy",
     ]);
     await expect(page.locator("main h1")).toHaveCount(1);
-    await expect(page.locator("#mniejsze-rzeczy h3")).toHaveText(["One Hunter dla edytora Zed", "vps"]);
+    await expect(page.locator("#mniejsze-rzeczy h3")).toHaveText(["One Hunter dla edytora Zed", "VPS"]);
     // Each section is named by its heading; the Raycast one takes it from the page's MDX.
     for (const [id, heading] of [
       ["wayfold", "Wayfold"],
@@ -317,7 +317,7 @@ test.describe("Projects page", () => {
       "teziovsky-utilities": [["Kod na GitHubie", "https://github.com/teziovsky/mac-teziovsky-utilities"]],
       "mniejsze-rzeczy": [
         ["One Hunter dla edytora Zed", "https://github.com/teziovsky/zed-one-hunter-theme"],
-        ["vps", "https://github.com/teziovsky/vps"],
+        ["VPS", "https://github.com/teziovsky/vps"],
       ],
     };
     for (const [id, links] of Object.entries(hrefs)) {
