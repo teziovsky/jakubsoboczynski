@@ -436,7 +436,9 @@ test.describe("Projects page", () => {
     const panel = extensions(page).getByRole("tabpanel");
     await expect(panel).toHaveCount(1);
     await expect(panel).toHaveAccessibleName("inFakt");
-    await expect(panel).toContainText("Wystawia faktury i wyszukuje klientów w polskim serwisie inFakt.");
+    await expect(panel).toContainText(
+      "Wystawia faktury w polskim serwisie inFakt, wysyła je do KSeF i pobiera w PDF. Wyszukuje też faktury i klientów.",
+    );
     await expect(panel.locator("h3")).toHaveText(/^inFakt\s*ponad \d+$/);
   });
 
