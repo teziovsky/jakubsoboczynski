@@ -79,14 +79,18 @@ const { title, description, heading, lead, links } = page.data;
         </div>
         {app.shot && (
           <div class="pictures">
+            {/*
+              The box is 54 to 57 % of a wide window and 440 px high (300 px on a phone). The shot covers it, so it is
+              drawn at least 704 px wide (480 px on a phone), even where the box is narrower.
+            */}
             <Picture
               src={app.shot.src}
               alt={app.shot.alt}
               class="web"
               formats={["avif", "webp"]}
               fallbackFormat="webp"
-              widths={[480, 720, 960, 1380]}
-              sizes="(min-width: 900px) 690px, calc(100vw - 40px)"
+              widths={[480, 720, 960, 1440, 1920, 2560]}
+              sizes="(min-width: 900px) max(704px, calc(56.8vw - 127px)), max(480px, calc(100vw - 40px))"
               loading="eager"
             />
             {app.phoneShot && (

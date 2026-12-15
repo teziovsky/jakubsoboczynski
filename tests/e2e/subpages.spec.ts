@@ -351,6 +351,34 @@ test.describe("Projects page", () => {
     }
   });
 
+  test.describe("on a Retina screen", () => {
+    test.use({ deviceScaleFactor: 2 });
+
+    for (const size of [phone, desk, desktop, { width: 1920, height: 950 }, { width: 2560, height: 1300 }]) {
+      test(`the shot of Wayfold has a pixel for every pixel of the screen (${name(size)})`, async ({ page }) => {
+        await open(page, "/projekty/", size);
+        const image = page.locator(".app-screen .web");
+        await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && !!img.currentSrc)).toBe(true);
+        const { file, shown, largest } = await image.evaluate((img: HTMLImageElement) => {
+          const files = [...(img.closest("picture")?.querySelectorAll("source, img") ?? [])]
+            .flatMap((element) => (element.getAttribute("srcset") ?? "").split(", "))
+            .map((candidate) => candidate.trim().split(" "))
+            .map(([url = "", width = ""]) => ({ url: new URL(url, location.href).href, width: parseInt(width) }));
+          const { width, height } = img.getBoundingClientRect();
+          return {
+            file: files.find(({ url }) => url === img.currentSrc)?.width ?? 0,
+            largest: Math.max(...files.map(({ width }) => width).filter(Number.isFinite)),
+            // The shot covers its box, so a tall box shows it wider than the box.
+            shown: Math.max(width, (height * Number(img.getAttribute("width"))) / Number(img.getAttribute("height"))),
+          };
+        });
+        // The shot is 2560 px wide, a little less than the widest windows could show.
+        expect(largest).toBe(2560);
+        expect(file).toBeGreaterThanOrEqual(Math.min(largest, Math.floor(shown * 2)));
+      });
+    }
+  });
+
   test("choosing inFakt shows its installs and its description", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page, "/projekty/", desktop);
