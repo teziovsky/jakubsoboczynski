@@ -88,10 +88,10 @@ test.describe("Wayfold page", () => {
       "Co dalej",
     ]);
     await expect(page.locator("main h1")).toHaveCount(1);
-    await expect(page).toHaveTitle("Jak powstał Wayfold, mapa podróży w App Store");
+    await expect(page).toHaveTitle("Jak powstał Wayfold, mapa podróży na iPhone’a i Androida");
   });
 
-  test("buttons lead to the demo, the App Store and Wayfold", async ({ page }) => {
+  test("buttons lead to the demo, both stores and Wayfold", async ({ page }) => {
     await open(page, "/wayfold/", desktop);
     const main = page.locator("main");
     await expect(main.getByRole("link", { name: "Wypróbuj demo" })).toHaveAttribute(
@@ -101,6 +101,10 @@ test.describe("Wayfold page", () => {
     await expect(main.getByRole("link", { name: "Pobierz z App Store" })).toHaveAttribute(
       "href",
       "https://apps.apple.com/app/id6838489780",
+    );
+    await expect(main.getByRole("link", { name: "Pobierz z Google Play" })).toHaveAttribute(
+      "href",
+      "https://play.google.com/store/apps/details?id=com.teziovsky.wayfold",
     );
     await expect(main.getByRole("link", { name: "Otwórz Wayfold" })).toHaveAttribute("href", "https://wayfold.pl");
     // The contact is only in the footer.
@@ -153,10 +157,14 @@ test.describe("Wayfold page", () => {
       await expect(gauge(page).locator(".gv")).toHaveText("74");
       await expect(gauge(page).locator(".gl")).toHaveText("dni do App Store");
 
-      await scrollToShare(page.locator("li", { hasText: "8 grudnia" }), 0.35);
+      await scrollToShare(page.locator("li", { hasText: /\b8 grudnia/ }), 0.48);
       await expect(gauge(page).locator(".gl")).toHaveText("dzień drogi");
       await expect(gauge(page).locator(".gv")).toHaveText("74");
-      await expect(page.locator("li", { hasText: "8 grudnia" })).toHaveAttribute("data-reading", "");
+      await expect(page.locator("li", { hasText: /\b8 grudnia/ })).toHaveAttribute("data-reading", "");
+
+      await scrollToShare(page.locator("li", { hasText: "18 grudnia" }), 0.35);
+      await expect(gauge(page).locator(".gv")).toHaveText("84");
+      await expect(page.locator("li", { hasText: "18 grudnia" })).toHaveAttribute("data-reading", "");
 
       await scrollToShare(page.locator("main h2", { hasText: "Jedna decyzja" }), 0.35);
       await expect(gauge(page).locator(".gv")).toHaveText("270");
@@ -244,7 +252,7 @@ test.describe("Wayfold page", () => {
         await open(page, "/wayfold/", size);
         await page.waitForLoadState("networkidle");
         // A step in the middle and the last one.
-        for (const text of ["3 października", "8 grudnia"]) {
+        for (const text of ["3 października", "18 grudnia"]) {
           await scrollToShare(page.locator("li", { hasText: text }), 0.45);
           const step = page.locator("li[data-reading] h3");
           await expect(step).toContainText(text);
@@ -307,6 +315,7 @@ test.describe("Projects page", () => {
         ["Zobacz, jak powstał", "/wayfold/"],
         ["Demo", "https://app.wayfold.pl/?demo=1&lang=pl"],
         ["App Store", "https://apps.apple.com/app/id6838489780"],
+        ["Google Play", "https://play.google.com/store/apps/details?id=com.teziovsky.wayfold"],
       ],
       "rozszerzenia-raycast": [
         ["Zobacz w sklepie Raycast", "https://www.raycast.com/teziovsky"],

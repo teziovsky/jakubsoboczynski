@@ -46,6 +46,9 @@ test("all targets match the design", async ({ page }) => {
 
   expect(await href("Wypróbuj demo Wayfold")).toBe("https://app.wayfold.pl/?demo=1&lang=pl");
   expect(await href("Pobierz z App Store")).toBe("https://apps.apple.com/app/id6838489780");
+  expect(await href("Pobierz z Google Play")).toBe(
+    "https://play.google.com/store/apps/details?id=com.teziovsky.wayfold",
+  );
   expect(await href("Zobacz, jak powstał")).toBe("/wayfold/");
   expect(await href("Całe doświadczenie")).toBe("/o-mnie/");
   expect(await href("Wszystkie projekty")).toBe("/projekty/");
@@ -72,7 +75,7 @@ test("the two cockpit-omitted sentences are marked", async ({ page }) => {
   await page.goto("/");
   const marked = await page.locator("p.road-only").allTextContents();
   expect(marked.map(normalize)).toEqual([
-    "Działa na iPhonie i w przeglądarce. Wersja na Androida jest w przygotowaniu.",
+    "Działa na iPhonie, Androidzie i w przeglądarce.",
     "Programuję zawodowo od 2021 roku.",
   ]);
 });
@@ -122,7 +125,7 @@ test("the English homepage has the English demo, screenshot and road-only senten
   await expect(img).toHaveAttribute("alt", "The Wayfold travel map, web version");
   const marked = await page.locator("p.road-only").allTextContents();
   expect(marked.map(normalize)).toEqual([
-    "It works on iPhone and in the browser. An Android version is in the works.",
+    "It works on iPhone, Android and in the browser.",
     "I’ve been coding professionally since 2021.",
   ]);
   await expect(page.locator("#doswiadczenie").getByRole("link", { name: "Full work history" })).toHaveAttribute(

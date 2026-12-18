@@ -1,14 +1,14 @@
 # Jakub Soboczyński
 
-> Programista, który buduje aplikacje webowe i mobilne od pierwszego ekranu po wdrożenie. Specjalizuje się w Vue i Nuxt. Autor Wayfold, mapy podróży w App Store.
+> Programista, który buduje aplikacje webowe i mobilne od pierwszego ekranu po wdrożenie. Specjalizuje się w Vue i Nuxt. Autor Wayfold, mapy podróży w App Store i Google Play.
 
-A developer who builds web and mobile apps from the first screen to launch. Specializes in Vue and Nuxt. Creator of Wayfold, a travel map on the App Store.
+A developer who builds web and mobile apps from the first screen to launch. Specializes in Vue and Nuxt. Creator of Wayfold, a travel map on the App Store and Google Play.
 
 ## Strony
 
-- [Strona główna](https://jakubsoboczynski.pl/): Buduję aplikacje webowe i mobilne, od pierwszego ekranu po wdrożenie. Specjalizuję się w Vue i Nuxt. Zobacz Wayfold, moją mapę podróży w App Store.
-- [Jak powstał Wayfold](https://jakubsoboczynski.pl/wayfold/): Od pierwszego szkicu do App Store w niecałe 11 tygodni. Jak zaprojektowałem i zbudowałem mapę podróży na iPhone’a i do przeglądarki.
-- [Projekty](https://jakubsoboczynski.pl/projekty/): Mapa podróży w App Store, pięć rozszerzeń Raycast i natywne aplikacje na macOS. Projekty, które zaprojektowałem i zbudowałem.
+- [Strona główna](https://jakubsoboczynski.pl/): Buduję aplikacje webowe i mobilne, od pierwszego ekranu po wdrożenie. Specjalizuję się w Vue i Nuxt. Zobacz Wayfold, moją mapę podróży w App Store i Google Play.
+- [Jak powstał Wayfold](https://jakubsoboczynski.pl/wayfold/): Od pierwszego szkicu do App Store w niecałe 11 tygodni. Jak zaprojektowałem i zbudowałem mapę podróży na iPhone’a, Androida i do przeglądarki.
+- [Projekty](https://jakubsoboczynski.pl/projekty/): Mapa podróży w App Store i Google Play, pięć rozszerzeń Raycast i natywne aplikacje na macOS. Projekty, które zaprojektowałem i zbudowałem.
 - [O mnie](https://jakubsoboczynski.pl/o-mnie/): Programista specjalizujący się w Vue i Nuxt. Doświadczenie, technologie i kilka słów o tym, jak pracuję.
 - [Uses](https://jakubsoboczynski.pl/uses/): Sprzęt, programy i narzędzia, z których korzystam na co dzień jako programista na macOS.
 
@@ -22,7 +22,7 @@ A developer who builds web and mobile apps from the first screen to launch. Spec
 
 ## Apps
 
-- [Wayfold](https://wayfold.pl/en): Travel map app for iOS and the web; available on the [App Store](https://apps.apple.com/app/id6838489780), coming soon to Google Play
+- [Wayfold](https://wayfold.pl/en): Travel map app for iOS, Android and the web; available on the [App Store](https://apps.apple.com/app/id6838489780) and [Google Play](https://play.google.com/store/apps/details?id=com.teziovsky.wayfold)
 
 ## Optional
 
