@@ -41,3 +41,12 @@ export type PanoramaSource = { query?: string; dark: string; light: string };
  */
 export const panoramaPreload = (sources: PanoramaSource[]): string =>
   `(()=>{const p=${JSON.stringify(sources)}.find(s=>!s.query||matchMedia(s.query).matches);if(!p)return;const l=document.createElement("link");l.rel="preload";l.as="image";l.type="image/avif";l.fetchPriority="high";l.href=document.documentElement.dataset.theme==="light"?p.light:p.dark;document.head.append(l)})()`;
+
+/** The token of the site in Cloudflare Web Analytics; it is public, every page shows it. */
+const ANALYTICS_TOKEN = "63c96f525bd5458a89f924bbb63ea708";
+
+/**
+ * Cloudflare Web Analytics (no cookies), only on the published site, so local builds, previews and tests count
+ * no visits. Cloudflare's automatic setup does not inject the beacon into pages served by Workers.
+ */
+export const analyticsScript = `if(location.hostname==="jakubsoboczynski.pl"){const b=document.createElement("script");b.type="module";b.src="https://static.cloudflareinsights.com/beacon.min.js";b.dataset.cfBeacon=${JSON.stringify(JSON.stringify({ token: ANALYTICS_TOKEN }))};document.head.append(b)}`;

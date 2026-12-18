@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /*
- * What the built site publishes (dist, from `pnpm run build`): no analytics, no placeholders of the drafts and
- * nothing left of the old site.
+ * What the built site publishes (dist, from `pnpm run build`): Cloudflare Web Analytics on every page, none of
+ * the old analytics, no placeholders of the drafts and nothing left of the old site.
  */
 const dist = fileURLToPath(new URL("../../dist/", import.meta.url));
 
@@ -69,6 +69,15 @@ describe("the built site", () => {
       expect(existsSync(join(dist, to ?? "")), to).toBe(true);
       expect(status).toBe("301");
     }
+  });
+
+  it("loads Cloudflare Web Analytics on every page", () => {
+    const pages = files.filter((file) => file.endsWith(".html"));
+    expect(pages.length).toBeGreaterThan(0);
+    const without = pages.filter(
+      (file) => !readFileSync(join(dist, file), "utf8").includes("static.cloudflareinsights.com/beacon.min.js"),
+    );
+    expect(without).toEqual([]);
   });
 
   it("has no pictures of the old project pages", () => {

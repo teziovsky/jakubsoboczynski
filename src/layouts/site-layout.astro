@@ -3,7 +3,7 @@ import { SEO } from "astro-seo";
 import { Font } from "astro:assets";
 
 import { getLang, getLanguageAlternates } from "@/i18n/utils";
-import { type PanoramaSource, headScript, homeHeadScript, panoramaPreload } from "@/lib/head-script";
+import { type PanoramaSource, analyticsScript, headScript, homeHeadScript, panoramaPreload } from "@/lib/head-script";
 import { jsonLd, structuredData } from "@/lib/structured-data";
 import "@/styles/site.css";
 
@@ -43,7 +43,7 @@ const {
 const site = new URL("/", Astro.site).href;
 const canonicalURL = new URL(url.pathname, site);
 const absoluteImage = new URL(image, site).href;
-const inline = [cockpit ? homeHeadScript : headScript, panoramas && panoramaPreload(panoramas)]
+const inline = [cockpit ? homeHeadScript : headScript, panoramas && panoramaPreload(panoramas), analyticsScript]
   .filter(Boolean)
   .join(";");
 const data = noindex ? undefined : jsonLd(structuredData({ lang, site, url: canonicalURL.href, title, description }));

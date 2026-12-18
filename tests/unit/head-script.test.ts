@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { headScript, homeHeadScript, panoramaPreload } from "@/lib/head-script";
+import { analyticsScript, headScript, homeHeadScript, panoramaPreload } from "@/lib/head-script";
 import { COCKPIT_QUERY, LAYOUT_EVENT, WIDE_QUERY } from "@/scripts/layout";
 
 type Storage = { getItem: (key: string) => string | null };
@@ -169,5 +169,32 @@ describe("panoramaPreload", () => {
 
   it("asks for exactly one", () => {
     expect(preload("light", [COCKPIT_QUERY, WIDE_QUERY])).toHaveLength(1);
+  });
+});
+
+describe("analyticsScript", () => {
+  /** Runs the script at a host name and returns the scripts it added to <head>. */
+  function load(hostname: string) {
+    const added: { type: string; src: string; dataset: Record<string, string> }[] = [];
+    const document = {
+      createElement: () => ({ type: "", src: "", dataset: {} }),
+      head: { append: (element: (typeof added)[number]) => void added.push(element) },
+    };
+    new Function("document", "location", analyticsScript)(document, { hostname });
+    return added;
+  }
+
+  it("loads the Cloudflare beacon on the published site", () => {
+    const [beacon, ...rest] = load("jakubsoboczynski.pl");
+    expect(rest).toEqual([]);
+    expect(beacon?.type).toBe("module");
+    expect(beacon?.src).toBe("https://static.cloudflareinsights.com/beacon.min.js");
+    expect(JSON.parse(beacon?.dataset["cfBeacon"] ?? "")).toEqual({ token: "63c96f525bd5458a89f924bbb63ea708" });
+  });
+
+  it("sends nothing from local builds, tests and previews", () => {
+    for (const hostname of ["localhost", "127.0.0.1", "192.168.1.101", "jakubsoboczynski.workers.dev"]) {
+      expect(load(hostname), hostname).toEqual([]);
+    }
   });
 });
