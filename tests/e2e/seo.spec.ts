@@ -25,15 +25,21 @@ function pageMeta(lang: Lang, file: string): PageMeta {
 
 /**
  * The pages on the new layout in both languages, with their data file and share image. The image of the Wayfold
- * page shows its heading, so that is its alt text; the general one shows the name.
+ * page shows its heading and a note under it, so that is its alt text; the general one shows the name.
  */
-const pages: { path: string; lang: Lang; file: string; image: string; imageAlt?: "heading" }[] = (
+const pages: { path: string; lang: Lang; file: string; image: string; imageAlt?: string }[] = (
   ["pl", "en"] as const
 ).flatMap((lang) => {
   const prefix = lang === "pl" ? "" : "/en";
   return [
     { path: `${prefix}/`, lang, file: "index", image: `/og/${lang}/default.png` },
-    { path: `${prefix}/wayfold/`, lang, file: "wayfold", image: `/og/${lang}/wayfold.png`, imageAlt: "heading" },
+    {
+      path: `${prefix}/wayfold/`,
+      lang,
+      file: "wayfold",
+      image: `/og/${lang}/wayfold.png`,
+      imageAlt: lang === "pl" ? "Teraz na iPhonie i Androidzie" : "Now on iPhone and Android",
+    },
     { path: `${prefix}/projekty/`, lang, file: "projekty", image: `/og/${lang}/default.png` },
     { path: `${prefix}/o-mnie/`, lang, file: "o-mnie", image: `/og/${lang}/default.png` },
     { path: `${prefix}/uses/`, lang, file: "uses", image: `/og/${lang}/default.png` },
@@ -90,7 +96,7 @@ test.describe("page metadata", () => {
       expect(await meta(page, 'meta[name="twitter:image"]')).toBe(`${site}${image}`);
       expect(await meta(page, 'meta[property="og:image:width"]')).toBe("1200");
       expect(await meta(page, 'meta[property="og:image:height"]')).toBe("630");
-      const alt = imageAlt === "heading" ? heading : "Jakub Soboczyński";
+      const alt = imageAlt ? `${heading}. ${imageAlt}` : "Jakub Soboczyński";
       await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", alt);
       await expect(page.locator('meta[name="twitter:image:alt"]')).toHaveAttribute("content", alt);
       expect(await pngSize(request, image)).toEqual({ width: 1200, height: 630 });

@@ -5,11 +5,12 @@ import AppLinks from "@/components/shared/app-links.astro";
 import Gauge from "@/components/shared/gauge.astro";
 import RoadSign from "@/components/shared/road-sign.astro";
 import SubpageLayout from "@/components/site/subpage-layout.astro";
-import { getLang } from "@/i18n/utils";
+import { getLang, useTranslations } from "@/i18n/utils";
 import type { GaugeFace } from "@/lib/gauge-state";
 import { fixOrphans } from "@/lib/typography";
 
 const lang = getLang(Astro.url);
+const t = useTranslations(lang);
 const page = await getEntry("page", `${lang}/wayfold`);
 if (!page) throw new Error(`Missing Wayfold page content for "${lang}"`);
 
@@ -42,7 +43,7 @@ const { title, description, heading, lead, links } = page.data;
   title={title}
   description={description}
   image={`/og/${lang}/wayfold.png`}
-  imageAlt={heading}
+  imageAlt={`${heading}. ${t("wayfold.share-note")}`}
   current="wayfold"
 >
   <Fragment slot="hero">

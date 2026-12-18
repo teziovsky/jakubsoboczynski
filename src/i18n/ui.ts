@@ -13,6 +13,9 @@ export const ui = {
     "projects.installs": "instalacji",
     "projects.smaller": "Mniejsze rzeczy",
 
+    // Under the heading in the share image of the Wayfold page (../jakubsoboczynski-media/og-src/wayfold.html).
+    "wayfold.share-note": "Teraz na iPhonie i Androidzie",
+
     "nav.aria-label": "Menu główne",
     "nav.wayfold": "Wayfold",
     "nav.projects": "Projekty",
@@ -51,6 +54,8 @@ export const ui = {
     "projects.extensions.aria-label": "Extensions",
     "projects.installs": "installs",
     "projects.smaller": "Smaller projects",
+
+    "wayfold.share-note": "Now on iPhone and Android",
 
     "nav.aria-label": "Main menu",
     "nav.wayfold": "Wayfold",
