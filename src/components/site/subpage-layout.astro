@@ -22,7 +22,7 @@ export type Props = {
   imageAlt?: string | undefined;
   /** The 404 page (see SiteLayout). */
   noindex?: boolean | undefined;
-  /** The page being shown, marked in the header; the 404 page has none. */
+  /** The page being shown, marked in the header and the footer; the 404 page has none. */
   current?: HeaderProps["current"] | undefined;
   /** Added to the class of <body>, for rules of one page. */
   class?: string | undefined;
@@ -93,7 +93,7 @@ const panoramas: PanoramaSource[] = [
     </div>
   )}
 
-  <SiteFooter slot="footer" lang={lang} />
+  <SiteFooter slot="footer" lang={lang} current={current} />
 </SiteLayout>
 
 <script>

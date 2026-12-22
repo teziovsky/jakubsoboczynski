@@ -173,6 +173,10 @@
         transform-origin: 0 50%;
         transition: transform 0.25s cubic-bezier(0.3, 0.8, 0.4, 1);
       }
+
+      &[aria-current="page"]::after {
+        transform: scaleX(1);
+      }
     }
 
     & .pole,
@@ -429,6 +433,25 @@
         border-radius: 2px 0 0 2px;
         background: var(--zg);
         clip-path: polygon(0 0, calc(100% - 18.5px) 0, 100% 50%, calc(100% - 18.5px) 100%, 0 100%);
+      }
+    }
+
+    /* The page being shown: its sign is turned the other way and has its colours swapped. */
+    & .bottom nav a.sign[aria-current="page"] {
+      padding: 3px 20px 0 38px;
+      color: var(--zg);
+
+      & .board {
+        background: #fff;
+        transform: scaleX(-1);
+
+        &::before {
+          background: var(--zg);
+        }
+
+        &::after {
+          background: #fff;
+        }
       }
     }
   }

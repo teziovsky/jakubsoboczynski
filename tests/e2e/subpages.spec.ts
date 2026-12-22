@@ -1369,6 +1369,28 @@ for (const { path, lang, current, other } of subpages) {
       await expect(visor(page).locator("[hreflang]")).toHaveCount(0);
     });
 
+    test(`${current ? "the current page is" : "no page is"} marked in the footer`, async ({ page }) => {
+      await open(page, path, desk);
+      const marked = page.locator("footer nav [aria-current]");
+      await expect(marked).toHaveCount(current ? 1 : 0);
+      if (!current) return;
+      await expect(marked).toHaveAttribute("aria-current", "page");
+      await expect(marked).toHaveText(current);
+
+      // On a phone its sign points the other way than the rest.
+      await page.setViewportSize(phone);
+      const turned = await page
+        .locator("footer .board")
+        .evaluateAll((boards) => boards.map((board) => new DOMMatrix(getComputedStyle(board).transform).a));
+      expect(turned.filter((scale) => scale === -1)).toHaveLength(1);
+      await expect(marked.locator(".board")).toHaveCSS("transform", "matrix(-1, 0, 0, 1, 0, 0)");
+      for (const colorScheme of ["dark", "light"] as const) {
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await marked.scrollIntoViewIfNeeded();
+        expect(await contrastBehindText(page, marked.locator(".label")), colorScheme).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
     test("the language link points to the same page in the other language", async ({ page }) => {
       await open(page, path, desk);
       await expect(page.locator("html")).toHaveAttribute("lang", lang);

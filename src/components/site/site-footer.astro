@@ -9,8 +9,12 @@ import { getLocalizedPath, sitePages, useTranslations } from "@/i18n/utils";
 import { fixOrphans } from "@/lib/typography";
 import "@/styles/footer.css";
 
+import type { Props as HeaderProps } from "./site-header.astro";
+
 export type Props = {
   lang: Languages;
+  /** The page being shown, marked with `aria-current`. */
+  current?: HeaderProps["current"] | undefined;
 };
 
 /**
@@ -18,7 +22,7 @@ export type Props = {
  * 900 px, a landscape with signposts below it (footer.css). The contact is in the page once, and it is the
  * footer itself that the cockpit and the layouts below style.
  */
-const { lang } = Astro.props;
+const { lang, current } = Astro.props;
 const t = useTranslations(lang);
 const contact = await getEntry("home-section", `${lang}/contact`);
 if (!contact) throw new Error(`Missing contact content for "${lang}"`);
@@ -56,8 +60,8 @@ const nav = sitePages(lang);
     </a>
     <nav aria-label={t("footer.nav.aria-label")}>
       <i class="pole" aria-hidden="true"></i>
-      {nav.map(({ href, label }) => (
-        <a class="sign" href={href}>
+      {nav.map(({ id, href, label }) => (
+        <a class="sign" href={href} aria-current={id === current ? "page" : undefined}>
           <span class="board" aria-hidden="true" />
           <span class="label">{label}</span>
         </a>
