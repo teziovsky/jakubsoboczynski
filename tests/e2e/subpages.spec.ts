@@ -746,7 +746,11 @@ test.describe("About page", () => {
       "Informatyka, magister inżynier, Uniwersytet WSB Merito Poznań",
       "Specjalizacja: Internet Rzeczy",
     ]);
-    expect(await pieces(degrees.nth(1))).toEqual(["2017–2021", "Informatyka, inżynier, Uniwersytet WSB Merito Poznań"]);
+    expect(await pieces(degrees.nth(1))).toEqual([
+      "2017–2021",
+      "Informatyka, inżynier, Uniwersytet WSB Merito Poznań",
+      "Specjalizacja: e-commerce",
+    ]);
     await expect(page.locator("#z-czym-pracuje dt")).toHaveText(["Frontend", "Mobile i macOS", "Backend", "Wdrożenia"]);
     await expect(page.locator("#z-czym-pracuje dd").first()).toHaveText(
       "Vue, Nuxt, React, TanStack, Astro, TypeScript, Tailwind CSS",
