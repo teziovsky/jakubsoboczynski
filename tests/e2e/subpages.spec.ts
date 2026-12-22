@@ -682,11 +682,39 @@ test.describe("About page", () => {
     await expect(page.locator("#doswiadczenie > p").first()).toHaveText("Programuję zawodowo od 2021 roku.");
   });
 
-  test("jobs go from the newest start, each with its year", async ({ page }) => {
+  test("jobs that go on come before the ended one, each with its years", async ({ page }) => {
     await open(page, "/o-mnie/", desktop);
-    await expect(jobs(page).locator(".company")).toHaveText(["Serio Studio", "Air Analytics Tech IoT", "IDcom Group"]);
-    await expect(jobs(page).locator(".km")).toHaveText(["2024", "2022", "2021"]);
-    await expect(jobs(page).locator("h3").first()).toHaveText("Frontend Developer, Serio Studio");
+    await expect(jobs(page).locator(".company")).toHaveText(["Serio Studio", "IDcom Group", "Air Analytics Tech IoT"]);
+    await expect(jobs(page).locator(".km")).toHaveText(["od 2024", "od 2021", "2022–2023"]);
+    const lists = page.locator("#doswiadczenie ol.years");
+    await expect(lists).toHaveCount(2);
+    await expect(lists.nth(0)).toHaveAccessibleName("Obecnie");
+    await expect(lists.nth(0).locator(".company")).toHaveText(["Serio Studio", "IDcom Group"]);
+    await expect(lists.nth(1)).toHaveAccessibleName("Wcześniej");
+    await expect(lists.nth(1).locator(".company")).toHaveText(["Air Analytics Tech IoT"]);
+    await expect(jobs(page).locator("h4").first()).toHaveText("Frontend Developer, Serio Studio");
+  });
+
+  test("the English page groups the jobs the same way", async ({ page }) => {
+    await open(page, "/en/o-mnie/", desktop);
+    await expect(page.locator("#doswiadczenie h3")).toHaveText(["Now", "Earlier"]);
+    await expect(jobs(page).locator(".km")).toHaveText(["since 2024", "since 2021", "2022–2023"]);
+  });
+
+  test("the years of a job stay clear of its text and of the gauge", async ({ page }) => {
+    for (const path of ["/o-mnie/", "/en/o-mnie/"]) {
+      for (const width of [900, 1279, 1280, 1440]) {
+        await open(page, path, { width, height: 900 });
+        const aside = await box(page.locator(".road-aside .gauge"));
+        for (const job of await jobs(page).all()) {
+          const [sign, title] = await Promise.all([box(job.locator(".km")), box(job.locator("h4"))]);
+          expect(sign.left, `${path} ${width}`).toBeGreaterThanOrEqual(aside.right);
+          // On the middle line in a wide window, above the title in a narrower one.
+          if (width >= 1280) expect(sign.right, `${path} ${width}`).toBeLessThanOrEqual(title.left - 4);
+          else expect(sign.bottom, `${path} ${width}`).toBeLessThanOrEqual(title.top);
+        }
+      }
+    }
   });
 
   test("Serio Studio shows only its role, period, approved description and technologies", async ({ page }) => {
@@ -694,7 +722,7 @@ test.describe("About page", () => {
     const job = jobs(page).first();
     const texts = await pieces(job);
     expect(texts.toSpliced(4, 1)).toEqual([
-      "2024",
+      "od 2024",
       "Frontend Developer, Serio Studio",
       "kwiecień 2024 do dziś",
       "Rozwijam frontend czterech aplikacji w Vue 3 i TypeScripcie.",
@@ -747,8 +775,8 @@ test.describe("About page", () => {
       await page.clock.setFixedTime(new Date(at));
       await page.emulateMedia({ reducedMotion: "reduce" });
       await open(page, "/o-mnie/", desktop);
-      await scrollToShare(jobs(page).nth(2), 0.3);
-      await expect(jobs(page).nth(2)).toHaveAttribute("data-reading", "");
+      await scrollToShare(jobs(page).nth(1), 0.3);
+      await expect(jobs(page).nth(1)).toHaveAttribute("data-reading", "");
       await expect(gauge(page).locator(".gv")).toHaveText(years);
       await expect(gauge(page).locator(".gl")).toHaveText(label);
       await expect(gauge(page).locator("[data-gauge-readout]")).toHaveText(`${years} ${label}`);
@@ -762,7 +790,7 @@ test.describe("About page", () => {
       await open(page, "/o-mnie/", size);
       const steps: [Locator, string, string][] = [
         [jobs(page).nth(0), "2", "lata"],
-        [jobs(page).nth(1), "6", "miesięcy"],
+        [jobs(page).nth(2), "6", "miesięcy"],
         [page.locator("#wyksztalcenie li[data-gauge]"), "5", "lat studiów"],
         [page.locator("#z-czym-pracuje"), "5", "lat zawodowo"],
       ];
@@ -836,11 +864,11 @@ test.describe("About page", () => {
       await open(page, "/o-mnie/", desktop);
       await scrollToShare(jobs(page).nth(1), 0.3);
       const year = page.locator("li[data-reading] > .km");
-      await expect(year).toHaveText("2022");
+      await expect(year).toHaveText("od 2021");
       expect(await contrastBehindText(page, year)).toBeGreaterThanOrEqual(4.5);
       // And one that is not being read, in its light colours.
       const other = page.locator("#doswiadczenie li[data-gauge]:not([data-reading]) > .km").last();
-      await expect(other).toHaveText("2021");
+      await expect(other).toHaveText("2022–2023");
       expect(await contrastBehindText(page, other)).toBeGreaterThanOrEqual(4.5);
     });
   }
@@ -1273,6 +1301,8 @@ for (const { path, lang, current, other } of subpages) {
             })),
             ...[
               ...(await ends("li h3")),
+              ...(await ends("li h4")),
+              ...(await ends("h3.group")),
               ...(await ends("li p")),
               ...(await ends(".item h3")),
               ...(await ends(".item p")),

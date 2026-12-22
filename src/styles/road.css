@@ -293,7 +293,7 @@
     color: var(--hd);
   }
 
-  & .road-content h3 {
+  & .road-content :is(h3, h4) {
     margin: 0;
     font-size: 1.0588rem;
     font-weight: 600;
@@ -309,7 +309,7 @@
     margin-top: 14px;
   }
 
-  & .road-content h3 + p {
+  & .road-content :is(h3, h4) + p {
     margin-top: 4px;
   }
 
@@ -587,7 +587,7 @@
       font-size: 1.7895em;
     }
 
-    & .road-content h3 {
+    & .road-content :is(h3, h4) {
       font-size: 1.0526em;
     }
 

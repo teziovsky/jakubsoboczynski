@@ -30,8 +30,10 @@ const pageCollection = defineCollection({
       contributions: z.string().optional(),
       /** About page: the portrait beside the introduction; left out, the text takes its place. */
       photo: shot(image).optional(),
-      /** About page: the heading and the first sentence above the jobs (collection `job`). */
-      experience: z.object({ heading: z.string(), text: z.string().optional() }).optional(),
+      /** About page: the heading and the first sentence above the jobs (collection `job`), and their two groups. */
+      experience: z
+        .object({ heading: z.string(), text: z.string().optional(), current: z.string(), past: z.string() })
+        .optional(),
       /** About page: one school, its year on the road and its courses. */
       education: z
         .object({
@@ -62,6 +64,8 @@ const jobCollection = defineCollection({
     company: z.string(),
     /** The year it started, on the sign by the road. */
     year: z.number().int(),
+    /** The year it ended; without it the job goes on and stands among the current ones. */
+    until: z.number().int().optional(),
     /** Shown as written, e.g. "kwiecień 2024 do dziś". */
     period: z.string(),
     tech: z.array(z.string()).default([]),

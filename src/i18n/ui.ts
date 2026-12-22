@@ -9,6 +9,9 @@ export const defaultLang: Languages = "pl";
 
 export const ui = {
   pl: {
+    // On the year sign of a job that goes on: "od 2024".
+    "about.since": "od",
+
     "projects.extensions.aria-label": "Rozszerzenia",
     "projects.installs": "instalacji",
     "projects.smaller": "Mniejsze rzeczy",
@@ -51,6 +54,8 @@ export const ui = {
     "footer.nav.aria-label": "Strony",
   },
   en: {
+    "about.since": "since",
+
     "projects.extensions.aria-label": "Extensions",
     "projects.installs": "installs",
     "projects.smaller": "Smaller projects",

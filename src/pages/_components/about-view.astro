@@ -5,7 +5,7 @@ import AppLinks from "@/components/shared/app-links.astro";
 import Gauge from "@/components/shared/gauge.astro";
 import RoadSign from "@/components/shared/road-sign.astro";
 import SubpageLayout from "@/components/site/subpage-layout.astro";
-import { getLang } from "@/i18n/utils";
+import { getLang, useTranslations } from "@/i18n/utils";
 import type { GaugeFace } from "@/lib/gauge-state";
 import { fixOrphans } from "@/lib/typography";
 import AboutIntro from "@/pages/_components/about-intro.astro";
@@ -25,8 +25,19 @@ const jobs = await Promise.all(
     .map(async (entry) => ({ ...entry.data, Content: (await render(entry)).Content })),
 );
 
+// What goes on comes first: two jobs run side by side, which one list by the start year would hide.
+const jobGroups = [
+  { id: "obecnie", label: experience.current, jobs: jobs.filter(({ until }) => !until) },
+  { id: "wczesniej", label: experience.past, jobs: jobs.filter(({ until }) => until) },
+].filter((group) => group.jobs.length > 0);
+const since = useTranslations(lang)("about.since");
+
 // Every face once, in reading order: the jobs, the school, the years of work.
-const faces: GaugeFace[] = [...jobs.map(({ gauge }) => gauge), education.gauge, stack.gauge];
+const faces: GaugeFace[] = [
+  ...jobGroups.flatMap((group) => group.jobs.map(({ gauge }) => gauge)),
+  education.gauge,
+  stack.gauge,
+];
 const ids = faces.map(({ id }) => id);
 if (new Set(ids).size !== ids.length) throw new Error(`Gauge faces of the About page repeat an id: ${ids.join(", ")}`);
 
@@ -48,21 +59,28 @@ const { title, description, heading, lead, links, photo } = page.data;
   <section id="doswiadczenie" aria-labelledby="doswiadczenie-heading">
     <h2 id="doswiadczenie-heading">{fixOrphans(experience.heading, lang)}</h2>
     {experience.text && <p>{fixOrphans(experience.text, lang)}</p>}
-    <ol class="years">
-      {jobs.map(({ role, company, year, period, tech, gauge, Content }) => (
-        <li data-gauge={gauge.id}>
-          <span class="km" aria-hidden="true">
-            {year}
-          </span>
-          {/* On one line: a space before the comma would show in the text. */}
-          <!-- prettier-ignore -->
-          <h3>{role}<span class="sep">, </span><span class="company">{company}</span></h3>
-          <p class="when">{period}</p>
-          <Content />
-          {tech.length > 0 && <p class="tech">{tech.join(", ")}</p>}
-        </li>
-      ))}
-    </ol>
+    {jobGroups.map((group) => (
+      <>
+        <h3 id={group.id} class="group">
+          {group.label}
+        </h3>
+        <ol class="years" aria-labelledby={group.id}>
+          {group.jobs.map(({ role, company, year, until, period, tech, gauge, Content }) => (
+            <li data-gauge={gauge.id}>
+              <span class="km" aria-hidden="true">
+                {until ? `${year}–${until}` : `${since} ${year}`}
+              </span>
+              {/* On one line: a space before the comma would show in the text. */}
+              <!-- prettier-ignore -->
+              <h4>{role}<span class="sep">, </span><span class="company">{company}</span></h4>
+              <p class="when">{period}</p>
+              <Content />
+              {tech.length > 0 && <p class="tech">{tech.join(", ")}</p>}
+            </li>
+          ))}
+        </ol>
+      </>
+    ))}
   </section>
 
   <section id="wyksztalcenie" aria-labelledby="wyksztalcenie-heading">
@@ -101,7 +119,7 @@ const { title, description, heading, lead, links, photo } = page.data;
 <style>
   /*
    * A list of years by the road: each item starts with its year on a small sign, which turns blue while the gauge
-   * shows that item. From 900 px the sign stands on the middle line of the road.
+   * shows that item. From 80em the sign stands on the middle line of the road.
    */
   .years {
     margin: 20px 0 0;
@@ -115,9 +133,19 @@ const { title, description, heading, lead, links, photo } = page.data;
     }
   }
 
-  .years h3 .company {
+  .years h4 .company {
     display: block;
     font-weight: 400;
+  }
+
+  /* Whether the jobs below go on or have ended. */
+  #doswiadczenie .group {
+    margin: 34px 0 0;
+    font-size: 1.3158em;
+
+    & + .years {
+      margin-top: 12px;
+    }
   }
 
   /* The comma is for screen readers and copied text; on screen the company has a line of its own. */
@@ -141,6 +169,7 @@ const { title, description, heading, lead, links, photo } = page.data;
     font-weight: 600;
     line-height: 1.5;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     box-shadow:
       inset 0 0 0 1.5px #14191f2e,
       0 4px 12px #0005;
@@ -192,10 +221,13 @@ const { title, description, heading, lead, links, photo } = page.data;
       padding: 22px 0 30px;
     }
 
-    .years h3 {
+    .years :is(h3, h4) {
       font-size: 1.1579em;
     }
+  }
 
+  /* Narrower, the space between the gauge and the text is too tight for a sign with two years. */
+  @media (min-width: 80em) {
     /* On the middle line: a gap and half the line's track to the left of the content column. */
     .km {
       position: absolute;
