@@ -1,0 +1,144 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+/** A link when it has an `href`, otherwise a button; every other attribute goes to that element. */
+export type Props = Omit<HTMLAttributes<"a">, "type"> & Omit<HTMLAttributes<"button">, "type">;
+
+/**
+ * A round key on the dashboard: a metal ring with a cap in it, 60 px across, scaled by its parent. The cap holds
+ * the face (the slot, an icon) over a lamp. The cap goes down when the key is pressed, and stays down with the
+ * lamp lit while `aria-pressed` is true, or, for a link that is not a toggle, with `data-on`. The theme key
+ * leaves `aria-pressed` out of the markup: until its script sets it, the theme chosen in the head decides.
+ */
+const { href, class: className, ...rest } = Astro.props;
+const Tag = href ? "a" : "button";
+---
+
+<Tag class:list={["rk", className]} href={href} type={href ? undefined : "button"} {...rest}>
+  <span class="cap">
+    <slot />
+    <i></i>
+  </span>
+</Tag>
+
+<style>
+  .rk {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    text-decoration: none;
+    background:
+      radial-gradient(circle, #000 62%, #0000 63%),
+      conic-gradient(from 200deg, #23252a, #7d828b 18%, #2c2f35 34%, #1a1c20 52%, #5f646d 70%, #26282d 86%, #23252a);
+    box-shadow:
+      0 1px 0 #ffffff26,
+      0 -1px 0 #000a,
+      0 2px 6px #0008;
+  }
+
+  .rk:focus-visible {
+    outline-color: #8fbcff;
+  }
+
+  .cap {
+    position: relative;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 4px;
+    width: 47px;
+    height: 47px;
+    border-radius: 50%;
+    color: #c9cdd5;
+    background: radial-gradient(circle at 50% 18%, #4a4e57, #2b2e34 55%, #1e2024);
+    box-shadow:
+      inset 0 1.5px 1px #ffffff47,
+      inset 0 -2px 3px #0007,
+      0 4px 5px #000c,
+      0 1px 1px #000;
+    transform: translateY(-2px);
+    transition:
+      transform 0.22s cubic-bezier(0.3, 1.7, 0.5, 1),
+      box-shadow 0.16s,
+      background 0.16s,
+      color 0.25s;
+  }
+
+  .cap > :global(svg) {
+    width: 19px;
+    height: 19px;
+  }
+
+  i {
+    width: 12px;
+    height: 2.5px;
+    border-radius: 2px;
+    background: #0009;
+    box-shadow: 0 1px 0 #ffffff1a;
+    transition:
+      background 0.25s 0.06s,
+      box-shadow 0.25s 0.06s;
+  }
+
+  /* The dashboard is dark in both themes, so the dark-theme link blue, not the theme's --lk.
+     The theme key is down in the dark theme until src/scripts/theme.ts sets aria-pressed, so nothing moves then. */
+  .rk:is([aria-pressed="true"], [data-on]) .cap,
+  :global(:root[data-theme="dark"]) .rk[data-theme-toggle]:not([aria-pressed]) .cap {
+    transform: translateY(1px) scale(0.965);
+    color: #a9ccff;
+    background: radial-gradient(circle at 50% 85%, #26292f, #17191d 60%, #101114);
+    box-shadow:
+      inset 0 3px 5px #000b,
+      inset 0 -1px 0 #ffffff1f,
+      0 0 0 1px #000;
+  }
+
+  .rk:is([aria-pressed="true"], [data-on]) .cap > :global(svg),
+  :global(:root[data-theme="dark"]) .rk[data-theme-toggle]:not([aria-pressed]) .cap > :global(svg) {
+    filter: drop-shadow(0 0 5px var(--lg));
+  }
+
+  .rk:is([aria-pressed="true"], [data-on]) i,
+  :global(:root[data-theme="dark"]) .rk[data-theme-toggle]:not([aria-pressed]) i {
+    background: var(--lc);
+    box-shadow: 0 0 7px var(--lc);
+  }
+
+  /*
+   * The rules for the theme key before its script repeat the states below with the selector of the dark theme,
+   * which is more specific, so it looks the same under the pointer and when held down as after the script.
+   */
+  @media (hover: hover) {
+    .rk:hover .cap,
+    :global(:root[data-theme="dark"]) .rk[data-theme-toggle]:not([aria-pressed]):hover .cap {
+      color: #fff;
+    }
+
+    .rk:not([aria-pressed="true"], [data-on]):hover i {
+      background: #ffffff66;
+    }
+
+    /* The dashboard is dark in both themes, so the brighter dark-theme
+       link blue, not the theme's --lk. */
+    .rk:is([aria-pressed="true"], [data-on]):hover i,
+    :global(:root[data-theme="dark"]) .rk[data-theme-toggle]:not([aria-pressed]):hover i {
+      background: #a9ccff;
+      box-shadow: 0 0 10px var(--lc);
+    }
+  }
+
+  .rk:active .cap,
+  :global(:root[data-theme="dark"]) .rk[data-theme-toggle]:not([aria-pressed]):active .cap {
+    transform: translateY(3px) scale(0.925);
+    transition:
+      transform 0.06s,
+      box-shadow 0.06s;
+    box-shadow:
+      inset 0 4px 8px #000,
+      inset 0 -1px 0 #ffffff14,
+      0 0 0 1px #000;
+  }
+</style>

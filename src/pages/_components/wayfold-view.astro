@@ -1,0 +1,105 @@
+---
+import { getCollection, getEntry, render } from "astro:content";
+
+import AppLinks from "@/components/shared/app-links.astro";
+import Gauge from "@/components/shared/gauge.astro";
+import RoadSign from "@/components/shared/road-sign.astro";
+import SubpageLayout from "@/components/site/subpage-layout.astro";
+import { getLang, useTranslations } from "@/i18n/utils";
+import type { GaugeFace } from "@/lib/gauge-state";
+import { fixOrphans } from "@/lib/typography";
+
+const lang = getLang(Astro.url);
+const t = useTranslations(lang);
+const page = await getEntry("page", `${lang}/wayfold`);
+if (!page) throw new Error(`Missing Wayfold page content for "${lang}"`);
+
+const entries = (await getCollection("wayfold-section", (entry) => entry.id.startsWith(`${lang}/`))).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+const sections = await Promise.all(
+  entries.map(async (entry) => ({
+    ...entry.data,
+    // The file name is the anchor, e.g. /wayfold/#droga-do-app-store.
+    id: entry.id.slice(lang.length + 1),
+    Content: (await render(entry)).Content,
+  })),
+);
+// Every face once, in reading order. A face may come back (the end returns to the start) under the same id,
+// but only unchanged: the gauge draws each id once, so a changed copy would never be shown.
+const faces = new Map<string, GaugeFace>();
+for (const face of sections.flatMap((section) => [section.gauge, ...section.items.map((item) => item.gauge)])) {
+  if (!face) continue;
+  const known = faces.get(face.id);
+  if (known && JSON.stringify(known) !== JSON.stringify(face)) {
+    throw new Error(`Gauge face "${face.id}" appears twice with different values on the Wayfold page ("${lang}")`);
+  }
+  faces.set(face.id, face);
+}
+const { title, description, heading, lead, links } = page.data;
+---
+
+<SubpageLayout
+  title={title}
+  description={description}
+  image={`/og/${lang}/wayfold.png`}
+  imageAlt={`${heading}. ${t("wayfold.share-note")}`}
+  current="wayfold"
+>
+  <Fragment slot="hero">
+    <h1>{fixOrphans(heading, lang)}</h1>
+    {lead && <p class="lead">{fixOrphans(lead, lang)}</p>}
+    <AppLinks links={links} lang={lang} />
+  </Fragment>
+
+  <Gauge slot="aside" faces={[...faces.values()]} lang={lang} size="aside" />
+
+  {sections.map(({ id, heading, kind, items, links, gauge, Content }) => {
+    const title = <h2 id={`${id}-heading`}>{fixOrphans(heading, lang)}</h2>;
+    return (
+      <section id={id} aria-labelledby={`${id}-heading`} data-gauge={gauge?.id}>
+        {kind === "text" && items.length > 0 ? (
+          <RoadSign>
+            {title}
+            <Content />
+            <dl class="facts">
+              {items.map((item) => (
+                <>
+                  <dt>{fixOrphans(item.title, lang)}</dt>
+                  {item.text && <dd>{fixOrphans(item.text, lang)}</dd>}
+                </>
+              ))}
+            </dl>
+            <AppLinks links={links} lang={lang} />
+          </RoadSign>
+        ) : (
+          <>
+            {title}
+            <Content />
+            {kind === "timeline" && (
+              <ol class="items">
+                {items.map((item) => (
+                  <li data-gauge={item.gauge?.id}>
+                    <h3>{fixOrphans(item.title, lang)}</h3>
+                    {item.text && <p>{fixOrphans(item.text, lang)}</p>}
+                  </li>
+                ))}
+              </ol>
+            )}
+            {kind === "cases" && (
+              <div class="items">
+                {items.map((item) => (
+                  <div class="item" data-gauge={item.gauge?.id}>
+                    <h3>{fixOrphans(item.title, lang)}</h3>
+                    {item.text && <p>{fixOrphans(item.text, lang)}</p>}
+                  </div>
+                ))}
+              </div>
+            )}
+            <AppLinks links={links} lang={lang} />
+          </>
+        )}
+      </section>
+    );
+  })}
+</SubpageLayout>

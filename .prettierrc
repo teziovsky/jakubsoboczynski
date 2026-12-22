@@ -16,5 +16,5 @@
   ],
   "importOrderSeparation": true,
   "importOrderSortSpecifiers": true,
-  "plugins": ["prettier-plugin-astro", "@trivago/prettier-plugin-sort-imports", "prettier-plugin-tailwindcss"]
+  "plugins": ["prettier-plugin-astro", "@trivago/prettier-plugin-sort-imports"]
 }

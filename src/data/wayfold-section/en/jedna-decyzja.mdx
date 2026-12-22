@@ -1,0 +1,39 @@
+---
+order: 3
+heading: One decision that shapes the rest
+gauge:
+  id: places
+  scale: ["0", "50", "100", "150", "200", "250", "300"]
+  minor: 5
+  max: 300
+  value: 270
+  label: thousand places
+---
+
+import { Picture } from "astro:assets";
+
+import map from "@/assets/shots/wayfold-map-en.png";
+import stats from "@/assets/shots/wayfold-stats-en.png";
+
+You can only mark a city. The region, country and continent follow from it.
+
+That way you never click three times for the same thing, and the map never contradicts itself. The search knows over 270,000 places, including every town and village in Poland, so it will find even a small village by the sea.
+
+<div class="shots">
+  <Picture
+    src={map}
+    formats={["avif", "webp"]}
+    fallbackFormat="webp"
+    widths={[240, 360, 480, 720]}
+    sizes="(min-width: 900px) 238px, calc(50vw - 26px)"
+    alt="Map of visited countries in Wayfold"
+  />
+  <Picture
+    src={stats}
+    formats={["avif", "webp"]}
+    fallbackFormat="webp"
+    widths={[240, 360, 480, 720]}
+    sizes="(min-width: 900px) 238px, calc(50vw - 26px)"
+    alt="Travel stats in Wayfold"
+  />
+</div>

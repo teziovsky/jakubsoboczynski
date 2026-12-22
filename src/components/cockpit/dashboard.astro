@@ -1,0 +1,457 @@
+---
+import Hud from "@/components/cockpit/hud.astro";
+import LanguageKey from "@/components/cockpit/language-key.astro";
+import Peaks from "@/components/cockpit/peaks.astro";
+import SteeringWheel from "@/components/cockpit/steering-wheel.astro";
+import WheelKeys from "@/components/cockpit/wheel-keys.astro";
+import GaugeReadout from "@/components/shared/gauge-readout.astro";
+import Gauge from "@/components/shared/gauge.astro";
+import Road from "@/components/shared/road.astro";
+import ThemeButton from "@/components/shared/theme-button.astro";
+import type { Languages } from "@/i18n/ui";
+import { domId } from "@/lib/dom-id";
+import type { GaugeFace } from "@/lib/gauge-state";
+import { widePeaks } from "@/lib/peaks";
+
+/**
+ * The drawing of the cockpit: the world behind the windscreen and the car around it. Only the cockpit
+ * layout shows it; texts, tabs and sections lie over it, placed by src/styles/cockpit.css, where
+ * all lengths used here are defined too. Shapes are drawn in the units of the 1440x900 design.
+ */
+export type Props = {
+  /** One reading per section; the id is the id of the section. */
+  faces: GaugeFace[];
+  /** The address the envelope key copies. */
+  email: string;
+  lang: Languages;
+};
+
+const { faces, email, lang } = Astro.props;
+
+const readout = domId(Astro.request, "gr");
+const edgeLeft = domId(Astro.request, "ce");
+const edgeRight = domId(Astro.request, "ce");
+const faceLeft = domId(Astro.request, "cf");
+const faceRight = domId(Astro.request, "cf");
+const hood = domId(Astro.request, "ch");
+// The top edge of the dashboard: a hump over the wheel, then a part that stretches with the window.
+const hump = "M0 640Q70 592 138 572Q210 552 300 552T468 574Q520 592 620 594";
+const flat = "M620 594Q1000 590 1440 622";
+---
+
+<div data-dashboard>
+  <div class="glass">
+    <!-- One coordinate system for everything outside the car: 1440 units wide, scaled by --world. -->
+    <div class="world" data-world>
+      <div class="panorama" data-panorama></div>
+      <div class="dusk"></div>
+      <Road
+        viewBox="0 0 1440 900"
+        params={{ horizon: 472, bottom: 735, spread: 2.35, centerX: 655, bend: -70, bendLength: 34 }}
+      />
+      <div class="headlights"></div>
+    </div>
+    <div class="haze"></div>
+    <div class="world" data-world>
+      <Peaks peaks={widePeaks} />
+    </div>
+  </div>
+
+  <div class="car">
+    <div class="frame" aria-hidden="true">
+      <svg class="pillar-left" viewBox="0 0 160 900" preserveAspectRatio="none">
+        <path d="M-9 -9H160V12H150Q110 12 98 24Q10 330 40 909H-9z"></path>
+      </svg>
+      <div class="roof"></div>
+      <svg class="pillar-right" viewBox="1290 0 150 900" preserveAspectRatio="none">
+        <path d="M1449 -9H1290V12H1300Q1340 12 1352 22Q1436 330 1400 909H1449z"></path>
+      </svg>
+    </div>
+    <svg class="pillar-shine" viewBox="0 0 160 900" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M98 24Q10 330 40 600"></path>
+    </svg>
+    <div class="mirror" data-mirror>
+      <div class="mirror-glass"></div>
+    </div>
+
+    <div class="dash" aria-hidden="true">
+      <svg class="dash-left" viewBox="0 548 620 352">
+        <defs>
+          <linearGradient id={faceLeft} gradientUnits="userSpaceOnUse" x1="0" y1="552" x2="0" y2="900">
+            <stop style="stop-color:var(--ds0)"></stop>
+            <stop offset=".3" style="stop-color:var(--ds1)"></stop>
+            <stop offset="1" style="stop-color:var(--ds2)"></stop>
+          </linearGradient>
+          <linearGradient id={edgeLeft} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="620" y2="0">
+            <stop style="stop-color:var(--ed0)" stop-opacity=".05"></stop>
+            <stop offset="1" style="stop-color:var(--ed0)" stop-opacity=".27"></stop>
+          </linearGradient>
+        </defs>
+        <path d={`${hump}V900H0z`} fill={`url(#${faceLeft})`} data-dash-hump></path>
+        <path d={hump} fill="none" stroke={`url(#${edgeLeft})`} stroke-width="1.6"></path>
+      </svg>
+      <svg class="dash-right" viewBox="620 548 820 352" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id={faceRight} gradientUnits="userSpaceOnUse" x1="0" y1="552" x2="0" y2="900">
+            <stop style="stop-color:var(--ds0)"></stop>
+            <stop offset=".3" style="stop-color:var(--ds1)"></stop>
+            <stop offset="1" style="stop-color:var(--ds2)"></stop>
+          </linearGradient>
+          <linearGradient id={edgeRight} gradientUnits="userSpaceOnUse" x1="620" y1="0" x2="1440" y2="0">
+            <stop style="stop-color:var(--ed0)" stop-opacity=".27"></stop>
+            <stop offset=".3" style="stop-color:var(--ed0)" stop-opacity=".35"></stop>
+            <stop offset="1" style="stop-color:var(--ed1)" stop-opacity=".6"></stop>
+          </linearGradient>
+        </defs>
+        <path d={`${flat}V900H620z`} fill={`url(#${faceRight})`} data-dash-edge></path>
+        <path d={flat} class="dash-line" fill="none" stroke={`url(#${edgeRight})`}></path>
+      </svg>
+    </div>
+
+    <svg class="wheel" viewBox="0 560 620 375" aria-hidden="true">
+      <defs>
+        <linearGradient id={hood} x1="0" y1="0" x2="0" y2="1">
+          <stop style="stop-color:var(--cl0)"></stop>
+          <stop offset="1" style="stop-color:var(--cl1)"></stop>
+        </linearGradient>
+      </defs>
+      <path d="M150 935V700Q150 596 300 596T450 700V935z" fill={`url(#${hood})`}></path>
+      <Gauge faces={faces} lang={lang} size="dash" readoutId={readout} />
+    </svg>
+    <!-- On a layer of its own, so that a sideways scroll turns it without repainting the dial; see steer.ts. -->
+    <svg class="steer" viewBox="0 560 620 375" aria-hidden="true" data-steer>
+      <SteeringWheel />
+    </svg>
+    <GaugeReadout faces={faces} lang={lang} id={readout} />
+
+    <!-- The one backdrop for the tabs and every section. -->
+    <div class="screen"></div>
+
+    <!-- Right before the tab list in the order of focus. -->
+    <div class="keys" data-steer>
+      <WheelKeys keys={["up", "down", "ok", "cruise", "peaks", "email"]} email={email} lang={lang} />
+    </div>
+    <div class="round-key theme-key">
+      <ThemeButton lang={lang} variant="dash" />
+    </div>
+    <div class="round-key language-key">
+      <LanguageKey lang={lang} />
+    </div>
+  </div>
+
+  <div class="hud-place">
+    <Hud />
+  </div>
+</div>
+
+<style>
+  [data-dashboard] {
+    display: none;
+  }
+
+  .glass,
+  .glass > div,
+  .car > *,
+  .hud-place,
+  .dash > *,
+  .frame > * {
+    position: absolute;
+  }
+
+  /* The world */
+  .glass {
+    inset: 0;
+    overflow: hidden;
+    background: var(--sky);
+  }
+
+  .world {
+    left: var(--world-x);
+    top: var(--world-y);
+    width: calc(1440 * var(--world));
+    height: calc(900 * var(--world));
+    translate: 0 var(--look-up);
+  }
+
+  .world > *,
+  .world :global(.road),
+  .world :global(.peaks) {
+    position: absolute;
+    left: 0;
+    width: 100%;
+  }
+
+  .panorama,
+  .world :global(.peaks) {
+    top: calc(36 * var(--world));
+    height: calc(640 * var(--world));
+  }
+
+  .panorama {
+    background:
+      linear-gradient(var(--sky), transparent calc(94 * var(--world))),
+      var(--pano-wide) 0 0 / 100% 100% no-repeat;
+  }
+
+  .dusk {
+    top: calc(466 * var(--world));
+    height: calc(210 * var(--world));
+    background: linear-gradient(transparent, var(--fg));
+    opacity: var(--fgo);
+  }
+
+  .world :global(.road) {
+    top: 0;
+    height: 100%;
+  }
+
+  .world :global(.peaks) {
+    --peaks-width: calc(1440 * var(--world));
+    /* Inner edges of the pillars at the height of the names. */
+    --peaks-from: calc(50 * var(--u) - var(--world-x));
+    --peaks-to: calc(100vw - 50 * var(--u) - var(--world-x));
+    --label-rise: var(--peak-label-rise);
+    --upper-row: var(--peak-upper-row);
+  }
+
+  .world > .headlights {
+    left: calc(325 * var(--world));
+    top: calc(514 * var(--world));
+    width: calc(660 * var(--world));
+    height: calc(132 * var(--world));
+    background: radial-gradient(closest-side, #ffe9c4, #ffe9c400);
+    opacity: var(--bm);
+  }
+
+  /* The sky reaches a little lower behind the headline, so the lead stays readable on clouds and peaks. */
+  .haze {
+    /*
+     * The lower the window, the higher the peaks stand behind the headline: from 1 up they are behind the
+     * whole lead and the haze is at its densest, above that it also grows upwards, to the heading and the menu.
+     * tan(atan2()) divides a length by a length.
+     */
+    --over: max(0, tan(atan2(var(--peaks-over-lead), 40 * var(--u))));
+    --haze-bottom: calc(var(--lead-bottom) + 70 * var(--u));
+
+    left: 0;
+    top: 0;
+    width: calc(1500 * var(--u));
+    height: var(--haze-bottom);
+    background: linear-gradient(
+      transparent calc(25% * (1 - var(--over))),
+      var(--sky) calc(100% - 85 * var(--u)),
+      var(--sky) calc(100% - 70 * var(--u)),
+      transparent
+    );
+    opacity: calc(0.62 + 0.23 * min(var(--over), 1));
+    mask-image: linear-gradient(90deg, #000 60%, #0007 78%, #0002 90%, transparent);
+  }
+
+  /* Without the headline only the menu needs it, and the mountains are seen clearly. */
+  :global([data-peaks="true"]) .haze {
+    --haze-bottom: calc(var(--header-top) + 18 * var(--u) + 22px + 70 * var(--u));
+  }
+
+  /* The car */
+  .frame {
+    /* Past the window on every side, so the blur softens only the edge of the glass. */
+    inset: -8px;
+    filter: blur(1.2px);
+  }
+
+  .frame > * {
+    fill: var(--pl0);
+  }
+
+  .pillar-left,
+  .pillar-right {
+    top: 8px;
+    height: 100dvh;
+    overflow: visible;
+  }
+
+  .pillar-left {
+    left: 8px;
+    width: calc(160 * var(--u));
+  }
+
+  .pillar-right {
+    right: 8px;
+    width: calc(150 * var(--u));
+  }
+
+  .roof {
+    top: 0;
+    left: calc(8px + 158 * var(--u));
+    right: calc(8px + 148 * var(--u));
+    height: calc(8px + 100dvh * 12 / 900);
+    background: var(--pl0);
+  }
+
+  .pillar-shine {
+    left: 0;
+    top: 0;
+    width: calc(160 * var(--u));
+    height: 100dvh;
+    fill: none;
+    stroke: var(--pils);
+  }
+
+  .pillar-shine path,
+  .dash-line {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .mirror {
+    right: calc(160 * var(--u));
+    top: calc(-14 * var(--u));
+    width: calc(270 * var(--u));
+    height: calc(76 * var(--u));
+    padding: calc(7 * var(--u));
+    border-radius: calc(16 * var(--u)) calc(16 * var(--u)) calc(26 * var(--u)) calc(26 * var(--u));
+    background: var(--mir);
+    box-shadow: var(--mirs);
+  }
+
+  .mirror-glass {
+    height: 100%;
+    border-radius: calc(10 * var(--u)) calc(10 * var(--u)) calc(20 * var(--u)) calc(20 * var(--u));
+    background: var(--pano-wide) 100% 42% / calc(900 * var(--u)) auto;
+    transform: scaleX(-1);
+    filter: brightness(var(--mb)) blur(0.4px);
+  }
+
+  .dash {
+    inset: 0;
+  }
+
+  /* What the taller screen adds to the dashboard goes below the drawing, in its last color. */
+  .dash::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(var(--rise) + 1px);
+    background: var(--ds2);
+  }
+
+  .dash > svg {
+    bottom: var(--rise);
+    height: calc(352 * var(--u));
+  }
+
+  .dash-left {
+    left: 0;
+    width: calc(620 * var(--u));
+  }
+
+  .dash-right {
+    left: calc(620 * var(--u) - 1px);
+    width: calc(100vw - 620 * var(--u) + 1px);
+  }
+
+  .dash-line {
+    stroke-width: calc(1.6 * var(--u));
+  }
+
+  .wheel,
+  .steer {
+    left: 0;
+    bottom: calc(var(--lift) - 35 * var(--u));
+    width: calc(620 * var(--u));
+    height: calc(375 * var(--u));
+  }
+
+  /*
+   * Turned about the centre of the wheel, (300, 845) in the viewBox. The rim goes on below the box, out of the
+   * window; it is not cut at the edge of the box, which would come into sight with the turn.
+   */
+  .steer {
+    overflow: visible;
+    transform-origin: calc(300 / 620 * 100%) calc(285 / 375 * 100%);
+  }
+
+  /* Text on the dial keeps its size when the interior is smaller than in the design. */
+  .wheel :global(.scale) {
+    font-size: calc(11px * var(--ks) / var(--k));
+  }
+
+  .wheel :global(.gv) {
+    font-size: max(21px, 16px * var(--ks) / var(--k));
+    translate: 0 calc(-14px * (var(--ks) / var(--k) - 1));
+  }
+
+  .wheel :global(.gl) {
+    font-size: calc(14px * var(--ks) / var(--k));
+  }
+
+  .screen {
+    left: var(--screen-left);
+    right: var(--screen-right);
+    bottom: var(--screen-bottom);
+    height: var(--screen-height);
+    border-radius: calc(12 * var(--u));
+    background: var(--scr);
+    box-shadow: var(--scrs);
+  }
+
+  /* Three keys on each arm, with the hub between them. */
+  .keys {
+    left: calc(74 * var(--u));
+    bottom: calc(43 * var(--u) + var(--lift));
+    display: grid;
+    grid-template-columns: repeat(3, calc(52 * var(--u))) calc(140 * var(--u)) repeat(3, calc(52 * var(--u)));
+    justify-items: center;
+    /* They sit on the spokes and turn with the wheel, about its centre: (300, 845), 12 units over their bottom. */
+    transform-origin: calc(226 * var(--u)) calc(100% - 12 * var(--u));
+  }
+
+  .keys > :global([data-key="cruise"]) {
+    grid-column: 5;
+  }
+
+  /*
+   * Two round keys on the face of the dashboard, 60 units across, one on each side of the wheel and clear of its
+   * rim. Like the dashboard they rise with --rise, which is never less than the --lift of the wheel.
+   */
+  .round-key {
+    bottom: calc(212 * var(--u) + var(--rise));
+    transform: scale(var(--k));
+    transform-origin: 0 100%;
+  }
+
+  .theme-key {
+    left: calc(12 * var(--u));
+  }
+
+  /* The mirror image of the theme key about the axis of the wheel, x 300: 600 - 12 - 60. */
+  .language-key {
+    left: calc(528 * var(--u));
+  }
+
+  /* On the windscreen above the wheel: 21 units over the hump of the dashboard. */
+  .hud-place {
+    left: calc(300 * var(--u));
+    bottom: calc(369 * var(--u) + var(--rise));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .world {
+      transition: translate 0.4s cubic-bezier(0.3, 0.8, 0.4, 1);
+    }
+
+    /* Moved by a sideways scroll, see steer.ts; the wheel and its keys get their layer there, while they turn. */
+    .world {
+      will-change: transform;
+    }
+
+    /* WebKit stalls for a few frames when the wheel goes from no transform to a turn. */
+    .steer,
+    .keys {
+      transform: rotate(0deg);
+    }
+
+    :global([data-peaks]) .haze {
+      transition: height 0.3s;
+    }
+  }
+</style>

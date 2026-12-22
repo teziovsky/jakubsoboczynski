@@ -1,0 +1,180 @@
+---
+import type { Languages } from "@/i18n/ui";
+import { useTranslations } from "@/i18n/utils";
+
+/**
+ * Keys on the steering wheel, bound by src/scripts/wheel-keys.ts. They stay hidden until then. The parent
+ * places them by `data-key`; the script takes every word it shows from the data attributes.
+ */
+export type KeyId = "up" | "down" | "ok" | "cruise" | "peaks" | "email";
+
+export type Props = {
+  keys: KeyId[];
+  lang: Languages;
+  /** The address copied by the envelope. */
+  email: string;
+};
+
+const { keys, lang, email } = Astro.props;
+const t = useTranslations(lang);
+
+const icon = (paths: string) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+
+const all: Record<KeyId, { name: string; face: string; toggle?: boolean; words?: Record<string, string> }> = {
+  up: { name: t("keys.up"), face: icon('<path d="M5.5 15l6.5-6.5 6.5 6.5"/>') },
+  down: { name: t("keys.down"), face: icon('<path d="M5.5 9l6.5 6.5 6.5-6.5"/>') },
+  ok: {
+    name: t("keys.ok"),
+    face: "<b>OK</b>",
+    words: {
+      "data-open": t("keys.ok.open"),
+      "data-contact": t("keys.ok.contact"),
+      "data-opening": t("hud.opening"),
+    },
+  },
+  cruise: {
+    name: t("keys.cruise"),
+    face: icon(
+      '<path d="M5.2 18.5a9 9 0 1 1 13.6 0"/><path d="M12 13l4-4.5"/><circle cx="12" cy="13" r="1.2"/><path d="M4.5 12h1.2M12 4.5v1.2"/>',
+    ),
+    toggle: true,
+    words: {
+      "data-on": t("hud.cruise-on"),
+      "data-off": t("hud.cruise-off"),
+      "data-end": t("hud.cruise-end"),
+    },
+  },
+  peaks: {
+    name: t("keys.peaks"),
+    face: icon('<path d="M2.5 18.5L9 7l4.2 7.3L15.4 11l6.1 7.5z"/><path d="M7 10.6l2 1.7 2-1.7"/>'),
+    toggle: true,
+    words: { "data-on": t("hud.peaks-on"), "data-off": t("hud.peaks-off") },
+  },
+  email: {
+    name: t("keys.email"),
+    face:
+      icon('<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6.5L20.5 7"/>') +
+      icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+    words: { "data-address": email, "data-copied": t("hud.copied") },
+  },
+};
+---
+
+{keys.map((id) => (
+  <button
+    class="key"
+    type="button"
+    hidden
+    data-key={id}
+    aria-label={all[id].name}
+    aria-pressed={all[id].toggle ? "false" : undefined}
+    {...all[id].words}
+  >
+    <span class="face" set:html={all[id].face} />
+    <i></i>
+  </button>
+))}
+
+<style>
+  .key {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    width: max(50 * var(--u, 1px), 44px);
+    height: max(54 * var(--u, 1px), 44px);
+    border-radius: calc(9 * var(--u, 1px));
+    color: #dfe2e8;
+    transition:
+      color 0.2s,
+      background 0.2s,
+      box-shadow 0.2s,
+      transform 0.12s;
+  }
+
+  .key[hidden] {
+    display: none;
+  }
+
+  .key:focus-visible {
+    outline-color: #8fbcff;
+    outline-offset: -1px;
+  }
+
+  .face {
+    display: grid;
+    place-items: center;
+    height: calc(24 * var(--u, 1px));
+  }
+
+  .face > :global(svg) {
+    grid-area: 1 / 1;
+    width: calc(24 * var(--u, 1px));
+    height: calc(24 * var(--u, 1px));
+    transition:
+      opacity 0.2s,
+      transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  .face > :global(b) {
+    padding-top: 3px;
+    font-size: calc(16 * var(--t, 1px));
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.04em;
+  }
+
+  /* The light under the icon */
+  i {
+    width: calc(14 * var(--u, 1px));
+    height: calc(2.5 * var(--u, 1px));
+    margin-top: calc(5 * var(--u, 1px));
+    border-radius: 2px;
+    transition:
+      background 0.2s,
+      box-shadow 0.2s;
+  }
+
+  .key[aria-pressed] i {
+    background: #ffffff38;
+  }
+
+  @media (hover: hover) {
+    .key:hover {
+      color: #fff;
+      background: radial-gradient(closest-side, #ffffff2b, #ffffff0a);
+    }
+
+    .key:hover i {
+      background: #7fb0ff;
+    }
+  }
+
+  .key:active {
+    transform: translateY(2px);
+    background: #0007;
+    box-shadow: inset 0 2px 6px #000;
+  }
+
+  .key[aria-pressed="true"],
+  .key[data-done] {
+    color: #a9ccff;
+  }
+
+  .key[aria-pressed="true"] i,
+  .key[data-done] i {
+    background: #5b9dff;
+    box-shadow: 0 0 8px #5b9dff;
+  }
+
+  .key[aria-pressed="true"] :global(svg) {
+    filter: drop-shadow(0 0 5px #5b9dff99);
+  }
+
+  /* The envelope and the check mark that takes its place */
+  [data-key="email"]:not([data-done]) :global(svg:last-child),
+  [data-key="email"][data-done] :global(svg:first-child) {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+</style>

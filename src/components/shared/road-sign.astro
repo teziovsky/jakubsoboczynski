@@ -1,0 +1,58 @@
+---
+/**
+ * A green road sign with a white border, the board that carries the content on the road. In the cockpit it
+ * adds nothing: the content then sits on the screen, styled by cockpit.css.
+ */
+export type Props = {
+  class?: string;
+};
+
+const { class: className } = Astro.props;
+---
+
+<div class:list={["road-sign", className]}>
+  <div class="face">
+    <slot />
+  </div>
+</div>
+
+<style>
+  :global([data-layout="cockpit"]) :is(.road-sign, .face) {
+    display: contents;
+  }
+
+  :global(:root:not([data-layout="cockpit"])) .road-sign {
+    /* Light text and a white button on green, in both themes. */
+    --hd: #fff;
+    --ld: #e4efe9;
+    --tx: #e4efe9;
+    --mu: #c4dcd1;
+    --ln: #ffffff55;
+    --bb: #fff;
+    --bt: #14161b;
+    --bh: #ffd9c2;
+    --ob: #ffffff1a;
+
+    padding: 4px;
+    border-radius: 13px;
+    background: var(--bd);
+    box-shadow: var(--bds);
+    color: var(--tx);
+  }
+
+  :global(:root:not([data-layout="cockpit"])) .face {
+    padding: 24px 18px 20px;
+    border: 1.5px solid #ffffffd9;
+    border-radius: 10px;
+  }
+
+  :global(:root:not([data-layout="cockpit"])) .road-sign :global(:focus-visible) {
+    outline-color: #fff;
+  }
+
+  @media (min-width: 900px) {
+    :global(:root:not([data-layout="cockpit"])) .face {
+      padding: 30px 32px 28px;
+    }
+  }
+</style>

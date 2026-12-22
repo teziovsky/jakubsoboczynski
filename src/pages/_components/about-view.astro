@@ -1,0 +1,258 @@
+---
+import { getCollection, getEntry, render } from "astro:content";
+
+import AppLinks from "@/components/shared/app-links.astro";
+import Gauge from "@/components/shared/gauge.astro";
+import RoadSign from "@/components/shared/road-sign.astro";
+import SubpageLayout from "@/components/site/subpage-layout.astro";
+import { getLang, useTranslations } from "@/i18n/utils";
+import type { GaugeFace } from "@/lib/gauge-state";
+import { fixOrphans } from "@/lib/typography";
+import AboutIntro from "@/pages/_components/about-intro.astro";
+
+const lang = getLang(Astro.url);
+const page = await getEntry("page", `${lang}/o-mnie`);
+if (!page) throw new Error(`Missing About page content for "${lang}"`);
+const { experience, education, stack } = page.data;
+if (!experience || !education || !stack)
+  throw new Error(`The About page ("${lang}") needs experience, education and stack`);
+// The body is the introduction.
+const { Content: Intro } = await render(page);
+
+const jobs = await Promise.all(
+  (await getCollection("job", (entry) => entry.id.startsWith(`${lang}/`)))
+    .sort((a, b) => a.data.order - b.data.order)
+    .map(async (entry) => ({ ...entry.data, Content: (await render(entry)).Content })),
+);
+
+// What goes on comes first: two jobs run side by side, which one list by the start year would hide.
+const jobGroups = [
+  { id: "obecnie", label: experience.current, jobs: jobs.filter(({ until }) => !until) },
+  { id: "wczesniej", label: experience.past, jobs: jobs.filter(({ until }) => until) },
+].filter((group) => group.jobs.length > 0);
+const since = useTranslations(lang)("about.since");
+
+// Every face once, in reading order: the jobs, the school, the years of work.
+const faces: GaugeFace[] = [
+  ...jobGroups.flatMap((group) => group.jobs.map(({ gauge }) => gauge)),
+  education.gauge,
+  stack.gauge,
+];
+const ids = faces.map(({ id }) => id);
+if (new Set(ids).size !== ids.length) throw new Error(`Gauge faces of the About page repeat an id: ${ids.join(", ")}`);
+
+const { title, description, heading, lead, links, photo } = page.data;
+---
+
+<SubpageLayout title={title} description={description} current="about">
+  <Fragment slot="hero">
+    <h1>{fixOrphans(heading, lang)}</h1>
+    {lead && <p class="lead">{fixOrphans(lead, lang)}</p>}
+  </Fragment>
+
+  <AboutIntro slot="intro" photo={photo}>
+    <Intro />
+  </AboutIntro>
+
+  <Gauge slot="aside" faces={faces} lang={lang} size="aside" />
+
+  <section id="doswiadczenie" aria-labelledby="doswiadczenie-heading">
+    <h2 id="doswiadczenie-heading">{fixOrphans(experience.heading, lang)}</h2>
+    {experience.text && <p>{fixOrphans(experience.text, lang)}</p>}
+    {jobGroups.map((group) => (
+      <>
+        <h3 id={group.id} class="group">
+          {group.label}
+        </h3>
+        <ol class="years" aria-labelledby={group.id}>
+          {group.jobs.map(({ role, company, year, until, period, tech, gauge, Content }) => (
+            <li data-gauge={gauge.id}>
+              <span class="km" aria-hidden="true">
+                {until ? `${year}–${until}` : `${since} ${year}`}
+              </span>
+              {/* On one line: a space before the comma would show in the text. */}
+              <!-- prettier-ignore -->
+              <h4>{role}<span class="sep">, </span><span class="company">{company}</span></h4>
+              <p class="when">{period}</p>
+              <Content />
+              {tech.length > 0 && <p class="tech">{tech.join(", ")}</p>}
+            </li>
+          ))}
+        </ol>
+      </>
+    ))}
+  </section>
+
+  <section id="wyksztalcenie" aria-labelledby="wyksztalcenie-heading">
+    <h2 id="wyksztalcenie-heading">{fixOrphans(education.heading, lang)}</h2>
+    <ol class="years">
+      {education.degrees.map(({ years, title, note }) => (
+        <li data-gauge={education.gauge.id}>
+          {/* Read aloud too, unlike the sign of a job: the years stand nowhere else. */}
+          <span class="km">{years}</span>
+          <!-- prettier-ignore -->
+          <h3>{fixOrphans(title, lang)}<span class="sep">, </span><span class="company">{education.school}</span></h3>
+          {note && <p class="when">{fixOrphans(note, lang)}</p>}
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section id="z-czym-pracuje" aria-labelledby="z-czym-pracuje-heading" data-gauge={stack.gauge.id}>
+    <RoadSign>
+      <h2 id="z-czym-pracuje-heading">{fixOrphans(stack.heading, lang)}</h2>
+      <dl class="facts">
+        {stack.groups.map(({ label, items }) => (
+          <>
+            <dt>{fixOrphans(label, lang)}</dt>
+            <dd>{items.join(", ")}</dd>
+          </>
+        ))}
+      </dl>
+    </RoadSign>
+    <AppLinks links={links} lang={lang} />
+  </section>
+</SubpageLayout>
+
+<style>
+  /*
+   * A list of years by the road: each item starts with its year on a small sign, which turns blue while the gauge
+   * shows that item. From 80em the sign stands on the middle line of the road.
+   */
+  .years {
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+
+    & > li {
+      position: relative;
+      padding: 17px 0 18px;
+      border-top: 1px solid var(--ln);
+    }
+  }
+
+  .years :is(h3, h4) .company {
+    display: block;
+    font-weight: 400;
+  }
+
+  /*
+   * Whether the jobs below go on or have ended, on a road sign: green like the name of a town for the current ones,
+   * brown like the way to a monument for the past.
+   */
+  #doswiadczenie .group {
+    width: fit-content;
+    margin: 34px 0 0;
+    padding: 8px 18px 4px;
+    border: 3px solid var(--plate);
+    border-radius: 9px;
+    outline: 1.5px solid #ffffffd9;
+    outline-offset: -4.5px;
+    background: var(--plate);
+    color: #fff;
+    font-size: 1.2em;
+    line-height: 1.4;
+    box-shadow: 0 4px 12px #0005;
+    --plate: #0b6546;
+
+    & + .years {
+      margin-top: 20px;
+    }
+  }
+
+  #doswiadczenie #wczesniej {
+    --plate: #74431f;
+  }
+
+  /* The comma is for screen readers and copied text; on screen the company has a line of its own. */
+  .sep {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .km {
+    display: inline-block;
+    margin-bottom: 10px;
+    padding: 4px 9px 0;
+    border-radius: 5px;
+    background: #f2f3f1;
+    color: #14191f;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    box-shadow:
+      inset 0 0 0 1.5px #14191f2e,
+      0 4px 12px #0005;
+    /* No transition: halfway between the two states text and background would be too close in colour. */
+  }
+
+  [data-reading] > .km {
+    background: #1c63cf;
+    color: #fff;
+  }
+
+  /* The muted colour of the technologies, which passes 4.5:1 on the light concrete. */
+  .when {
+    margin-top: 2px;
+    font-size: 0.92em;
+    color: light-dark(#3b4249, #a9aeba);
+  }
+
+  /* The lists come from the MDX of a job too, hence :global. */
+  .years :global(ul) {
+    margin: 10px 0 0;
+    padding-left: 20px;
+    list-style: none;
+
+    & :global(li) {
+      position: relative;
+      padding: 3px 0;
+    }
+
+    /* A short dash instead of a dot. */
+    & :global(li)::before {
+      content: "";
+      position: absolute;
+      top: 0.85em;
+      left: -18px;
+      width: 9px;
+      height: 2px;
+      background: currentcolor;
+      opacity: 0.7;
+    }
+  }
+
+  #z-czym-pracuje .app-links {
+    margin-top: 22px;
+  }
+
+  @media (min-width: 900px) {
+    .years > li {
+      padding: 22px 0 30px;
+    }
+
+    .years :is(h3, h4) {
+      font-size: 1.1579em;
+    }
+  }
+
+  /* Narrower, the space between the gauge and the text is too tight for a sign with two years. */
+  @media (min-width: 80em) {
+    /* On the middle line: a gap and half the line's track to the left of the content column. */
+    .km {
+      position: absolute;
+      top: 20px;
+      left: calc(-1 * (var(--road-gap) + var(--road-line) / 2));
+      margin: 0;
+      padding: 5px 11px 1px;
+      font-size: 0.9444em;
+      transform: translateX(-50%);
+    }
+  }
+</style>

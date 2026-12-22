@@ -1,0 +1,39 @@
+---
+order: 3
+heading: Jedna decyzja, z której wynika reszta
+gauge:
+  id: places
+  scale: ["0", "50", "100", "150", "200", "250", "300"]
+  minor: 5
+  max: 300
+  value: 270
+  label: tysięcy miejsc
+---
+
+import { Picture } from "astro:assets";
+
+import map from "@/assets/shots/wayfold-map-pl.png";
+import stats from "@/assets/shots/wayfold-stats-pl.png";
+
+Zaznaczyć można tylko miasto. Region, kraj i kontynent wynikają z niego same.
+
+Dzięki temu nie trzeba klikać trzy razy w to samo, a mapa nigdy sobie nie zaprzecza. Wyszukiwarka zna ponad 270 tysięcy miejsc, w tym wszystkie miejscowości w Polsce, więc znajdzie też małą wieś nad morzem.
+
+<div class="shots">
+  <Picture
+    src={map}
+    formats={["avif", "webp"]}
+    fallbackFormat="webp"
+    widths={[240, 360, 480, 720]}
+    sizes="(min-width: 900px) 238px, calc(50vw - 26px)"
+    alt="Mapa odwiedzonych krajów w Wayfold"
+  />
+  <Picture
+    src={stats}
+    formats={["avif", "webp"]}
+    fallbackFormat="webp"
+    widths={[240, 360, 480, 720]}
+    sizes="(min-width: 900px) 238px, calc(50vw - 26px)"
+    alt="Statystyki podróży w Wayfold"
+  />
+</div>

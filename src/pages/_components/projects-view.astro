@@ -1,130 +1,572 @@
 ---
-import { Icon } from "astro-icon/components";
-import { Image } from "astro:assets";
-import { getCollection } from "astro:content";
+import { Picture } from "astro:assets";
+import { getCollection, getEntry, render } from "astro:content";
 
+import AppLinks from "@/components/shared/app-links.astro";
+import Gauge from "@/components/shared/gauge.astro";
+import Screen from "@/components/shared/screen.astro";
+import SubpageLayout from "@/components/site/subpage-layout.astro";
 import { getLang, useTranslations } from "@/i18n/utils";
-import Layout from "@/layouts/layout.astro";
-import { focusRing, hoverSquare } from "@/lib/tailwind";
-import { cn, directionByIndex } from "@/lib/utils";
+import { fillInstalls, getInstalls, installsFace, installsText, totalInstalls } from "@/lib/raycast-installs";
+import { fixOrphans } from "@/lib/typography";
 
-const { url } = Astro;
-const lang = getLang(url);
+const lang = getLang(Astro.url);
 const t = useTranslations(lang);
+const page = await getEntry("page", `${lang}/projekty`);
+if (!page) throw new Error(`Missing projects page content for "${lang}"`);
+// The body of the page opens the Raycast extensions.
+const { Content: RaycastIntro } = await render(page);
 
-const projects = await getCollection("project", ({ id, data }) => id.startsWith(lang) && !data.hidden);
-const sortedProjects = projects.sort((a, b) => b.data.sort - a.data.sort);
+const inLang = ({ id }: { id: string }) => id.startsWith(`${lang}/`);
+const byOrder = (a: { data: { order: number } }, b: { data: { order: number } }) => a.data.order - b.data.order;
 
-const stores = [
-  { key: "appStore", name: "App Store", icon: "tabler:brand-apple" },
-  { key: "googlePlay", name: "Google Play", icon: "tabler:brand-google-play" },
-] as const;
+const apps = await Promise.all(
+  (await getCollection("app", (entry) => inLang(entry) && entry.data.published)).sort(byOrder).map(async (entry) => ({
+    ...entry.data,
+    // The file name is the anchor, e.g. /projekty/#deskhand.
+    id: entry.id.slice(lang.length + 1),
+    Content: (await render(entry)).Content,
+  })),
+);
+const allInstalls = await getInstalls();
+const installsOf = new Map<string, number>(Object.entries(allInstalls));
+const extensions = await Promise.all(
+  (await getCollection("extension", inLang)).sort(byOrder).map(async (entry) => {
+    const id = entry.id.slice(lang.length + 1);
+    const installs = installsOf.get(id);
+    if (installs === undefined) throw new Error(`${id} is missing from src/data/raycast-installs.json`);
+    return {
+      ...entry.data,
+      id,
+      installs,
+      installsText: fillInstalls(entry.data.installsText, installs, lang),
+      Content: (await render(entry)).Content,
+    };
+  }),
+);
+
+// Installs of the chosen extension, all on one scale.
+const largest = Math.max(...extensions.map(({ installs }) => installs));
+const faces = extensions.map(({ id, installs }) =>
+  installsFace({ id, minor: 5, label: t("projects.installs") }, installs, largest),
+);
+
+/** The note of an app in up to three parts: text, its link (the part equal to the link's label), text. */
+function noteParts(app: (typeof apps)[number]) {
+  if (!app.note) return undefined;
+  const { text, link } = app.note;
+  const at = link ? text.indexOf(link.label) : -1;
+  if (link && at < 0) throw new Error(`The note of ${app.name} does not contain "${link.label}"`);
+  return link
+    ? { before: fixOrphans(text.slice(0, at), lang), link, after: fixOrphans(text.slice(at + link.label.length), lang) }
+    : { before: fixOrphans(text, lang), link: undefined, after: "" };
+}
+
+const screens = apps.filter(({ size }) => size === "screen");
+const halves = apps.filter(({ size }) => size === "half");
+const smaller = apps.filter(({ size }) => size === "small");
+const external = { target: "_blank", rel: "noopener noreferrer" };
+const { title, description, heading, lead, links, contributions } = page.data;
 ---
 
-<Layout title={t("projects.seo.title")} description={t("projects.seo.description")} image="/og_image.png" isWide>
-  <article>
-    <h1
-      transition:name="routeHeading"
-      class="mb-7 text-3xl text-gray-900 sm:text-4xl sm:font-extrabold dark:text-white"
-    >
-      {t("projects.title")}
-    </h1>
-    <ul class="grid list-none gap-6 p-0 md:grid-cols-2 md:gap-8 xl:grid-cols-3 2xl:grid-cols-4">
-      {sortedProjects.map((project, index) => (
-        <li class="m-0 flex flex-col gap-4 rounded-lg border border-gray-200 bg-gray-100 p-0 transition duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-slate-200 dark:border-gray-800 dark:bg-gray-900 hover:dark:shadow-slate-800">
-          {project.data.screenshot && (
-            <Image
-              src={project.data.screenshot.src}
-              width={1366}
-              height={768}
-              loading={index < 4 ? "eager" : "lazy"}
-              alt={project.data.screenshot.alt}
-              class="m-0 aspect-video rounded-t-lg object-cover object-center mix-blend-luminosity"
-            />
-          )}
-          <div class="m-0 flex grow flex-col gap-4 px-4 pb-4">
-            <div class="flex items-center justify-between gap-1">
-              <div class="size-9">
-                {project.data.githubUrl ? (
-                  <a
-                    class={cn(
-                      "z-0 flex rounded-lg p-1.5 transition",
-                      hoverSquare(directionByIndex(Math.floor(Math.random() * 4))),
-                      focusRing,
-                    )}
-                    aria-label={`${t("projects.github.aria-label")} - ${project.data.title}`}
-                    href={project.data.githubUrl}
-                    target="_blank"
-                    rel="noreferrer nofollow noopener"
-                  >
-                    <Icon name="tabler:brand-github" class="h-5 w-5 sm:h-6 sm:w-6" />
-                  </a>
-                ) : null}
-              </div>
-              <h2 class="text-center text-base font-bold text-gray-900 md:text-lg lg:text-xl dark:text-white">
-                {project.data.title}
-              </h2>
-              <div class="size-9">
-                {project.data.demoUrl ? (
-                  <a
-                    class={cn(
-                      "z-0 flex rounded-lg p-1.5 transition",
-                      hoverSquare(directionByIndex(Math.floor(Math.random() * 4))),
-                      focusRing,
-                    )}
-                    aria-label={`${t("projects.demo.aria-label")} - ${project.data.title}`}
-                    href={project.data.demoUrl}
-                    target="_blank"
-                    rel="noreferrer nofollow noopener"
-                  >
-                    <Icon name="lucide:external-link" class="h-5 w-5 sm:h-6 sm:w-6" />
-                  </a>
-                ) : null}
-              </div>
-            </div>
-            <p class="grow text-justify text-xs/5 text-neutral-700 sm:text-sm dark:text-neutral-300">{project.body}</p>
-            {project.data.stores && (
-              <div class="flex flex-wrap gap-2">
-                {stores.map(({ key, name, icon }) => {
-                  const store = project.data.stores?.[key];
-                  if (!store) return null;
+<SubpageLayout title={title} description={description} current="projects">
+  <Fragment slot="hero">
+    <h1>{fixOrphans(heading, lang)}</h1>
+    {lead && <p class="lead">{fixOrphans(lead, lang)}</p>}
+    <AppLinks links={links} lang={lang} />
+  </Fragment>
 
-                  return store === "soon" ? (
-                    <span class="flex items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-3 py-1.5 text-xs text-neutral-600 dark:border-gray-700 dark:text-neutral-400">
-                      <Icon name={icon} class="size-4" />
-                      {name} · {t("projects.store.soon")}
-                    </span>
-                  ) : (
-                    <a
-                      class={cn(
-                        "flex items-center gap-1.5 rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-gray-700 dark:bg-white dark:text-gray-900 hover:dark:bg-gray-300",
-                        focusRing,
-                      )}
-                      aria-label={`${t("projects.store.aria-label")} ${name} - ${project.data.title}`}
-                      href={store}
-                      target="_blank"
-                      rel="noreferrer nofollow noopener"
-                    >
-                      <Icon name={icon} class="size-4" />
-                      {name}
-                    </a>
-                  );
-                })}
-              </div>
+  <div class="projects">
+    {screens.map((app) => (
+      <Screen as="section" id={app.id} aria-labelledby={`${app.id}-heading`} class="app-screen">
+        <div class="about">
+          <h2 id={`${app.id}-heading`}>{app.name}</h2>
+          <app.Content />
+          {app.tech.length > 0 && <p class="tech">{app.tech.join(", ")}</p>}
+          <AppLinks links={app.links} lang={lang} />
+        </div>
+        {app.shot && (
+          <div class="pictures">
+            {/*
+              The box is 54 to 57 % of a wide window and 440 px high (300 px on a phone). The shot covers it, so it is
+              drawn at least 704 px wide (480 px on a phone), even where the box is narrower.
+            */}
+            <Picture
+              src={app.shot.src}
+              alt={app.shot.alt}
+              class="web"
+              formats={["avif", "webp"]}
+              fallbackFormat="webp"
+              widths={[480, 720, 960, 1440, 1920, 2560]}
+              sizes="(min-width: 900px) max(704px, calc(56.8vw - 127px)), max(480px, calc(100vw - 40px))"
+              loading="eager"
+            />
+            {app.phoneShot && (
+              <Picture
+                src={app.phoneShot.src}
+                alt={app.phoneShot.alt}
+                class="phone"
+                formats={["avif", "webp"]}
+                fallbackFormat="webp"
+                widths={[264, 392]}
+                sizes="(min-width: 900px) 196px, 132px"
+              />
             )}
-            <h3 class="text-xs/5 font-bold text-neutral-700 sm:text-sm dark:text-neutral-300">
-              {t("projects.technologies.title")}:
-            </h3>
-            <div class="flex flex-wrap gap-2">
-              {project.data.technologies.map((technology: string) => (
-                <span class="rounded-lg bg-gray-200 px-2 py-1 text-xs whitespace-nowrap dark:bg-gray-800">
-                  {technology}
-                </span>
-              ))}
-            </div>
           </div>
-        </li>
-      ))}
-    </ul>
-  </article>
-</Layout>
+        )}
+      </Screen>
+    ))}
+
+    {halves.length > 0 && (
+      <div class="halves">
+        {halves.map((app) => {
+          const note = noteParts(app);
+          return (
+            <section id={app.id} aria-labelledby={`${app.id}-heading`}>
+              {app.shot && (
+                <Picture
+                  src={app.shot.src}
+                  alt={app.shot.alt}
+                  class="shot"
+                  formats={["avif", "webp"]}
+                  fallbackFormat="webp"
+                  quality={75}
+                  widths={[400, 600, 900, 1200, 1800]}
+                  sizes="(min-width: 1440px) calc(50vw - 187px), (min-width: 900px) calc(32.4vw + 66px), calc(100vw - 48px)"
+                />
+              )}
+              <h2 id={`${app.id}-heading`}>{app.name}</h2>
+              <app.Content />
+              {app.tech.length > 0 && <p class="tech">{app.tech.join(", ")}</p>}
+              {note &&
+                // One expression: separate ones on their own lines would leave spaces around the link.
+                // prettier-ignore
+                <p>{[note.before, note.link && <a class="cta" href={note.link.href}>{note.link.label}</a>, note.after]}</p>}
+              <AppLinks links={app.links} lang={lang} />
+            </section>
+          );
+        })}
+      </div>
+    )}
+
+    <section id="rozszerzenia-raycast" aria-labelledby="rozszerzenia-raycast-heading" class="raycast">
+      <div class="intro">
+        <RaycastIntro installs={installsText(totalInstalls(allInstalls), lang)} />
+      </div>
+      <!-- Plain content without a script: the list stays hidden and every extension is shown (src/scripts/tabs.ts). -->
+      <div class="extensions" data-tabs>
+        <Gauge faces={faces} lang={lang} size="aside" />
+        <Screen class="extension-screen">
+          <div class="tab-list" data-tab-list hidden aria-label={t("projects.extensions.aria-label")}>
+            {extensions.map(({ id, name }) => (
+              <button type="button" id={`tab-${id}`} data-tab-button={id}>
+                {name}
+              </button>
+            ))}
+          </div>
+          {extensions.map(({ id, name, installsText, shot, Content }) => (
+            <section id={`extension-${id}`} class="extension" data-tab-panel={id}>
+              {/* The default quality leaves blotches in the dark gradients of the shots. */}
+              {shot && (
+                <Picture
+                  src={shot.src}
+                  alt={shot.alt}
+                  class="shot"
+                  formats={["avif", "webp"]}
+                  fallbackFormat="webp"
+                  quality={75}
+                  widths={[400, 660, 900, 1200, 1500]}
+                  sizes="(min-width: 1440px) calc(100vw - 818px), (min-width: 900px) calc(67.4vw - 348px), calc(100vw - 56px)"
+                />
+              )}
+              <h3>
+                {name} <small>{fixOrphans(installsText, lang)}</small>
+              </h3>
+              <Content />
+            </section>
+          ))}
+        </Screen>
+      </div>
+      {contributions && <p class="contributions">{fixOrphans(contributions, lang)}</p>}
+    </section>
+
+    {smaller.length > 0 && (
+      <section id="mniejsze-rzeczy" aria-labelledby="mniejsze-rzeczy-heading" class="smaller">
+        <h2 id="mniejsze-rzeczy-heading">{t("projects.smaller")}</h2>
+        <ul>
+          {smaller.map(({ name, links, Content }) => {
+            const link = links[0];
+            return (
+              <li>
+                <h3>
+                  {link ? (
+                    <a href={link.href} {...(/^https?:/.test(link.href) ? external : {})}>
+                      {fixOrphans(name, lang)}
+                    </a>
+                  ) : (
+                    fixOrphans(name, lang)
+                  )}
+                </h3>
+                <Content />
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )}
+  </div>
+</SubpageLayout>
+
+<style is:global>
+  /* Gaps from the 1440 px design (150 px between the halves), smaller in narrower windows. */
+  :root:not([data-layout="cockpit"]) .subpage .projects {
+    --halves-gap: calc(2 * var(--road-gap) + 30px);
+
+    /* A short call to action ("email me") moves to the next line whole instead of breaking inside the link. */
+    & .cta {
+      white-space: nowrap;
+    }
+
+    & > * + * {
+      margin-top: 84px;
+    }
+
+    & .app-screen {
+      position: relative;
+      /* Up over the dark end of the headline, as in the design. */
+      margin-top: -170px;
+      overflow: hidden;
+      padding: 26px 22px 0;
+    }
+
+    & .pictures {
+      position: relative;
+      height: 300px;
+      margin: 26px -22px 0;
+
+      & img {
+        position: absolute;
+      }
+
+      & .web {
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 50% 40%;
+      }
+
+      & .phone {
+        right: 20px;
+        bottom: -60px;
+        width: 132px;
+        height: auto;
+        border-radius: 20px;
+        box-shadow:
+          0 0 0 5px #0b0c0e,
+          0 0 0 6px #ffffff33,
+          0 18px 40px #000b;
+      }
+    }
+
+    & .intro,
+    & .contributions,
+    & .halves,
+    & .smaller {
+      padding-inline: 4px;
+    }
+
+    /* Below the shadow of the screen, which takes the contrast away in the light theme. */
+    & .contributions {
+      margin-top: 60px;
+    }
+
+    & .intro {
+      display: grid;
+      gap: 34px;
+    }
+
+    & .extensions {
+      margin-top: 32px;
+
+      & .gauge-aside {
+        margin-bottom: 14px;
+      }
+    }
+
+    & .extension-screen {
+      padding: 8px;
+    }
+
+    /* Shown only with a script, see the end. */
+    & .tab-list {
+      /* Three names of different length in one row, also on a 320 px phone. */
+      grid-template-columns: repeat(3, auto);
+      gap: 4px;
+      margin-bottom: 8px;
+
+      & button {
+        min-height: 46px;
+        padding: 4px clamp(8px, 5vw - 8px, 14px) 0;
+        border-radius: 10px;
+        font-size: 0.9412rem;
+        text-align: start;
+        color: var(--mu);
+        transition:
+          color 0.2s,
+          background 0.2s;
+      }
+
+      & [aria-selected="true"] {
+        font-weight: 500;
+        color: var(--hd);
+        background: var(--hs);
+        box-shadow: inset 0 -2px 0 var(--nd);
+      }
+
+      & button:active {
+        background: var(--hs);
+        transform: translateY(1px);
+      }
+    }
+
+    & .extension {
+      padding: 0 14px 20px;
+
+      & .shot {
+        display: block;
+        width: calc(100% + 28px);
+        height: auto;
+        margin: 0 -14px;
+        aspect-ratio: 1496 / 946;
+        /* The corners of a Raycast window: they scale with the shot and hide what was behind them. */
+        border-radius: 3.6% / 5.7%;
+        box-shadow: 0 0 0 1px #ffffff24;
+        object-fit: cover;
+      }
+
+      & h3 {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 14px;
+        align-items: baseline;
+        margin-top: 18px;
+        font-size: 1.2353rem;
+      }
+
+      & small {
+        font-size: 0.9412rem;
+        font-weight: 400;
+        color: var(--mu);
+      }
+    }
+
+    & .halves {
+      display: grid;
+      gap: 84px;
+
+      & .shot {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin-bottom: 22px;
+      }
+    }
+
+    & .smaller {
+      & ul {
+        display: grid;
+        gap: 24px;
+        margin: 18px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      & li {
+        padding-top: 6px;
+        border-top: 1px solid var(--ln);
+      }
+
+      & h3 a {
+        display: inline-flex;
+        align-items: center;
+        min-width: 44px;
+        min-height: 44px;
+        color: inherit;
+        text-decoration-color: var(--nd);
+        text-underline-offset: 0.22em;
+      }
+    }
+
+    @media (hover: hover) {
+      & .smaller h3 a:hover {
+        text-decoration-thickness: 2px;
+      }
+
+      & .tab-list button:hover {
+        color: var(--hd);
+        background: var(--hs);
+      }
+    }
+  }
+
+  /*
+   * Until src/scripts/tabs.ts has run (no script, or one that failed to load) the extensions are plain
+   * content: no tab list, and no dial, as one number would speak for only one of them. After it, the tab list
+   * and the `hidden` panels it sets.
+   */
+  .projects .extensions:not([data-tabs-ready]) .gauge {
+    display: none;
+  }
+
+  .projects .extensions[data-tabs-ready] .tab-list {
+    display: grid;
+  }
+
+  @media (min-width: 900px) {
+    :root:not([data-layout="cockpit"]) .subpage .projects {
+      & > * + * {
+        margin-top: 150px;
+      }
+
+      & .app-screen {
+        display: grid;
+        grid-template-columns: minmax(0, 526fr) minmax(0, 690fr);
+        margin-top: -30px;
+        padding: 0;
+
+        & .about {
+          padding: 56px 40px 50px 48px;
+        }
+      }
+
+      & .pictures {
+        height: auto;
+        min-height: 440px;
+        margin: 0;
+
+        & .phone {
+          right: 44px;
+          bottom: -70px;
+          width: 196px;
+          border-radius: 28px;
+        }
+      }
+
+      & .intro,
+      & .contributions,
+      & .halves,
+      & .smaller {
+        padding-inline: 0;
+      }
+
+      /* Windows of different proportions stand on one line, so the headings below them line up. */
+      & .halves .shot {
+        aspect-ratio: 1796 / 1276;
+        object-fit: contain;
+        object-position: bottom;
+      }
+
+      /* On the left side of the road, clear of its centre line. */
+      & .contributions {
+        width: calc(50% - var(--halves-gap) / 2);
+      }
+
+      & .intro,
+      & .halves,
+      & .smaller ul {
+        grid-template-columns: 1fr 1fr;
+        column-gap: var(--halves-gap);
+      }
+
+      & .intro > :last-child {
+        padding-top: 8px;
+      }
+
+      & .extension h3 {
+        font-size: 1.2632em;
+      }
+    }
+
+    /* Up to 1200 px less room: an even split on the Wayfold screen, narrower gaps and tabs. */
+    @media (max-width: 1199.98px) {
+      :root:not([data-layout="cockpit"]) .subpage .projects {
+        & .app-screen {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+          & .about {
+            padding: 44px 32px 40px 36px;
+          }
+        }
+
+        & .pictures .phone {
+          right: 28px;
+          width: 168px;
+        }
+      }
+    }
+
+    /* With the tabs working: the dial beside the screen, the tabs down its left side. */
+    :root:not([data-layout="cockpit"]) .subpage .projects {
+      & .extensions[data-tabs-ready] {
+        display: grid;
+        grid-template-columns: 320px minmax(0, 1fr);
+        /* 56 px at 1440 px, 32 px at 1024 px. */
+        gap: clamp(32px, 5.77vw - 27px, 56px);
+        align-items: start;
+        margin-top: 56px;
+
+        & .gauge-aside {
+          align-self: center;
+          margin: 0;
+        }
+      }
+
+      & [data-tabs-ready] .extension-screen {
+        display: grid;
+        /* 190 px at 1440 px, 170 px at 1024 px. */
+        grid-template-columns: clamp(170px, 4.8vw + 121px, 190px) minmax(0, 1fr);
+        overflow: hidden;
+        padding: 0;
+      }
+
+      & [data-tabs-ready] .tab-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        margin: 0;
+        padding: 14px 0;
+        border-right: 1px solid var(--ln2);
+
+        & button {
+          flex: none;
+          height: 62px;
+          padding: 4px 0 0 clamp(16px, 1.92vw - 4px, 24px);
+          border-left: 2px solid transparent;
+          border-radius: 0;
+          font-size: 1.0588rem;
+        }
+
+        & [aria-selected="true"] {
+          border-color: var(--nd);
+          background: none;
+          box-shadow: none;
+        }
+      }
+
+      & [data-tabs-ready] .extension {
+        grid-column: 2;
+        padding: 14px 14px 26px;
+
+        & .shot {
+          width: 100%;
+          margin: 0;
+        }
+
+        & :is(h3, p) {
+          padding-left: 10px;
+        }
+      }
+    }
+  }
+</style>

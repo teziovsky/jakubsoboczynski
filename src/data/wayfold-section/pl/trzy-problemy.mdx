@@ -1,0 +1,20 @@
+---
+order: 5
+heading: Trzy problemy, które musiałem rozwiązać
+kind: cases
+items:
+  - title: Import ze zdjęć bez wysyłania zdjęć
+    text: Wayfold potrafi odtworzyć podróże z biblioteki zdjęć w iPhonie. Gotowa biblioteka potrzebowała około 13 sekund na 20 tysięcy zdjęć, więc napisałem własny moduł w Swifcie, który robi to w 1,4 sekundy (pomiar w symulatorze). Zdjęcia nie opuszczają telefonu. Serwer dostaje tylko zaokrąglone współrzędne i odpowiada nazwą miasta.
+    gauge:
+      id: photos
+      scale: ["0", "3", "6", "9", "12", "15"]
+      minor: 5
+      max: 15
+      value: 1.4
+      from: 13
+      label: sekundy zamiast 13
+  - title: Zmiany widoczne od razu
+    text: Dane użytkownika są zapisane także na urządzeniu, więc każda zmiana pojawia się natychmiast, a serwer potwierdza ją w tle. Jeśli zapis się nie uda, aplikacja cofa zmianę.
+  - title: Płatności w dwóch światach
+    text: Plan Plus można kupić w aplikacji albo w przeglądarce. To dwa różne systemy płatności, ale dla użytkownika to jedno konto i jeden dostęp.
+---

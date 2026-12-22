@@ -1,0 +1,134 @@
+---
+import { SEO } from "astro-seo";
+import { Font } from "astro:assets";
+
+import { getLang, getLanguageAlternates } from "@/i18n/utils";
+import {
+  type PanoramaSource,
+  analyticsScript,
+  backScript,
+  headScript,
+  homeHeadScript,
+  panoramaPreload,
+} from "@/lib/head-script";
+import { jsonLd, structuredData } from "@/lib/structured-data";
+import "@/styles/site.css";
+
+export type Props = {
+  /** The complete document title; nothing is appended to it. */
+  title: string;
+  description: string;
+  /** The share image, a 1200 × 630 PNG under public/og/{lang}/; by default the general one of the language. */
+  image?: string | undefined;
+  /** What the share image shows; by default the name, which the general image shows. */
+  imageAlt?: string | undefined;
+  /**
+   * The 404 page: it answers at any address, so it has no canonical address, no alternates and no structured
+   * data, and search engines are told to leave it out.
+   */
+  noindex?: boolean | undefined;
+  class?: string;
+  /** Homepage only: large windows get the cockpit layout, set before first paint. */
+  cockpit?: boolean;
+  /** The panoramas of the page per layout; the head script preloads the one in use. */
+  panoramas?: PanoramaSource[];
+};
+
+const { url } = Astro;
+const lang = getLang(url);
+
+const {
+  title,
+  description,
+  image = `/og/${lang}/default.png`,
+  imageAlt = "Jakub Soboczyński",
+  noindex = false,
+  class: className,
+  cockpit = false,
+  panoramas,
+} = Astro.props;
+const site = new URL("/", Astro.site).href;
+const canonicalURL = new URL(url.pathname, site);
+const absoluteImage = new URL(image, site).href;
+const inline = [
+  cockpit ? homeHeadScript : headScript,
+  backScript,
+  panoramas && panoramaPreload(panoramas),
+  analyticsScript,
+]
+  .filter(Boolean)
+  .join(";");
+const data = noindex ? undefined : jsonLd(structuredData({ lang, site, url: canonicalURL.href, title, description }));
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    {/* A literal <head>, not a component: only then does Astro put every stylesheet here and none in the body. */}
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {/* Not in a style sheet: Chrome decides about the transition before a linked one is there, and then runs none. */}
+    <style is:inline>
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+          types: page;
+        }
+      }
+    </style>
+    <script is:inline set:html={inline} />
+    <Font cssVariable="--font-overpass" preload />
+    <noscript>
+      <style>
+        [data-theme-toggle] {
+          /* Component styles are more specific than this rule. */
+          display: none !important;
+        }
+      </style>
+    </noscript>
+    <SEO
+      canonical={noindex ? null : canonicalURL.href}
+      noindex={noindex}
+      description={description}
+      {...(noindex ? {} : { languageAlternates: getLanguageAlternates(url.pathname, Astro.site) })}
+      openGraph={{
+        basic: { title, type: "website", url: canonicalURL.href, image: absoluteImage },
+        optional: {
+          description,
+          locale: lang === "pl" ? "pl_PL" : "en_US",
+          localeAlternate: [lang === "pl" ? "en_US" : "pl_PL"],
+          siteName: "Jakub Soboczyński",
+        },
+        image: { type: "image/png", width: 1200, height: 630, alt: imageAlt },
+      }}
+      twitter={{
+        card: "summary_large_image",
+        title,
+        description,
+        image: absoluteImage,
+        imageAlt,
+        creator: "@teziovsky",
+      }}
+      extend={{
+        meta: [{ name: "generator", content: Astro.generator }],
+        link: [
+          // The PNG first and with its size, so browsers that read SVG icons pick the SVG.
+          { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32.png" },
+          { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+          { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+          { rel: "sitemap", href: "/sitemap-index.xml" },
+        ],
+      }}
+    />
+    {data && <script is:inline type="application/ld+json" set:html={data} />}
+  </head>
+
+  <body class={className}>
+    <slot name="header" />
+    <main>
+      <slot />
+    </main>
+    <slot name="footer" />
+  </body>
+</html>

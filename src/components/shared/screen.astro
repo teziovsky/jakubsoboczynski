@@ -1,0 +1,27 @@
+---
+import type { HTMLAttributes } from "astro/types";
+
+export type Props = HTMLAttributes<"div"> & {
+  /** The element of the screen, e.g. a `section` that is the whole of a project. */
+  as?: "div" | "section" | "article";
+};
+
+const { as: Element = "div", class: className, ...attributes } = Astro.props;
+---
+
+<!-- The screen of the cockpit's dashboard, for content off the cockpit. Dark in both themes. -->
+<Element class:list={["screen", className]} {...attributes}>
+  <slot />
+</Element>
+
+<style>
+  .screen {
+    color-scheme: dark;
+    color: var(--tx);
+    border-radius: 18px;
+    background: var(--scr);
+    box-shadow:
+      var(--scrs),
+      0 30px 60px #0005;
+  }
+</style>

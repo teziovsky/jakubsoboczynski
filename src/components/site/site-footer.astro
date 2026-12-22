@@ -1,0 +1,71 @@
+---
+import { getEntry, render } from "astro:content";
+
+import AppLinks from "@/components/shared/app-links.astro";
+import Logo from "@/components/shared/logo.astro";
+import Road from "@/components/shared/road.astro";
+import type { Languages } from "@/i18n/ui";
+import { getLocalizedPath, sitePages, useTranslations } from "@/i18n/utils";
+import { fixOrphans } from "@/lib/typography";
+import "@/styles/footer.css";
+
+import type { Props as HeaderProps } from "./site-header.astro";
+
+export type Props = {
+  lang: Languages;
+  /** The page being shown, marked with `aria-current`. */
+  current?: HeaderProps["current"] | undefined;
+};
+
+/**
+ * The contact, shown by the cockpit as its last screen and by the road as the end of the page: a mirror from
+ * 900 px, a landscape with signposts below it (footer.css). The contact is in the page once, and it is the
+ * footer itself that the cockpit and the layouts below style.
+ */
+const { lang, current } = Astro.props;
+const t = useTranslations(lang);
+const contact = await getEntry("home-section", `${lang}/contact`);
+if (!contact) throw new Error(`Missing contact content for "${lang}"`);
+const { Content } = await render(contact);
+// The pages of the header, in its order; the language is switched by the globe of the header.
+const nav = sitePages(lang);
+---
+
+<footer>
+  <div class="mirror">
+    <div class="view road-only" aria-hidden="true">
+      <div class="pano"></div>
+      <Road
+        class="road wide"
+        viewBox="0 0 1200 544"
+        params={{ horizon: 424, bottom: 546, spread: 2.7, centerX: 800, bend: 52, bendLength: 26 }}
+      />
+      <Road
+        class="road phone"
+        viewBox="-400 0 1190 820"
+        preserveAspectRatio="xMidYMin slice"
+        params={{ horizon: 548, bottom: 822, spread: 2.5, centerX: 250, bend: -22, bendLength: 20 }}
+      />
+    </div>
+    <div id={contact.data.id} data-section={contact.data.id} class="contact">
+      <h2>{fixOrphans(contact.data.heading, lang)}</h2>
+      <Content />
+      <AppLinks links={contact.data.links} lang={lang} />
+    </div>
+  </div>
+  <div class="bottom road-only">
+    <a class="brand" href={getLocalizedPath("/", lang)}>
+      <Logo size={31} />
+      <span>Jakub Soboczyński</span>
+    </a>
+    <nav aria-label={t("footer.nav.aria-label")}>
+      <i class="pole" aria-hidden="true"></i>
+      {nav.map(({ id, href, label }) => (
+        <a class="sign" href={href} aria-current={id === current ? "page" : undefined}>
+          <span class="board" aria-hidden="true" />
+          <span class="label">{label}</span>
+        </a>
+      ))}
+    </nav>
+  </div>
+</footer>
