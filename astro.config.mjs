@@ -61,7 +61,8 @@ export default defineConfig({
   ],
 
   integrations: [
-    compress(),
+    // Astro already compresses the images; doing it again takes minutes.
+    compress({ Image: false }),
     // The English 404 page is a page to Astro, so the sitemap would list it.
     sitemap({ filter: (page) => !new URL(page).pathname.endsWith("/404/") }),
     robotsTxt(),
