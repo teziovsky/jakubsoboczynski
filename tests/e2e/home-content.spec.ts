@@ -50,6 +50,13 @@ test("all targets match the design", async ({ page }) => {
     "https://play.google.com/store/apps/details?id=com.teziovsky.wayfold",
   );
   expect(await href("Zobacz, jak powstał")).toBe("/wayfold/");
+  // The case study is the main link, the stores stand beside it.
+  await expect(page.locator("#wayfold .app-links a")).toHaveText([
+    "Zobacz, jak powstał",
+    "Pobierz z Google Play",
+    "Pobierz z App Store",
+  ]);
+  await expect(page.locator("#wayfold a.primary")).toHaveText("Zobacz, jak powstał");
   expect(await href("Całe doświadczenie")).toBe("/o-mnie/");
   expect(await href("Wszystkie projekty")).toBe("/projekty/");
   const contact = page.locator("#kontakt");

@@ -135,10 +135,10 @@ test("OK opens the main link, or Contact", async ({ page }) => {
   await catchLinks(page);
   const ok = key(page, "ok");
   // The name starts with the letters on the key.
-  await expect(ok).toHaveAccessibleName("OK: otwórz Pobierz z App Store");
+  await expect(ok).toHaveAccessibleName("OK: otwórz Zobacz, jak powstał");
   await ok.click();
-  expect(await opened(page)).toEqual([expect.stringContaining("apps.apple.com")]);
-  await expect(status(page)).toHaveText("Otwieram: Pobierz z App Store");
+  expect(await opened(page)).toEqual([expect.stringMatching(/\/wayfold\/$/)]);
+  await expect(status(page)).toHaveText("Otwieram: Zobacz, jak powstał");
 
   // The name follows the section however it was chosen.
   await tab(page, "pomoc").click();
@@ -151,6 +151,12 @@ test("OK opens the main link, or Contact", async ({ page }) => {
   expect((await opened(page)).at(-1)).toBe(`mailto:${ADDRESS}`);
 });
 
+test("OK follows a link to a subpage in the same tab", async ({ page }) => {
+  await openCockpit(page, desktop);
+  await key(page, "ok").click();
+  await expect(page).toHaveURL(/\/wayfold\/$/);
+});
+
 test("OK opens an outside link in a new tab, like the link itself", async ({ page, context, browserName }) => {
   test.skip(
     browserName === "webkit",
@@ -158,6 +164,11 @@ test("OK opens an outside link in a new tab, like the link itself", async ({ pag
   );
   await context.route(/apple\.com/, (route) => route.fulfill({ body: "store", contentType: "text/html" }));
   await openCockpit(page, desktop);
+  // No section has an outside main link now, so the link to the store takes that place.
+  await page.locator("#wayfold .app-links").evaluate((links) => {
+    links.querySelector("[data-primary]")?.removeAttribute("data-primary");
+    links.querySelector('[href*="apps.apple.com"]')?.setAttribute("data-primary", "");
+  });
   const popup = context.waitForEvent("page");
   await key(page, "ok").click();
   expect((await popup).url()).toContain("apps.apple.com");
@@ -208,7 +219,7 @@ test("key names are announced and shown on focus", async ({ page, browserName })
   const names = {
     up: "Poprzednia sekcja",
     down: "Następna sekcja",
-    ok: "OK: otwórz Pobierz z App Store",
+    ok: "OK: otwórz Zobacz, jak powstał",
     cruise: "Tempomat: pokaż wszystkie sekcje po kolei",
     peaks: "Nazwy szczytów",
     email: "Kopiuj adres e-mail",
