@@ -17,6 +17,18 @@ async function openMenu(page: Page) {
   await expect(visor(page)).toBeVisible();
 }
 
+/** Nothing lies over the middle of the element. Polled: the visor goes up and the page scrolls for a moment longer. */
+const expectUncovered = (locator: Locator) =>
+  expect
+    .poll(() =>
+      locator.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        const top = document.elementFromPoint(x + width / 2, y + height / 2);
+        return top === element || element.contains(top);
+      }),
+    )
+    .toBe(true);
+
 test.describe("visor menu on a phone", () => {
   // The visor swings open with some overshoot; positions are measured at rest.
   test.use({ viewport: phone, reducedMotion: "reduce" });
@@ -157,12 +169,7 @@ test("menu works without JavaScript", async ({ browser }) => {
   await expect(visor(page)).toBeHidden();
   const heading = page.locator("#narzedzia-heading");
   await expect(heading).toBeInViewport();
-  const covered = await heading.evaluate((element) => {
-    const { x, y, width, height } = element.getBoundingClientRect();
-    const top = document.elementFromPoint(x + width / 2, y + height / 2);
-    return !(top === element || element.contains(top));
-  });
-  expect(covered).toBe(false);
+  await expectUncovered(heading);
   await context.close();
 });
 
@@ -190,12 +197,7 @@ async function expectContactHeadingReached(page: Page) {
   await expect
     .poll(async () => (await heading.evaluate((element) => element.getBoundingClientRect().top)) > 0)
     .toBe(true);
-  const covered = await heading.evaluate((element) => {
-    const { x, y, width, height } = element.getBoundingClientRect();
-    const top = document.elementFromPoint(x + width / 2, y + height / 2);
-    return !(top === element || element.contains(top));
-  });
-  expect(covered).toBe(false);
+  await expectUncovered(heading);
 }
 
 test.describe("header on the road", () => {
