@@ -322,8 +322,14 @@ test.describe("Projects page", () => {
         ["Kod na GitHubie", "https://github.com/teziovsky/raycast-extensions"],
         ["Przeczytaj w Raycast Community Stories", "https://www.raycast.com/community-stories/jakub-soboczynski"],
       ],
-      deskhand: [["napisz do mnie", "mailto:kontakt@jakubsoboczynski.pl"]],
-      mediafold: [["Kod na GitHubie", "https://github.com/teziovsky/mac-mediafold"]],
+      deskhand: [
+        ["napisz do mnie", "mailto:kontakt@jakubsoboczynski.pl"],
+        ["Wypróbuj demo", "https://deskhand.jakubsoboczynski.pl/pl/"],
+      ],
+      mediafold: [
+        ["Wypróbuj demo", "https://mediafold.jakubsoboczynski.pl/pl/"],
+        ["Kod na GitHubie", "https://github.com/teziovsky/mac-mediafold"],
+      ],
       "mniejsze-rzeczy": [
         ["One Hunter dla edytora Zed", "https://github.com/teziovsky/zed-one-hunter-theme"],
         ["VPS", "https://github.com/teziovsky/vps"],
@@ -349,6 +355,18 @@ test.describe("Projects page", () => {
     // The old screenshot of Meta Music must never come back.
     expect(await (await page.request.get("/projekty/")).text()).not.toMatch(/meta.music\.(webp|png|jpe?g|avif)/i);
   });
+
+  for (const [lang, path] of [
+    ["pl", "/projekty/"],
+    ["en", "/en/projekty/"],
+  ] as const) {
+    test(`the shots of the macOS apps show them in the language of the page (${lang})`, async ({ page }) => {
+      await page.goto(path);
+      for (const id of ["deskhand", "mediafold"]) {
+        await expect(page.locator(`#${id} .shot`)).toHaveAttribute("src", new RegExp(`${id}-${lang}\\.`));
+      }
+    });
+  }
 
   test("the shots are optimised pictures", async ({ page }) => {
     await open(page, "/projekty/", desktop);

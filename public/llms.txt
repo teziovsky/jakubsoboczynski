@@ -23,6 +23,8 @@ A developer who builds web and mobile apps from the first screen to launch. Spec
 ## Apps
 
 - [Wayfold](https://wayfold.pl/en): Travel map app for iOS, Android and the web; available on the [App Store](https://apps.apple.com/app/id6838489780) and [Google Play](https://play.google.com/store/apps/details?id=com.teziovsky.wayfold)
+- [Deskhand](https://deskhand.jakubsoboczynski.pl/): macOS menu bar app for the mouse, displays, a file shelf, switching windows and window layouts; not released yet, the page has a demo
+- [Mediafold](https://mediafold.jakubsoboczynski.pl/): macOS app that exports photos and videos from iCloud, repairs their dates and sorts them into folders by year; not released yet, the page has a demo
 
 ## Optional
 
