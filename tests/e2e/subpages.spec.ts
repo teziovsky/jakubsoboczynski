@@ -543,8 +543,11 @@ test.describe("Projects page", () => {
       // The script folds the extensions below it into tabs; the heading has to stay in view.
       await expect(extensions(page)).toHaveAttribute("data-tabs-ready", "");
       const heading = page.locator("#deskhand h2");
-      await expect(heading).toBeInViewport({ ratio: 1 });
-      expect((await box(heading)).top).toBeLessThan(size.height / 2);
+      // The browser scrolls there smoothly, so the place counts once it is reached.
+      await expect(async () => {
+        await expect(heading).toBeInViewport({ ratio: 1, timeout: 100 });
+        expect((await box(heading)).top).toBeLessThan(size.height / 2);
+      }).toPass({ timeout: 5000 });
     });
   }
 
@@ -554,10 +557,13 @@ test.describe("Projects page", () => {
     }) => {
       await open(page, "/projekty/#deskhand", size);
       await expect(extensions(page)).toHaveAttribute("data-tabs-ready", "");
-      await expect(page.locator("#deskhand h2")).toBeInViewport({ ratio: 1 });
-      const { top } = await box(page.locator("#deskhand .shot"));
-      expect(top).toBeGreaterThanOrEqual(24);
-      expect(top).toBeLessThanOrEqual(64);
+      // Smooth scrolling, as above.
+      await expect(async () => {
+        await expect(page.locator("#deskhand h2")).toBeInViewport({ ratio: 1, timeout: 100 });
+        const { top } = await box(page.locator("#deskhand .shot"));
+        expect(top).toBeGreaterThanOrEqual(24);
+        expect(top).toBeLessThanOrEqual(64);
+      }).toPass({ timeout: 5000 });
     });
   }
 
