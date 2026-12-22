@@ -136,14 +136,32 @@ const { title, description, heading, lead, links, photo } = page.data;
     font-weight: 400;
   }
 
-  /* Whether the jobs below go on or have ended. */
+  /*
+   * Whether the jobs below go on or have ended, on a road sign: green like the name of a town for the current ones,
+   * brown like the way to a monument for the past.
+   */
   #doswiadczenie .group {
+    width: fit-content;
     margin: 34px 0 0;
-    font-size: 1.3158em;
+    padding: 8px 18px 4px;
+    border: 3px solid var(--plate);
+    border-radius: 9px;
+    outline: 1.5px solid #ffffffd9;
+    outline-offset: -4.5px;
+    background: var(--plate);
+    color: #fff;
+    font-size: 1.2em;
+    line-height: 1.4;
+    box-shadow: 0 4px 12px #0005;
+    --plate: #0b6546;
 
     & + .years {
-      margin-top: 12px;
+      margin-top: 20px;
     }
+  }
+
+  #doswiadczenie #wczesniej {
+    --plate: #74431f;
   }
 
   /* The comma is for screen readers and copied text; on screen the company has a line of its own. */
