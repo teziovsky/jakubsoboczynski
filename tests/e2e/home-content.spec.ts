@@ -45,17 +45,11 @@ test("all targets match the design", async ({ page }) => {
       .getAttribute("href");
 
   expect(await href("Wypróbuj demo Wayfold")).toBe("https://app.wayfold.pl/?demo=1&lang=pl");
-  expect(await href("Pobierz z App Store")).toBe("https://apps.apple.com/app/id6838489780");
-  expect(await href("Pobierz z Google Play")).toBe(
-    "https://play.google.com/store/apps/details?id=com.teziovsky.wayfold",
-  );
+  expect(await href("App Store")).toBe("https://apps.apple.com/app/id6838489780");
+  expect(await href("Google Play")).toBe("https://play.google.com/store/apps/details?id=com.teziovsky.wayfold");
   expect(await href("Zobacz, jak powstał")).toBe("/wayfold/");
   // The case study is the main link, the stores stand beside it.
-  await expect(page.locator("#wayfold .app-links a")).toHaveText([
-    "Zobacz, jak powstał",
-    "Pobierz z Google Play",
-    "Pobierz z App Store",
-  ]);
+  await expect(page.locator("#wayfold .app-links a")).toHaveText(["Zobacz, jak powstał", "App Store", "Google Play"]);
   await expect(page.locator("#wayfold a.primary")).toHaveText("Zobacz, jak powstał");
   expect(await href("Całe doświadczenie")).toBe("/o-mnie/");
   expect(await href("Wszystkie projekty")).toBe("/projekty/");
