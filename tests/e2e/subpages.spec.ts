@@ -281,9 +281,9 @@ test.describe("Projects page", () => {
     await expect(page.locator("main :is(h1, h2)")).toHaveText([
       "Projekty",
       "Wayfold",
-      "Rozszerzenia Raycast",
       "Deskhand",
-      "Teziovsky Utilities",
+      "Mediafold",
+      "Rozszerzenia Raycast",
       "Mniejsze rzeczy",
     ]);
     await expect(page.locator("main h1")).toHaveCount(1);
@@ -291,9 +291,9 @@ test.describe("Projects page", () => {
     // Each section is named by its heading; the Raycast one takes it from the page's MDX.
     for (const [id, heading] of [
       ["wayfold", "Wayfold"],
-      ["rozszerzenia-raycast", "Rozszerzenia Raycast"],
       ["deskhand", "Deskhand"],
-      ["teziovsky-utilities", "Teziovsky Utilities"],
+      ["mediafold", "Mediafold"],
+      ["rozszerzenia-raycast", "Rozszerzenia Raycast"],
       ["mniejsze-rzeczy", "Mniejsze rzeczy"],
     ] as const) {
       await expect(page.locator(`section#${id}`)).toHaveAccessibleName(heading);
@@ -303,7 +303,7 @@ test.describe("Projects page", () => {
 
   test("Vehicle Service Book is not in the page", async ({ page }) => {
     const html = await (await page.request.get("/projekty/")).text();
-    expect(html).toContain("Teziovsky Utilities");
+    expect(html).toContain("Mediafold");
     expect(html).not.toMatch(/vehicle.service.book/i);
   });
 
@@ -323,7 +323,7 @@ test.describe("Projects page", () => {
         ["Przeczytaj w Raycast Community Stories", "https://www.raycast.com/community-stories/jakub-soboczynski"],
       ],
       deskhand: [["napisz do mnie", "mailto:kontakt@jakubsoboczynski.pl"]],
-      "teziovsky-utilities": [["Kod na GitHubie", "https://github.com/teziovsky/mac-teziovsky-utilities"]],
+      mediafold: [["Kod na GitHubie", "https://github.com/teziovsky/mac-mediafold"]],
       "mniejsze-rzeczy": [
         ["One Hunter dla edytora Zed", "https://github.com/teziovsky/zed-one-hunter-theme"],
         ["VPS", "https://github.com/teziovsky/vps"],
@@ -353,7 +353,7 @@ test.describe("Projects page", () => {
   test("the shots are optimised pictures", async ({ page }) => {
     await open(page, "/projekty/", desktop);
     const shots = page.locator("main picture");
-    // Wayfold in the browser and on the iPhone, the three extensions, Deskhand and Teziovsky Utilities.
+    // Wayfold in the browser and on the iPhone, Deskhand, Mediafold and the three extensions.
     await expect(shots).toHaveCount(7);
     for (const picture of await shots.all()) {
       await expect(picture.locator('source[type="image/avif"]')).toHaveCount(1);
@@ -406,7 +406,7 @@ test.describe("Projects page", () => {
       await expect(extensions(page)).toHaveAttribute("data-tabs-ready", "");
       const shots = [
         extensions(page).locator(".shot:visible"),
-        ...["deskhand", "teziovsky-utilities"].map((id) => page.locator(`#${id} .shot`)),
+        ...["deskhand", "mediafold"].map((id) => page.locator(`#${id} .shot`)),
       ];
       for (const shot of shots) {
         const { drawn, declared } = await widths(shot);
@@ -419,10 +419,7 @@ test.describe("Projects page", () => {
   for (const width of [900, 1440, 2560]) {
     test(`the headings under the two app windows line up (${width} px)`, async ({ page }) => {
       await open(page, "/projekty/", { width, height: 900 });
-      const [left, right] = await Promise.all([
-        box(page.locator("#deskhand h2")),
-        box(page.locator("#teziovsky-utilities h2")),
-      ]);
+      const [left, right] = await Promise.all([box(page.locator("#deskhand h2")), box(page.locator("#mediafold h2"))]);
       expect(Math.abs(left.top - right.top)).toBeLessThan(1);
     });
   }
@@ -543,7 +540,7 @@ test.describe("Projects page", () => {
   for (const size of [phone, desktop]) {
     test(`an address with a project lands on its heading (${name(size)})`, async ({ page }) => {
       await open(page, "/projekty/#deskhand", size);
-      // The tabs hide two extensions above it once the script runs; the heading has to stay in view.
+      // The script folds the extensions below it into tabs; the heading has to stay in view.
       await expect(extensions(page)).toHaveAttribute("data-tabs-ready", "");
       const heading = page.locator("#deskhand h2");
       await expect(heading).toBeInViewport({ ratio: 1 });
@@ -616,9 +613,9 @@ test.describe("Projects page", () => {
     await expect(page.locator("h1")).toHaveText("Projects");
     await expect(page.locator("main h2")).toHaveText([
       "Wayfold",
-      "Raycast extensions",
       "Deskhand",
-      "Teziovsky Utilities",
+      "Mediafold",
+      "Raycast extensions",
       "Smaller projects",
     ]);
     await expect(page.locator("main")).not.toContainText("Vehicle Service Book");
@@ -880,9 +877,9 @@ test.describe("Uses page", () => {
       "href",
       "/projekty/#deskhand",
     );
-    await expect(main.getByRole("link", { name: "Teziovsky Utilities", exact: true })).toHaveAttribute(
+    await expect(main.getByRole("link", { name: "Mediafold", exact: true })).toHaveAttribute(
       "href",
-      "/projekty/#teziovsky-utilities",
+      "/projekty/#mediafold",
     );
   });
 
@@ -1008,7 +1005,7 @@ test.describe("Uses page", () => {
   for (const size of [phone, desktop]) {
     for (const [name, id] of [
       ["Deskhand", "deskhand"],
-      ["Teziovsky Utilities", "teziovsky-utilities"],
+      ["Mediafold", "mediafold"],
     ] as const) {
       test(`${name} leads to its visible heading on the projects page (${size.width}x${size.height})`, async ({
         page,
@@ -1129,10 +1126,7 @@ test.describe("Uses page", () => {
       "https://www.apple.com/macbook-pro/",
     );
     await expect(main.getByRole("link", { name: "Deskhand" })).toHaveAttribute("href", "/en/projekty/#deskhand");
-    await expect(main.getByRole("link", { name: "Teziovsky Utilities" })).toHaveAttribute(
-      "href",
-      "/en/projekty/#teziovsky-utilities",
-    );
+    await expect(main.getByRole("link", { name: "Mediafold" })).toHaveAttribute("href", "/en/projekty/#mediafold");
     // Only the two makers without an English address the author gave keep their Polish one.
     const polish = await main
       .locator("a[href^='http']")

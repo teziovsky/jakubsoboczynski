@@ -117,6 +117,38 @@ const { title, description, heading, lead, links, contributions } = page.data;
       </Screen>
     ))}
 
+    {halves.length > 0 && (
+      <div class="halves">
+        {halves.map((app) => {
+          const note = noteParts(app);
+          return (
+            <section id={app.id} aria-labelledby={`${app.id}-heading`}>
+              {app.shot && (
+                <Picture
+                  src={app.shot.src}
+                  alt={app.shot.alt}
+                  class="shot"
+                  formats={["avif", "webp"]}
+                  fallbackFormat="webp"
+                  quality={75}
+                  widths={[400, 600, 900, 1200, 1800]}
+                  sizes="(min-width: 1440px) calc(50vw - 187px), (min-width: 900px) calc(32.4vw + 66px), calc(100vw - 48px)"
+                />
+              )}
+              <h2 id={`${app.id}-heading`}>{app.name}</h2>
+              <app.Content />
+              {app.tech.length > 0 && <p class="tech">{app.tech.join(", ")}</p>}
+              {note &&
+                // One expression: separate ones on their own lines would leave spaces around the link.
+                // prettier-ignore
+                <p>{[note.before, note.link && <a class="cta" href={note.link.href}>{note.link.label}</a>, note.after]}</p>}
+              <AppLinks links={app.links} lang={lang} />
+            </section>
+          );
+        })}
+      </div>
+    )}
+
     <section id="rozszerzenia-raycast" aria-labelledby="rozszerzenia-raycast-heading" class="raycast">
       <div class="intro">
         <RaycastIntro installs={installsText(totalInstalls(allInstalls), lang)} />
@@ -157,38 +189,6 @@ const { title, description, heading, lead, links, contributions } = page.data;
       </div>
       {contributions && <p class="contributions">{fixOrphans(contributions, lang)}</p>}
     </section>
-
-    {halves.length > 0 && (
-      <div class="halves">
-        {halves.map((app) => {
-          const note = noteParts(app);
-          return (
-            <section id={app.id} aria-labelledby={`${app.id}-heading`}>
-              {app.shot && (
-                <Picture
-                  src={app.shot.src}
-                  alt={app.shot.alt}
-                  class="shot"
-                  formats={["avif", "webp"]}
-                  fallbackFormat="webp"
-                  quality={75}
-                  widths={[400, 600, 900, 1200, 1800]}
-                  sizes="(min-width: 1440px) calc(50vw - 187px), (min-width: 900px) calc(32.4vw + 66px), calc(100vw - 48px)"
-                />
-              )}
-              <h2 id={`${app.id}-heading`}>{app.name}</h2>
-              <app.Content />
-              {app.tech.length > 0 && <p class="tech">{app.tech.join(", ")}</p>}
-              {note &&
-                // One expression: separate ones on their own lines would leave spaces around the link.
-                // prettier-ignore
-                <p>{[note.before, note.link && <a class="cta" href={note.link.href}>{note.link.label}</a>, note.after]}</p>}
-              <AppLinks links={app.links} lang={lang} />
-            </section>
-          );
-        })}
-      </div>
-    )}
 
     {smaller.length > 0 && (
       <section id="mniejsze-rzeczy" aria-labelledby="mniejsze-rzeczy-heading" class="smaller">
