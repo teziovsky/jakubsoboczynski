@@ -689,15 +689,22 @@ test.describe("About page", () => {
     await expect(jobs(page).locator("h3").first()).toHaveText("Frontend Developer, Serio Studio");
   });
 
-  test("Serio Studio shows only its role, period, one sentence and technologies", async ({ page }) => {
+  test("Serio Studio shows only its role, period, approved description and technologies", async ({ page }) => {
     await open(page, "/o-mnie/", desktop);
     const job = jobs(page).first();
-    expect(await pieces(job)).toEqual([
+    const texts = await pieces(job);
+    expect(texts.toSpliced(4, 1)).toEqual([
       "2024",
       "Frontend Developer, Serio Studio",
       "kwiecień 2024 do dziś",
-      "Rozwijam wielojęzyczne aplikacje w Vue 3 z czatem AI.",
+      "Rozwijam frontend czterech aplikacji w Vue 3 i TypeScripcie.",
       "Vue 3, TypeScript, Pinia, PrimeVue, Auth0",
+    ]);
+    await expect(job.locator("li")).toHaveText([
+      "Przebudowałem czat z agentami AI i dodaję do niego nowe funkcje.",
+      "Tworzę rozbudowane formularze, tabele i widoki do porównywania danych.",
+      "Przygotowałem aplikacje do działania w wielu językach.",
+      "Zajmuję się logowaniem i sesjami użytkowników, monitoringiem błędów oraz szybkością budowania aplikacji.",
     ]);
     await expect(job.locator("img, picture, a")).toHaveCount(0);
   });
@@ -832,7 +839,9 @@ test.describe("About page", () => {
       await expect(year).toHaveText("2022");
       expect(await contrastBehindText(page, year)).toBeGreaterThanOrEqual(4.5);
       // And one that is not being read, in its light colours.
-      expect(await contrastBehindText(page, jobs(page).nth(0).locator(".km"))).toBeGreaterThanOrEqual(4.5);
+      const other = page.locator("#doswiadczenie li[data-gauge]:not([data-reading]) > .km").last();
+      await expect(other).toHaveText("2021");
+      expect(await contrastBehindText(page, other)).toBeGreaterThanOrEqual(4.5);
     });
   }
 });
