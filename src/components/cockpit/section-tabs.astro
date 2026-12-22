@@ -1,0 +1,23 @@
+---
+import type { Languages } from "@/i18n/ui";
+import { useTranslations } from "@/i18n/utils";
+import type { SectionId } from "@/lib/content-schema";
+import { fixOrphans } from "@/lib/typography";
+
+export type Props = {
+  sections: { id: SectionId; menuLabel: string }[];
+  lang: Languages;
+};
+
+const { sections, lang } = Astro.props;
+const t = useTranslations(lang);
+---
+
+<!-- Plain buttons; the cockpit script reveals the list and adds the tab roles. -->
+<div data-section-tabs hidden aria-label={t("home.tabs.aria-label")}>
+  {sections.map(({ id, menuLabel }) => (
+    <button type="button" data-tab={id}>
+      {fixOrphans(menuLabel, lang)}
+    </button>
+  ))}
+</div>

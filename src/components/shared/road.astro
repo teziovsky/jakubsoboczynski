@@ -1,0 +1,46 @@
+---
+import { domId } from "@/lib/dom-id";
+import { type RoadParams, roadPaths } from "@/lib/geometry/road";
+
+export type Props = {
+  params: RoadParams;
+  /** Coordinate system of the drawing, e.g. `0 0 1440 900`; `params` use the same units. */
+  viewBox: string;
+  preserveAspectRatio?: string;
+  class?: string;
+};
+
+const { params, viewBox, preserveAspectRatio, class: className } = Astro.props;
+const paths = roadPaths(params);
+const bed = domId(Astro.request, "rb");
+const blur = domId(Astro.request, "rs");
+---
+
+<svg
+  class:list={["road", className]}
+  viewBox={viewBox}
+  preserveAspectRatio={preserveAspectRatio}
+  aria-hidden="true"
+  focusable="false"
+>
+  <defs>
+    <linearGradient id={bed} x1="0" y1="0" x2="0" y2="1">
+      <stop style="stop-color:var(--be0)"></stop>
+      <stop offset=".25" style="stop-color:var(--be1)"></stop>
+      <stop offset="1" style="stop-color:var(--be2)"></stop>
+    </linearGradient>
+    <filter id={blur}>
+      <feGaussianBlur stdDeviation=".5"></feGaussianBlur>
+    </filter>
+  </defs>
+  <path d={paths.bed} fill={`url(#${bed})`} filter={`url(#${blur})`}></path>
+  <g fill="var(--lin)" filter={`url(#${blur})`} opacity=".78">
+    <path d={paths.left}></path>
+    <path d={paths.right}></path>
+  </g>
+  <!--
+    data-road carries the params for the script that slides the dashes. They stay out of the blurred group:
+    Safari would blur all of it again for every frame.
+  -->
+  <path class="road-dashes" d={paths.dashes} fill="var(--lin)" opacity=".78" data-road={JSON.stringify(params)}></path>
+</svg>

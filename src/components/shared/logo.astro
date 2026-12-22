@@ -1,0 +1,38 @@
+---
+import { domId } from "@/lib/dom-id";
+import { RIBBON, RIBBON_GRADIENTS, RIBBON_SILVER, RIBBON_VARS } from "@/lib/geometry/ribbon";
+
+export type Props = {
+  /** Rendered height in px; the width follows the 48:64 box. */
+  size: number;
+  /**
+   * `auto` takes its colors from `--lga/--lgb/--lgc` at the place where the mark stands.
+   * `silver` is the fixed metal used on the steering wheel.
+   */
+  tone?: "auto" | "silver";
+  class?: string;
+};
+
+const { size, tone = "auto", class: className } = Astro.props;
+const palette = tone === "silver" ? RIBBON_SILVER : RIBBON_VARS;
+const width = +((size * 48) / 64).toFixed(2);
+const pieces = (["stem", "hook"] as const).map((name) => ({
+  name,
+  d: RIBBON[name],
+  id: domId(Astro.request, "lg"),
+  ...RIBBON_GRADIENTS[name],
+}));
+---
+
+<svg class={className} width={width} height={size} viewBox={RIBBON.viewBox} aria-hidden="true" focusable="false">
+  {pieces.map((piece) => (
+    <>
+      <linearGradient id={piece.id} gradientUnits="userSpaceOnUse" {...piece.axis}>
+        {piece.stops.map(([offset, color]) => (
+          <stop offset={offset} style={`stop-color:${palette[color]}`} />
+        ))}
+      </linearGradient>
+      <path d={piece.d} fill={`url(#${piece.id})`} />
+    </>
+  ))}
+</svg>

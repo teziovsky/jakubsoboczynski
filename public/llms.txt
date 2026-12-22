@@ -1,19 +1,30 @@
 # Jakub Soboczyński
 
-> Frontend developer portfolio — Vue/Nuxt, React/Next, Astro, Node.js, and open-source Raycast extensions.
+> Programista, który buduje aplikacje webowe i mobilne od pierwszego ekranu po wdrożenie. Specjalizuje się w Vue i Nuxt. Autor Wayfold, mapy podróży w App Store i Google Play.
 
-## Core pages
+A developer who builds web and mobile apps from the first screen to launch. Specializes in Vue and Nuxt. Creator of Wayfold, a travel map on the App Store and Google Play.
 
-- [About me (PL)](https://jakubsoboczynski.pl/): Polish introduction, experience, and interests
-- [About me (EN)](https://jakubsoboczynski.pl/en/): English introduction, experience, and interests
-- [Projects (PL)](https://jakubsoboczynski.pl/projekty/): Selected projects and implementations
-- [Projects (EN)](https://jakubsoboczynski.pl/en/projekty/): Selected projects and implementations
-- [Uses (PL)](https://jakubsoboczynski.pl/uses/): Hardware, software, and tools in regular use
-- [Uses (EN)](https://jakubsoboczynski.pl/en/uses/): Hardware, software, and tools in regular use
+## Strony
+
+- [Strona główna](https://jakubsoboczynski.pl/): Buduję aplikacje webowe i mobilne, od pierwszego ekranu po wdrożenie. Specjalizuję się w Vue i Nuxt. Zobacz Wayfold, moją mapę podróży w App Store i Google Play.
+- [Jak powstał Wayfold](https://jakubsoboczynski.pl/wayfold/): Od pierwszego szkicu do App Store w niecałe 11 tygodni. Jak zaprojektowałem i zbudowałem mapę podróży na iPhone’a, Androida i do przeglądarki.
+- [Projekty](https://jakubsoboczynski.pl/projekty/): Mapa podróży w App Store i Google Play, natywne aplikacje na macOS i pięć rozszerzeń Raycast. Projekty, które zaprojektowałem i zbudowałem.
+- [O mnie](https://jakubsoboczynski.pl/o-mnie/): Programista specjalizujący się w Vue i Nuxt. Doświadczenie, technologie i kilka słów o tym, jak pracuję.
+- [Uses](https://jakubsoboczynski.pl/uses/): Sprzęt, programy i narzędzia, z których korzystam na co dzień jako programista na macOS.
+
+## Pages
+
+- [Home (EN)](https://jakubsoboczynski.pl/en/): what I build, experience and contact
+- [How I built Wayfold (EN)](https://jakubsoboczynski.pl/en/wayfold/): from first sketch to the App Store in under 11 weeks
+- [Projects (EN)](https://jakubsoboczynski.pl/en/projekty/): Wayfold, macOS apps and Raycast extensions
+- [About me (EN)](https://jakubsoboczynski.pl/en/o-mnie/): experience, education and tech stack
+- [Uses (EN)](https://jakubsoboczynski.pl/en/uses/): the hardware and software I use every day
 
 ## Apps
 
-- [Wayfold](https://wayfold.pl/en): Travel map app for iOS and the web; available on the [App Store](https://apps.apple.com/app/id6838489780), coming soon to Google Play
+- [Wayfold](https://wayfold.pl/en): Travel map app for iOS, Android and the web; available on the [App Store](https://apps.apple.com/app/id6838489780) and [Google Play](https://play.google.com/store/apps/details?id=com.teziovsky.wayfold)
+- [Deskhand](https://deskhand.jakubsoboczynski.pl/): macOS menu bar app for the mouse, displays, a file shelf, switching windows and window layouts; not released yet, the page has a demo
+- [Mediafold](https://mediafold.jakubsoboczynski.pl/): macOS app that exports photos and videos from iCloud, repairs their dates and sorts them into folders by year; not released yet, the page has a demo
 
 ## Optional
 

@@ -1,0 +1,23 @@
+---
+/** The paragraph of an MDX body shown as the lead of a subpage headline (road.css `main > .lead`). */
+---
+
+<p class="lead">
+  <slot />
+</p>
+
+<style>
+  /* A link in the lead: as tall as a finger, without moving the lines apart. */
+  .lead :global(a) {
+    padding-block: 12px;
+    color: var(--hd);
+    text-decoration-color: var(--nd);
+    text-underline-offset: 0.22em;
+  }
+
+  @media (hover: hover) {
+    .lead :global(a:hover) {
+      text-decoration-thickness: 2px;
+    }
+  }
+</style>

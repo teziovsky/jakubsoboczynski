@@ -1,0 +1,79 @@
+---
+import RoundKey from "@/components/shared/round-key.astro";
+import type { Languages } from "@/i18n/ui";
+import { useTranslations } from "@/i18n/utils";
+
+export type Props = {
+  /** The language of the page, for the name of the button. */
+  lang: Languages;
+  /** `header` is the small round button in the site header, `dash` the round key on the dashboard. */
+  variant?: "header" | "dash";
+};
+
+const { lang, variant = "header" } = Astro.props;
+const name = useTranslations(lang)("theme.toggle");
+---
+
+{variant === "dash" ? (
+  <RoundKey aria-label={name} data-theme-toggle={variant}>
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
+    </svg>
+  </RoundKey>
+) : (
+  <button class="th" type="button" aria-label={name} data-theme-toggle={variant}>
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
+    </svg>
+  </button>
+)}
+
+<script>
+  import "@/scripts/theme";
+</script>
+
+<style>
+  .th {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+
+  /* Until src/scripts/theme.ts sets aria-pressed, the theme chosen in the head decides, so nothing changes then. */
+  .th[aria-pressed="true"],
+  :global(:root[data-theme="dark"]) .th:not([aria-pressed]) {
+    color: var(--nd);
+    background: color-mix(in srgb, var(--nd) 16%, transparent);
+  }
+
+  @media (hover: hover) {
+    .th:hover,
+    :global(:root[data-theme="dark"]) .th:not([aria-pressed]):hover {
+      background: color-mix(in srgb, var(--nd) 28%, transparent);
+    }
+  }
+</style>

@@ -1,0 +1,278 @@
+---
+import { getCollection, getEntry } from "astro:content";
+
+import GlobeIcon from "@/components/shared/globe-icon.astro";
+import Logo from "@/components/shared/logo.astro";
+import ThemeButton from "@/components/shared/theme-button.astro";
+import type { Languages } from "@/i18n/ui";
+import { getLocalizedPath, sitePages, useTranslations } from "@/i18n/utils";
+
+import VisorMenu, { type MenuLink } from "./visor-menu.astro";
+
+export type Props = {
+  lang: Languages;
+  /** `home` lists the sections of the homepage in the phone menu, `subpage` the pages and the contact. */
+  variant?: "home" | "subpage";
+  /** The page being shown, marked with `aria-current`. */
+  current?: "wayfold" | "projects" | "about" | "uses" | undefined;
+  /** Where the language link leads; by default the same page in the other language. */
+  alternate?: string | undefined;
+};
+
+const { lang, variant = "home", current, alternate } = Astro.props;
+const t = useTranslations(lang);
+const other = lang === "pl" ? "en" : "pl";
+
+const pages = sitePages(lang).map((page) => ({ ...page, current: page.id === current }));
+const [wayfold, ...others] = pages;
+if (!wayfold) throw new Error("The site has no pages");
+
+// The phone menu: the sections the page has, or what a subpage can go to; then the rest of the site.
+let rows: MenuLink[];
+let tray: MenuLink[];
+if (variant === "home") {
+  const sections = (await getCollection("home-section", (entry) => entry.id.startsWith(`${lang}/`))).sort(
+    (a, b) => a.data.order - b.data.order,
+  );
+  rows = sections.map(({ data }) => ({ href: `#${data.id}`, label: data.menuLabel }));
+  tray = others;
+} else {
+  const contact = await getEntry("home-section", `${lang}/contact`);
+  if (!contact) throw new Error(`Missing contact content for "${lang}"`);
+  rows = [wayfold, { href: `#${contact.data.id}`, label: contact.data.menuLabel }];
+  tray = others;
+}
+---
+
+<header data-variant={variant}>
+  <a class="brand" href={getLocalizedPath("/", lang)}>
+    <Logo size={31} />
+    <span>Jakub Soboczyński</span>
+  </a>
+  <nav aria-label={t("nav.aria-label")}>
+    {pages.map(({ href, label, current }) => (
+      <a href={href} aria-current={current ? "page" : undefined}>
+        {label}
+      </a>
+    ))}
+  </nav>
+  {/* Like the key of the theme next to it: a globe, held down while the page is in English. */}
+  <a
+    class="language"
+    href={alternate ?? getLocalizedPath(Astro.url.pathname, other)}
+    hreflang={other}
+    lang={other}
+    aria-label={t("nav.language-name")}
+    data-on={lang === "en" ? "" : undefined}
+  >
+    <GlobeIcon />
+  </a>
+  <ThemeButton lang={lang} />
+  <a class="write road-only" href="#kontakt">
+    {t("nav.contact")}
+  </a>
+  <VisorMenu lang={lang} links={rows} pages={tray} />
+</header>
+
+<style>
+  /* A phone: the brand and the button of the menu, 76 px high, which is what the homepage drawing counts on. */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 0 12px;
+    padding: 18px 22px 14px;
+  }
+
+  .brand {
+    margin-right: auto;
+    gap: 13px;
+    font-size: 18px;
+    font-weight: 500;
+  }
+
+  .brand span {
+    padding-top: 3px;
+  }
+
+  nav,
+  .write {
+    display: none;
+  }
+
+  @media (max-width: 899.98px) {
+    /*
+     * Three round buttons stand beside the brand on a subpage. On narrow phones the name gets a little smaller, so it
+     * stays on one line from 360 px; the same on the homepage, so the brand does not change between pages. The
+     * buttons keep 4 px between them, so two lit ones (English, dark theme) do not run into one shape.
+     */
+    .brand {
+      gap: clamp(9px, 3.3vw, 13px);
+      /* 18 px, as designed, from 385 px; 15.6 px at 360 px. */
+      font-size: clamp(15px, calc(18px - (385px - 100vw) * 0.096), 18px);
+    }
+
+    header :global([data-theme-toggle]),
+    header > :global(.menu-button) {
+      margin-left: -8px;
+    }
+
+    /* On the homepage the dial of the dashboard has the keys for the language and the theme. */
+    header[data-variant="home"] .language,
+    header[data-variant="home"] :global([data-theme-toggle]) {
+      display: none;
+    }
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--hd);
+    text-decoration: none;
+  }
+
+  nav a {
+    position: relative;
+    transition: opacity 0.2s;
+  }
+
+  nav a::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 8px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--nd);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform 0.25s cubic-bezier(0.3, 0.8, 0.4, 1);
+  }
+
+  nav a[aria-current="page"]::after {
+    transform: scaleX(1);
+  }
+
+  nav a:active {
+    opacity: 0.7;
+  }
+
+  /* The language key: round and lit like the theme key next to it (theme-button.astro). */
+  .language {
+    flex: none;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+
+  .language[data-on] {
+    color: var(--nd);
+    background: color-mix(in srgb, var(--nd) 16%, transparent);
+  }
+
+  .brand :global(svg) {
+    transform-origin: 80% 20%;
+    transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  .write {
+    padding: var(--text-drop) 17px 0;
+    border-radius: 6px;
+    font-weight: 500;
+    background: var(--out);
+    box-shadow: inset 0 0 0 1px var(--outl);
+    transition: box-shadow 0.2s;
+  }
+
+  @media (hover: hover) {
+    nav a:hover::after {
+      transform: scaleX(1);
+    }
+
+    .language:hover {
+      background: color-mix(in srgb, var(--nd) 28%, transparent);
+    }
+
+    .brand:hover :global(svg) {
+      transform: rotate(9deg);
+    }
+
+    .write:hover {
+      box-shadow: inset 0 0 0 2px var(--hd);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    nav a::after,
+    .brand :global(svg),
+    .write {
+      transition: none;
+    }
+  }
+
+  /* From 900 px the links stand in the header, with the key for the theme after them. */
+  @media (min-width: 900px) {
+    header {
+      gap: 0 40px;
+      /* The brand stands 44 px from the top, and the headline 32 px under it. */
+      padding: 44px var(--road-pad, 24px) 0;
+    }
+
+    .brand {
+      margin-right: 0;
+    }
+
+    nav {
+      display: flex;
+      gap: 0 26px;
+      padding-top: 3px;
+      font-size: 16px;
+    }
+
+    /* The globe stands as far from the pages as they stand from each other, the theme key right by it. */
+    .language {
+      margin-left: -14px;
+    }
+
+    header :global([data-theme-toggle]) {
+      margin-left: -20px;
+    }
+
+    .write {
+      display: inline-flex;
+      margin-left: auto;
+    }
+
+    .brand,
+    nav a,
+    .write {
+      white-space: nowrap;
+    }
+  }
+
+  /*
+   * Below about 1000 px (less with a classic scrollbar) the row only fits with smaller gaps. In em, so a larger
+   * default font, which makes "Napisz do mnie" wider, widens the band too (1250 px at 20 px).
+   */
+  @media (min-width: 900px) and (max-width: 62.49em) {
+    header {
+      gap: 0 20px;
+    }
+
+    nav {
+      gap: 0 14px;
+    }
+
+    .language {
+      margin-left: -6px;
+    }
+
+    /* 4 px between the globe and the theme key, as on a phone. */
+    header :global([data-theme-toggle]) {
+      margin-left: -16px;
+    }
+  }
+</style>

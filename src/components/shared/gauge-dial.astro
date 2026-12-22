@@ -1,0 +1,211 @@
+---
+import { domId } from "@/lib/dom-id";
+import { type GaugeFace, type GaugeState, needleAngle } from "@/lib/gauge-state";
+import { gaugeArc, gaugeLabelPoints, gaugeTicks } from "@/lib/geometry/gauge";
+
+/** The drawing of a gauge, without any wrapper: a fragment for the inside of an `<svg>` or a `<g>`. */
+export type Props = {
+  faces: GaugeFace[];
+  /** What the first face shows; the other faces only appear once the script selects them. */
+  state: GaugeState;
+  size: "dash" | "aside" | "mini";
+  /** Dash only: centre and radius in the caller's coordinates. */
+  cx?: number | undefined;
+  cy?: number | undefined;
+  r?: number | undefined;
+  /** Dash only: false leaves out the scale numbers (the small phone hero). */
+  scaleLabels?: boolean | undefined;
+};
+
+const { faces, state, size, cx: cx0 = 300, cy: cy0 = 708, r: r0 = 84, scaleLabels = true } = Astro.props;
+
+const k = r0 / 84;
+// Radii and lengths are in the units of the drawing (dash: the caller's, aside: 260 box, mini: 100 box).
+const spec = {
+  dash: {
+    cx: cx0,
+    cy: cy0,
+    body: r0 + 12 * k,
+    tick: r0,
+    major: 13 * k,
+    minor: 6 * k,
+    arc: r0 + 5 * k,
+    arcWidth: 2.5,
+    needleFrom: -12 * k,
+    needleTo: r0 - 15 * k,
+    needleWidth: 2.6,
+    hub: r0 * 0.085,
+    font: 11,
+    labels: scaleLabels,
+    majorWidth: 1.8,
+    minorWidth: 1,
+    majorOpacity: 0.95,
+    minorOpacity: 0.42,
+  },
+  aside: {
+    cx: 130,
+    cy: 130,
+    body: 127,
+    tick: 111,
+    major: 15,
+    minor: 7,
+    arc: 119,
+    arcWidth: 3,
+    needleFrom: -14,
+    needleTo: 96,
+    needleWidth: 3,
+    hub: 10,
+    font: 11.5,
+    labels: true,
+    majorWidth: 2,
+    minorWidth: 1.1,
+    majorOpacity: 0.95,
+    minorOpacity: 0.4,
+  },
+  mini: {
+    cx: 50,
+    cy: 50,
+    body: 48.5,
+    tick: 41,
+    major: 7,
+    minor: 3.5,
+    arc: 45,
+    arcWidth: 2.4,
+    needleFrom: -7,
+    needleTo: 32,
+    needleWidth: 2.6,
+    hub: 4.5,
+    font: 0,
+    labels: false,
+    majorWidth: 1.8,
+    minorWidth: 1.1,
+    majorOpacity: 0.9,
+    minorOpacity: 0.4,
+  },
+}[size];
+const { cx, cy } = spec;
+const f = (v: number) => +v.toFixed(2);
+
+const bodyFill = domId(Astro.request, "gd");
+const isText = (face: GaugeFace) => face.scale.some((label) => /\D/.test(label));
+
+const drawn = faces.map((face, index) => {
+  const minor = size === "mini" ? Math.min(face.minor, 4) : face.minor;
+  const ticks = gaugeTicks({
+    cx,
+    cy,
+    r: spec.tick,
+    labels: face.scale.length,
+    minor,
+    majorLength: spec.major,
+    minorLength: spec.minor,
+  });
+  // Word scales need more room towards the centre than numbers.
+  const text = isText(face);
+  const placed = face.scale.map((label, j) => {
+    const inset = spec.font * (text ? (j === 0 ? 3 : 3.5) : 2.6);
+    const { x, y } = gaugeLabelPoints(face.scale.length, cx, cy, spec.tick - inset)[j] ?? { x: cx, y: cy };
+    return { label, x: f(x), y: f(y + spec.font * 0.35) };
+  });
+  return { face, ticks, placed, on: index === 0 };
+});
+
+const rotation = needleAngle(state.position);
+---
+
+<defs>
+  {size !== "mini" && (
+    <radialGradient id={bodyFill}>
+      <stop style="stop-color:var(--di0)" />
+      <stop offset="1" style="stop-color:var(--di1)" />
+    </radialGradient>
+  )}
+</defs>
+<circle
+  cx={cx}
+  cy={cy}
+  r={spec.body}
+  fill={size === "mini" ? "var(--di1)" : `url(#${bodyFill})`}
+  stroke={size === "dash" ? "none" : "var(--ln)"}
+></circle>
+{size === "dash" && <circle cx={cx} cy={cy} r={spec.body} fill="none" stroke="var(--tk)" stroke-opacity=".13" />}
+{drawn.map(({ face, ticks, on }) => (
+  <g class:list={["fc", { on }]} data-face={face.id}>
+    <path d={ticks.major} stroke="var(--tk)" stroke-opacity={spec.majorOpacity} stroke-width={spec.majorWidth} />
+    <path d={ticks.minor} stroke="var(--tk)" stroke-opacity={spec.minorOpacity} stroke-width={spec.minorWidth} />
+  </g>
+))}
+<path
+  class="arc"
+  pathLength="100"
+  d={gaugeArc(cx, cy, spec.arc)}
+  fill="none"
+  stroke="var(--arc)"
+  stroke-width={spec.arcWidth}
+  style={`stroke-dashoffset:${f(100 - state.position * 100)}`}
+></path>
+<g class="nd2" style={`transform-origin:${cx}px ${cy}px;transform:rotate(${f(rotation)}deg)`}>
+  <path
+    d={`M${f(cx + spec.needleFrom)} ${cy}H${f(cx + spec.needleTo)}`}
+    stroke="var(--nd)"
+    stroke-width={spec.needleWidth}
+    stroke-linecap="round"
+  ></path>
+</g>
+{spec.labels &&
+  drawn.map(({ face, placed, on }) => (
+    <g class:list={["fc", "scale", { on }]} data-face={face.id} font-size={spec.font}>
+      {placed.map(({ label, x, y }) => (
+        <text x={x} y={y}>
+          {label}
+        </text>
+      ))}
+    </g>
+  ))}
+<circle cx={cx} cy={cy} r={f(spec.hub)} fill="var(--hub)" stroke="var(--hubs)"></circle>
+{size === "dash" && (
+  <>
+    <text class="gv" x={cx} y={f(cy + r0 * 0.5)} font-size="21" font-weight="500">
+      {state.text}
+    </text>
+    <text class="gl" x={cx} y={f(cy + r0 * 0.5 + 16.5)} font-size="14" fill-opacity=".72">
+      {state.label}
+    </text>
+  </>
+)}
+
+<style>
+  .fc {
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .fc.on {
+    opacity: 1;
+  }
+  .nd2 {
+    transition: transform 0.9s cubic-bezier(0.25, 1.25, 0.45, 1);
+  }
+  .arc {
+    stroke-dasharray: 100;
+    transition: stroke-dashoffset 0.75s cubic-bezier(0.22, 0.8, 0.3, 1);
+  }
+  /* Above the needle, with a halo, so a word the needle points at stays readable. */
+  .scale text {
+    paint-order: stroke;
+    stroke: var(--di1);
+    stroke-width: 3.5px;
+    stroke-linejoin: round;
+  }
+  text {
+    fill: var(--tk);
+    text-anchor: middle;
+    font-family: inherit;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fc,
+    .nd2,
+    .arc {
+      transition: none;
+    }
+  }
+</style>

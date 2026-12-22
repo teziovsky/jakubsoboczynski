@@ -1,0 +1,464 @@
+/*
+ * The footer of the road (site-footer.astro): the contact, then the links of the site and the brand.
+ *
+ *   from 900 px   the contact in the mirror: a frame with the panorama and the road in it, and under it a row
+ *                 with the brand and the links.
+ *   below 900 px  a landscape: the contact on the sky, the links on signposts beside the road, the brand under it.
+ *
+ * Both are drawn in the units of the designs (1440 and 390 px wide). The cockpit shows the contact as its own last
+ * screen and sees none of this: every rule is scoped to `:not([data-layout="cockpit"])`.
+ */
+:root:not([data-layout="cockpit"]) {
+  & footer {
+    padding: 0 var(--road-pad) 44px;
+  }
+
+  /* The mirror */
+  & .mirror {
+    position: relative;
+    max-width: 1216px;
+    min-height: 560px;
+    margin-inline: auto;
+    padding: 8px;
+    border-radius: 36px 36px 66px 66px;
+    background: var(--mir);
+    box-shadow:
+      0 22px 50px light-dark(#14191f66, #0008),
+      0 0 0 1px light-dark(transparent, #ffffff1c),
+      inset 0 1px 0 #ffffff38,
+      inset 0 -1px 0 light-dark(transparent, #ffffff1f);
+  }
+
+  & .view {
+    position: absolute;
+    inset: 8px;
+    overflow: clip;
+    border-radius: 29px 29px 59px 59px;
+
+    /* The edge of the glass and a darker rim. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow:
+        inset 0 0 0 1.5px light-dark(#ffffffa6, #ffffff40),
+        inset 0 0 50px light-dark(#14191f2b, #0000004d);
+    }
+  }
+
+  /* The same file as the hero of the road, so that the footer fetches nothing more. It sits 20 px lower than the wide one. */
+  & .view .pano {
+    position: absolute;
+    inset: 0;
+    background: var(--pano-sub) 50% 6px / 1440px auto no-repeat var(--sky);
+  }
+
+  & .view .road {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 1200px;
+    height: 544px;
+    margin-left: -600px;
+
+    &.phone {
+      display: none;
+    }
+  }
+
+  & .contact {
+    position: relative;
+    width: min(720px, 100%);
+    padding: 42px 48px;
+    font-size: 1.1176rem;
+    color: var(--ld);
+    /* 90 px with the 40 px scroll-padding of the root (road.css). */
+    scroll-margin-top: 50px;
+  }
+
+  & .contact h2 {
+    margin: 0;
+    font-size: 2.4706rem;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.018em;
+    text-wrap: balance;
+    color: var(--hd);
+  }
+
+  /* The text stands on the sky, where the clouds can be as bright as the letters. */
+  & .contact :is(h2, p:not(.app-links)) {
+    text-shadow: var(--halo);
+  }
+
+  & .contact p {
+    margin: 10px 0 0;
+    color: var(--ld);
+  }
+
+  & .contact .email {
+    margin: 8px 0 -6px;
+    font-size: 1.4118rem;
+    font-weight: 500;
+
+    & a {
+      color: var(--hd);
+      text-decoration: underline 2px transparent;
+      text-underline-offset: 0.32em;
+      transition:
+        text-decoration-color 0.2s,
+        text-underline-offset 0.2s;
+    }
+  }
+
+  & .contact .app-links {
+    gap: 10px;
+    margin-top: 20px;
+
+    & a:not(.primary) {
+      background: var(--out);
+      box-shadow: inset 0 0 0 1px var(--outl);
+    }
+  }
+
+  /* The row under the mirror */
+  & .bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 1216px;
+    margin: 40px auto 0;
+
+    & .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 13px;
+      min-height: 44px;
+      font-weight: 500;
+      color: var(--hd);
+      text-decoration: none;
+    }
+
+    & .brand span {
+      padding-top: 3px;
+    }
+
+    & nav {
+      display: flex;
+      gap: 0 26px;
+      padding-top: 3px;
+      font-size: 1rem;
+    }
+
+    /* Short words still make a target large enough for a finger. */
+    & nav a {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 44px;
+      color: var(--hd);
+      text-decoration: none;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 8px;
+        height: 2px;
+        border-radius: 1px;
+        background: var(--nd);
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+        transition: transform 0.25s cubic-bezier(0.3, 0.8, 0.4, 1);
+      }
+
+      &[aria-current="page"]::after {
+        transform: scaleX(1);
+      }
+    }
+
+    & .pole,
+    & .board {
+      display: none;
+    }
+  }
+}
+
+@media (hover: hover) {
+  :root:not([data-layout="cockpit"]) {
+    & .contact .email a:hover {
+      text-decoration-color: var(--nd);
+      text-underline-offset: 0.32em;
+    }
+
+    & .contact .app-links a:not(.primary):hover {
+      background: var(--ob);
+      box-shadow: inset 0 0 0 2px var(--hd);
+    }
+
+    & .bottom nav a:hover::after {
+      transform: scaleX(1);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-layout="cockpit"]) {
+    & .contact .email a,
+    & .bottom nav a::after {
+      transition: none;
+    }
+  }
+}
+
+/*
+ * The landscape. Drawn in units of the 390 px design (--fu, at most 1.25 px): y 0 is the top of the footer,
+ * the contact starts at 112, the signposts at 476, the drawing ends at 850. Wider than 390 units the
+ * panorama continues as its mirror image on both sides and the road simply gets wider.
+ */
+@media (max-width: 899.98px) {
+  :root:not([data-layout="cockpit"]) {
+    & footer {
+      /* min() of whole lengths: see --world in src/styles/cockpit.css. */
+      --fu: calc(min(100vw, 487.5px) / 390);
+
+      display: flex;
+      flex-direction: column;
+      min-height: calc(879 * var(--fu));
+      padding: calc(112 * var(--fu)) 0 0;
+    }
+
+    & .mirror {
+      display: contents;
+    }
+
+    /* The drawing fades in out of the asphalt above it and out into the asphalt below. */
+    & .view {
+      inset: 0 0 auto;
+      height: calc(850 * var(--fu));
+      border-radius: 0;
+      z-index: -1;
+      mask-image: linear-gradient(transparent, #000 calc(90 * var(--fu)), #000 84%, transparent 97%);
+
+      &::after {
+        display: none;
+      }
+    }
+
+    /* The panorama is 541 units wide at the height of 860, 70% of the way across the 390 units. */
+    & .view .pano {
+      inset: auto;
+      top: calc(-58 * var(--fu));
+      left: calc(50% - (195 + 105.7) * var(--fu));
+      width: calc(541 * var(--fu));
+      height: calc(860 * var(--fu));
+      background: var(--pano-phone) 0 0 / 100% 100% no-repeat;
+
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        background: inherit;
+        transform: scaleX(-1);
+      }
+
+      &::before {
+        right: 100%;
+        left: auto;
+      }
+
+      &::after {
+        left: 100%;
+      }
+    }
+
+    & .view .road {
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: calc(820 * var(--fu));
+      margin: 0;
+
+      &.wide {
+        display: none;
+      }
+
+      &.phone {
+        display: block;
+      }
+    }
+
+    & .contact {
+      width: calc(346 * var(--fu));
+      margin-inline: auto;
+      padding: 0;
+      font-size: 1rem;
+      scroll-margin-top: calc(80 * var(--fu));
+    }
+
+    & .contact h2 {
+      font-size: 1.8235rem;
+      font-weight: 400;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+    }
+
+    /* The link is taller than its text, the margins around it are smaller by as much. */
+    & .contact .email {
+      margin: 8px 0 -6px;
+      font-size: 1.1765rem;
+    }
+
+    & .contact .app-links {
+      gap: 8px;
+      margin-top: 20px;
+
+      & a {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding-inline: 10px;
+      }
+    }
+
+    /* The brand goes under the signposts, the links become the signposts. */
+    & .bottom {
+      display: contents;
+    }
+
+    & .bottom .brand {
+      order: 2;
+      align-self: center;
+      margin-bottom: calc(21 * var(--fu));
+    }
+
+    & .bottom nav {
+      position: relative;
+      order: 1;
+      display: block;
+      width: calc(200 * var(--fu));
+      height: calc(310 * var(--fu));
+      margin: auto 0 calc(27.5 * var(--fu)) max(0px, calc(50% - 171 * var(--fu)));
+      padding: 0;
+      filter: drop-shadow(0 5px 8px #0006);
+    }
+
+    & .bottom .pole {
+      position: absolute;
+      top: -14px;
+      bottom: 0;
+      left: 38px;
+      display: block;
+      width: 9px;
+      border-radius: 3px 3px 0 0;
+      background: linear-gradient(90deg, #6d7178, #b9bdc4 35%, #54585f);
+      mask-image: linear-gradient(#000 70%, transparent);
+    }
+
+    & .bottom nav a.sign {
+      position: absolute;
+      left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      width: var(--w);
+      min-width: fit-content;
+      height: 50px;
+      min-height: 50px;
+      padding: 3px 38px 0 20px;
+      font-size: 1.1176rem;
+      font-weight: 600;
+      color: #fff;
+      isolation: isolate;
+
+      &::after {
+        display: none;
+      }
+
+      /* Four signs, each a little shorter than the one above it. */
+      &:nth-of-type(1) {
+        --w: 188px;
+
+        top: 0;
+      }
+
+      &:nth-of-type(2) {
+        --w: 170px;
+
+        top: 60px;
+      }
+
+      &:nth-of-type(3) {
+        --w: 152px;
+
+        top: 120px;
+      }
+
+      &:nth-of-type(4) {
+        --w: 134px;
+
+        top: 180px;
+      }
+    }
+
+    /* A sign: green with a white edge inside it, a point on one side. */
+    & .bottom .board {
+      position: absolute;
+      inset: 1px 1.5px 1px 1px;
+      z-index: -1;
+      display: block;
+      border-radius: 6px 0 0 6px;
+      background: var(--zg);
+      clip-path: polygon(0 0, calc(100% - 22.5px) 0, 100% 50%, calc(100% - 22.5px) 100%, 0 100%);
+      transition: filter 0.2s;
+
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        border-radius: 4px 0 0 4px;
+      }
+
+      &::before {
+        inset: 2.7px 3.7px 2.7px 2.7px;
+        background: #fff;
+        clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%);
+      }
+
+      &::after {
+        inset: 4.3px 5.9px 4.3px 4.3px;
+        border-radius: 2px 0 0 2px;
+        background: var(--zg);
+        clip-path: polygon(0 0, calc(100% - 18.5px) 0, 100% 50%, calc(100% - 18.5px) 100%, 0 100%);
+      }
+    }
+
+    /* The page being shown: its sign is turned the other way and has its colours swapped. */
+    & .bottom nav a.sign[aria-current="page"] {
+      padding: 3px 20px 0 38px;
+      color: var(--zg);
+
+      & .board {
+        background: #fff;
+        transform: scaleX(-1);
+
+        &::before {
+          background: var(--zg);
+        }
+
+        &::after {
+          background: #fff;
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 899.98px) and (hover: hover) {
+  :root:not([data-layout="cockpit"]) .bottom a.sign:hover .board {
+    filter: brightness(1.15);
+  }
+}

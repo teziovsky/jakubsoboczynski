@@ -45,3 +45,14 @@ export function getLanguageAlternates(pathname: string, site: URL | undefined) {
     { href: new URL(plPath, origin).href, hrefLang: "x-default" },
   ];
 }
+
+/** The pages of the site, in the order the header and the footer list them. */
+export function sitePages(lang: Languages) {
+  const t = useTranslations(lang);
+  return [
+    { id: "wayfold", href: getLocalizedPath("/wayfold/", lang), label: t("nav.wayfold") },
+    { id: "projects", href: getLocalizedPath("/projekty/", lang), label: t("nav.projects") },
+    { id: "about", href: getLocalizedPath("/o-mnie/", lang), label: t("nav.about") },
+    { id: "uses", href: getLocalizedPath("/uses/", lang), label: t("nav.uses") },
+  ] as const;
+}

@@ -115,3 +115,10 @@ next-env.d.ts
 
 node_modules
 .astro
+
+# playwright
+test-results
+playwright-report
+
+# Local state of `wrangler dev` (tests/e2e/deployed.spec.ts)
+.wrangler/

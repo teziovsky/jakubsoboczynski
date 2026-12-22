@@ -1,0 +1,93 @@
+---
+import type { Languages } from "@/i18n/ui";
+import { getLocalizedPath } from "@/i18n/utils";
+import type { Link } from "@/lib/content-schema";
+import { fixOrphans } from "@/lib/typography";
+
+export type Props = {
+  links: Link[];
+  lang: Languages;
+  class?: string;
+};
+
+const { links, lang, class: className } = Astro.props;
+
+const items = links.map(({ label, href, primary }) => {
+  const web = /^https?:\/\//.test(href);
+  return {
+    label: fixOrphans(label, lang),
+    primary: !!primary,
+    // Internal targets are stored in Polish, e.g. /projekty/.
+    href: href.startsWith("/") ? getLocalizedPath(href, lang) : href,
+    external: web,
+  };
+});
+---
+
+{items.length > 0 && (
+  <p class:list={["app-links", className]}>
+    {items.map((link) => (
+      <a
+        href={link.href}
+        class:list={{ primary: link.primary }}
+        data-primary={link.primary ? "" : undefined}
+        target={link.external ? "_blank" : undefined}
+        rel={link.external ? "noopener noreferrer" : undefined}
+      >
+        {link.label}
+      </a>
+    ))}
+  </p>
+)}
+
+<style>
+  .app-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 24px 0 0;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: var(--text-drop) 18px 0;
+    border-radius: 6px;
+    font-weight: 500;
+    color: var(--hd);
+    text-decoration: none;
+    box-shadow: inset 0 0 0 2px var(--ln);
+    transition:
+      background 0.2s,
+      box-shadow 0.2s,
+      transform 0.12s;
+  }
+
+  a.primary {
+    font-weight: 600;
+    color: var(--bt);
+    background: var(--bb);
+    box-shadow: none;
+  }
+
+  @media (hover: hover) {
+    a:hover {
+      background: var(--ob);
+      box-shadow: inset 0 0 0 2px var(--hd);
+    }
+
+    a.primary:hover {
+      background: var(--bh);
+      box-shadow: 0 6px 18px #0003;
+    }
+  }
+
+  a:active {
+    transform: translateY(2px);
+  }
+
+  a.primary:active {
+    box-shadow: inset 0 2px 5px #0004;
+  }
+</style>

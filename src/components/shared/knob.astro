@@ -1,0 +1,236 @@
+---
+import { domId } from "@/lib/dom-id";
+
+export type Props = {
+  /** The sections of the page, in order: the anchor and the name shown beside the knob. */
+  items: { id: string; label: string }[];
+  /** The name of the list of links for screen readers. */
+  label: string;
+};
+
+/*
+ * A rotary knob as the contents of a page: plain links to the sections, the pointer turns to the one being read
+ * (src/scripts/subpage.ts sets `aria-current`, the lit tick and `--turn`). Without the script the links still
+ * work and the pointer stays on the first.
+ *
+ * From 900 px a free-standing knob with a tick to each name; below, a dark bar with the names in two columns.
+ */
+const { items, label } = Astro.props;
+
+// In the units of the drawing: the centre of the knob and the names on its right, 56 apart.
+const cx = 96;
+const cy = 115;
+const step = 56;
+const names = items.map((item, index) => {
+  const y = cy + (index - (items.length - 1) / 2) * step;
+  const angle = Math.atan2(y - cy, 186 - cx);
+  return {
+    ...item,
+    turn: `${((angle * 180) / Math.PI).toFixed(1)}deg`,
+    tick: `M${(cx + 80 * Math.cos(angle)).toFixed(1)} ${(cy + 80 * Math.sin(angle)).toFixed(1)}L186 ${y}`,
+  };
+});
+const rim = domId(Astro.request, "kr");
+const face = domId(Astro.request, "kf");
+---
+
+<div class="knob">
+  <svg viewBox="0 0 190 230" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id={rim} x1="0" y1="0" x2="0" y2="1">
+        <stop style="stop-color:var(--al0)"></stop>
+        <stop offset="1" style="stop-color:var(--al1)"></stop>
+      </linearGradient>
+      <radialGradient id={face} cx=".4" cy=".3" r=".9">
+        <stop stop-color="#3a3d44"></stop>
+        <stop offset=".6" stop-color="#1b1d21"></stop>
+        <stop offset="1" stop-color="#0c0d0f"></stop>
+      </radialGradient>
+    </defs>
+    {names.map(({ tick }, index) => (
+      <path class="tick" data-tick={index} d={tick} fill="none" stroke-width="2" />
+    ))}
+    <circle cx={cx} cy={cy + 5} r="68" fill="#000" opacity=".35"></circle>
+    <circle cx={cx} cy={cy} r="67" fill={`url(#${rim})`}></circle>
+    <circle
+      cx={cx}
+      cy={cy}
+      r="66"
+      fill="none"
+      stroke="#000"
+      stroke-opacity=".45"
+      stroke-width="5"
+      stroke-dasharray="1.6 3.2"
+    ></circle>
+    <circle cx={cx} cy={cy} r="58" fill={`url(#${face})`} stroke="#000" stroke-opacity=".6"></circle>
+    <g class="pointer" style={`--turn:${names[0]?.turn ?? "0deg"}`}>
+      <rect x="36" y="103" width="116" height="24" rx="11" fill="#24262b" stroke="#ffffff24"></rect>
+      <rect
+        x="36"
+        y="103"
+        width="116"
+        height="24"
+        rx="11"
+        fill="none"
+        stroke="#000"
+        stroke-opacity=".4"
+        transform="translate(0 1.5)"
+      ></rect>
+      <path d="M128 115H146" stroke="var(--kl)" stroke-width="4" stroke-linecap="round"></path>
+    </g>
+  </svg>
+  <nav aria-label={label}>
+    {names.map(({ id, label, turn }) => (
+      <a href={`#${id}`} data-turn={turn}>
+        {label}
+      </a>
+    ))}
+  </nav>
+</div>
+
+<style>
+  .pointer {
+    transform: rotate(var(--turn));
+    transform-origin: 96px 115px;
+    transition: transform 0.6s cubic-bezier(0.3, 1.5, 0.45, 1);
+  }
+
+  .tick {
+    stroke: var(--mu);
+    stroke-opacity: 0.5;
+    transition:
+      stroke 0.3s,
+      stroke-opacity 0.3s;
+
+    &.on {
+      stroke: var(--nd);
+      stroke-opacity: 1;
+    }
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    color: var(--mu);
+    text-decoration: none;
+    transition: color 0.2s;
+
+    &[aria-current] {
+      font-weight: 500;
+      color: var(--hd);
+    }
+
+    &:active {
+      opacity: 0.7;
+    }
+  }
+
+  @media (hover: hover) {
+    a:hover {
+      color: var(--hd);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pointer,
+    .tick,
+    a {
+      transition: none;
+    }
+  }
+
+  /* A dark bar like the gauge's on a phone (gauge.astro), so its colours are those of the dark theme. */
+  @media (max-width: 899.98px) {
+    .knob {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      border-radius: 14px;
+      background: var(--vms);
+      box-shadow: var(--vmss);
+      color-scheme: dark;
+    }
+
+    svg {
+      flex: none;
+      width: 78px;
+      height: 78px;
+    }
+
+    .tick {
+      display: none;
+    }
+
+    nav {
+      display: grid;
+      flex: 1;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 0 8px;
+    }
+
+    a {
+      min-height: 44px;
+      padding-top: var(--text-drop);
+      font-size: 14.5px;
+      line-height: 1.15;
+
+      &[aria-current] {
+        color: var(--act);
+      }
+    }
+  }
+
+  @media (min-width: 900px) {
+    .knob {
+      display: flex;
+      height: 230px;
+    }
+
+    svg {
+      flex: none;
+      width: 190px;
+      height: 230px;
+      margin-left: -28px;
+      filter: drop-shadow(0 14px 22px light-dark(#14191f40, #0007));
+    }
+
+    nav {
+      display: flex;
+      flex-direction: column;
+      padding: 3px 0 0 8px;
+    }
+
+    a {
+      height: 56px;
+      padding-top: var(--text-drop);
+      white-space: nowrap;
+    }
+  }
+
+  /*
+   * A larger default font, so that the window is under 56.25em (900 px at 16 px) though 900 px or wider: the
+   * names no longer fit beside the knob, so they go in a column under it, as wide as the aside.
+   */
+  @media (min-width: 900px) and (max-width: 56.24em) {
+    .knob {
+      flex-direction: column;
+      height: auto;
+    }
+
+    svg {
+      margin-left: 0;
+    }
+
+    nav {
+      padding: 0;
+    }
+
+    a {
+      height: auto;
+      min-height: 44px;
+      padding-block: var(--text-drop) 0;
+      white-space: normal;
+    }
+  }
+</style>

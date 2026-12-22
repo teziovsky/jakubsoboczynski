@@ -1,0 +1,101 @@
+---
+// `?url` gives the same files the style sheet uses (tokens.css), so the preload is not a second download.
+import phoneDark from "@/assets/world/pano-phone-dark.avif?url";
+import phoneLight from "@/assets/world/pano-phone-light.avif?url";
+import subDark from "@/assets/world/pano-sub-dark.avif?url";
+import subLight from "@/assets/world/pano-sub-light.avif?url";
+import { getLang } from "@/i18n/utils";
+import SiteLayout from "@/layouts/site-layout.astro";
+import type { PanoramaSource } from "@/lib/head-script";
+import { WIDE_QUERY } from "@/scripts/layout";
+import "@/styles/road.css";
+
+import SiteFooter from "./site-footer.astro";
+import SiteHeader, { type Props as HeaderProps } from "./site-header.astro";
+
+export type Props = {
+  title: string;
+  description: string;
+  /** The share image; by default the general one of the language (see SiteLayout). */
+  image?: string | undefined;
+  /** What the share image shows (see SiteLayout). */
+  imageAlt?: string | undefined;
+  /** The 404 page (see SiteLayout). */
+  noindex?: boolean | undefined;
+  /** The page being shown, marked in the header and the footer; the 404 page has none. */
+  current?: HeaderProps["current"] | undefined;
+  /** Added to the class of <body>, for rules of one page. */
+  class?: string | undefined;
+  /** Where the language link leads; by default the same page in the other language. */
+  alternate?: string | undefined;
+};
+
+/*
+ * Every page but the homepage: the headline on the panorama, then the road (src/styles/road.css).
+ *
+ *   slot "hero"    h1, p.lead and <AppLinks>, in this order; they go straight into <main>
+ *   slot "scene"   optional, a drawing in the panorama behind the headline, after its div.pano
+ *   slot "intro"   optional, the first row of the road, before the gauge: an element with class `side` goes in the
+ *                  gauge column (from 900 px), the other one in the content column; on a phone they come before
+ *                  the gauge bar
+ *   slot "aside"   the gauge column, e.g. <Gauge size="aside">; left out, the content takes the whole road
+ *                  and the line runs down its middle (`.road-page.full`)
+ *   default slot   the content column: <section>s; elements with `data-gauge` drive the aside gauge, and
+ *                  `[data-tabs]` become tabs (src/scripts/subpage.ts); left out, there is no road, the
+ *                  footer follows the headline
+ */
+const { title, description, image, imageAlt, noindex, current, class: className, alternate } = Astro.props;
+const lang = getLang(Astro.url);
+const aside = Astro.slots.has("aside");
+const intro = Astro.slots.has("intro");
+const content = Astro.slots.has("default");
+
+// The same files and breakpoint as the style sheets (tokens.css, road.css and footer.css): pano-sub from
+// 900 px, pano-phone below, in the headline and in the footer alike. One panorama per layout.
+const panoramas: PanoramaSource[] = [
+  { query: WIDE_QUERY, dark: subDark, light: subLight },
+  { dark: phoneDark, light: phoneLight },
+];
+---
+
+<SiteLayout
+  title={title}
+  description={description}
+  image={image}
+  imageAlt={imageAlt}
+  noindex={noindex}
+  class={["subpage", className].filter(Boolean).join(" ")}
+  panoramas={panoramas}
+>
+  <SiteHeader slot="header" lang={lang} variant="subpage" current={current} alternate={alternate} />
+
+  <slot name="hero" />
+  <div class="road-hero" aria-hidden="true">
+    <div class="pano"></div>
+    <slot name="scene" />
+  </div>
+
+  {content && (
+    <div class:list={["road-page", { full: !aside }]}>
+      {intro && (
+        <div class="road-intro">
+          <slot name="intro" />
+        </div>
+      )}
+      {aside && (
+        <div class="road-aside">
+          <slot name="aside" />
+        </div>
+      )}
+      <div class="road-content">
+        <slot />
+      </div>
+    </div>
+  )}
+
+  <SiteFooter slot="footer" lang={lang} current={current} />
+</SiteLayout>
+
+<script>
+  import "@/scripts/subpage";
+</script>

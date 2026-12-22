@@ -1,0 +1,29 @@
+---
+import GlobeIcon from "@/components/shared/globe-icon.astro";
+import RoundKey from "@/components/shared/round-key.astro";
+import type { Languages } from "@/i18n/ui";
+import { getLocalizedPath, useTranslations } from "@/i18n/utils";
+
+export type Props = {
+  lang: Languages;
+};
+
+/**
+ * The language link of the cockpit: a round key on the dashboard, the mirror image of the theme key, with a globe
+ * on its cap and the lamp lit while the page is in English. It leads where the language link of the header does
+ * and is named after the language it leads to, in that language.
+ */
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const other = lang === "pl" ? "en" : "pl";
+---
+
+<RoundKey
+  href={getLocalizedPath(Astro.url.pathname, other)}
+  hreflang={other}
+  lang={other}
+  aria-label={t("nav.language-name")}
+  data-on={lang === "en" ? "" : undefined}
+>
+  <GlobeIcon />
+</RoundKey>
