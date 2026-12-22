@@ -166,8 +166,10 @@
       text-wrap: balance;
     }
 
+    /* On one line, past the headline if it must: --lead-bottom counts on it, and a second line would lie on the snow. */
     & > .lead {
-      max-width: none;
+      width: max-content;
+      max-width: calc(100vw - 224 * var(--u));
       margin: calc(14 * var(--u)) 0 0;
       font-size: var(--lead-size);
       line-height: 1.5;

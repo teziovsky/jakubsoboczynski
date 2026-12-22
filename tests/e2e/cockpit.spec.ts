@@ -287,6 +287,19 @@ test("a changed address and links to a section select it", async ({ page }) => {
   }
 });
 
+for (const home of ["/", "/en/"]) {
+  test(`the lead stays on one line (${home})`, async ({ page }) => {
+    for (const size of [...cockpitWindows, { width: 2560, height: 700 }]) {
+      await openCockpit(page, size, home);
+      const lines = await page.locator("main > .lead").evaluate((element) => {
+        const { height } = element.getBoundingClientRect();
+        return Math.round(height / parseFloat(getComputedStyle(element).lineHeight));
+      });
+      expect(lines, `${size.width}x${size.height}`).toBe(1);
+    }
+  });
+}
+
 test("contact tab works across the footer", async ({ page, browserName }) => {
   await openCockpit(page, desktop);
   const box = async (id: string) => {
