@@ -86,17 +86,15 @@ const { title, description, heading, lead, links, photo } = page.data;
   <section id="wyksztalcenie" aria-labelledby="wyksztalcenie-heading">
     <h2 id="wyksztalcenie-heading">{fixOrphans(education.heading, lang)}</h2>
     <ol class="years">
-      <li data-gauge={education.gauge.id}>
-        <span class="km" aria-hidden="true">
-          {education.year}
-        </span>
-        <h3>{education.school}</h3>
-        <ul>
-          {education.items.map((item) => (
-            <li>{fixOrphans(item, lang)}</li>
-          ))}
-        </ul>
-      </li>
+      {education.degrees.map(({ years, title, note }) => (
+        <li data-gauge={education.gauge.id}>
+          {/* Read aloud too, unlike the sign of a job: the years stand nowhere else. */}
+          <span class="km">{years}</span>
+          <!-- prettier-ignore -->
+          <h3>{fixOrphans(title, lang)}<span class="sep">, </span><span class="company">{education.school}</span></h3>
+          {note && <p class="when">{fixOrphans(note, lang)}</p>}
+        </li>
+      ))}
     </ol>
   </section>
 
@@ -133,7 +131,7 @@ const { title, description, heading, lead, links, photo } = page.data;
     }
   }
 
-  .years h4 .company {
+  .years :is(h3, h4) .company {
     display: block;
     font-weight: 400;
   }

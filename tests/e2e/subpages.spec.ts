@@ -739,14 +739,14 @@ test.describe("About page", () => {
 
   test("education, the stack and the LinkedIn link", async ({ page }) => {
     await open(page, "/o-mnie/", desktop);
-    const school = page.locator("#wyksztalcenie li[data-gauge]");
-    // The year, the school and its list: no period line of its own.
-    expect((await pieces(school)).slice(0, 2)).toEqual(["2017", "Uniwersytet WSB Merito Poznań"]);
-    await expect(school.locator(":scope > *")).toHaveCount(3);
-    await expect(school.locator("ul li")).toHaveText([
-      "Informatyka, magister inżynier, specjalizacja Internet Rzeczy, 2021–2022",
-      "Informatyka, inżynier, 2017–2021",
+    const degrees = page.locator("#wyksztalcenie li[data-gauge]");
+    await expect(degrees).toHaveCount(2);
+    expect(await pieces(degrees.nth(0))).toEqual([
+      "2021–2022",
+      "Informatyka, magister inżynier, Uniwersytet WSB Merito Poznań",
+      "Specjalizacja: Internet Rzeczy",
     ]);
+    expect(await pieces(degrees.nth(1))).toEqual(["2017–2021", "Informatyka, inżynier, Uniwersytet WSB Merito Poznań"]);
     await expect(page.locator("#z-czym-pracuje dt")).toHaveText(["Frontend", "Mobile i macOS", "Backend", "Wdrożenia"]);
     await expect(page.locator("#z-czym-pracuje dd").first()).toHaveText(
       "Vue, Nuxt, React, TanStack, Astro, TypeScript, Tailwind CSS",
@@ -791,7 +791,8 @@ test.describe("About page", () => {
       const steps: [Locator, string, string][] = [
         [jobs(page).nth(0), "2", "lata"],
         [jobs(page).nth(2), "6", "miesięcy"],
-        [page.locator("#wyksztalcenie li[data-gauge]"), "5", "lat studiów"],
+        [page.locator("#wyksztalcenie li[data-gauge]").nth(0), "5", "lat studiów"],
+        [page.locator("#wyksztalcenie li[data-gauge]").nth(1), "5", "lat studiów"],
         [page.locator("#z-czym-pracuje"), "5", "lat zawodowo"],
       ];
       for (const [target, value, label] of steps) {

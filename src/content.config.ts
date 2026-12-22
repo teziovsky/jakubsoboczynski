@@ -34,13 +34,12 @@ const pageCollection = defineCollection({
       experience: z
         .object({ heading: z.string(), text: z.string().optional(), current: z.string(), past: z.string() })
         .optional(),
-      /** About page: one school, its year on the road and its courses. */
+      /** About page: one school and its degrees, the newest first, each with its years on the road. */
       education: z
         .object({
           heading: z.string(),
           school: z.string(),
-          year: z.number().int(),
-          items: z.array(z.string()),
+          degrees: z.array(z.object({ years: z.string(), title: z.string(), note: z.string().optional() })),
           gauge: gaugeFaceSchema,
         })
         .optional(),
