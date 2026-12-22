@@ -14,6 +14,7 @@
 - Plain CSS, no framework: `src/styles/tokens.css` (colours and sizes), `site.css` (base), `cockpit.css` (the homepage cockpit), `road.css` (the road layout of the subpages and the narrow homepage), `footer.css`. Components keep their own `<style>`.
 - Page colours use `light-dark()`. `.car` (the cockpit and the dashboards) is always dark: it sets `color-scheme: dark`, so page colours inside it always take their dark value. World colours (sky, road, ground, panoramas) follow the theme everywhere, `.car` included.
 - The theme is set before the first paint by the inline head script (`src/lib/head-script.ts`); `src/scripts/theme.ts` then keeps the buttons in sync. Until it runs, theme buttons leave out `aria-pressed` and the theme on `<html>` decides their look.
+- Page changes are view transitions in CSS (`site.css`). The `@view-transition` rule itself is inline in the head (`site-layout.astro`): from a linked style sheet Chrome reads it too late and runs none.
 - The homepage is a cockpit in windows of at least 80em × 43.75em (`COCKPIT_QUERY` in `src/scripts/layout.ts`, set as `:root[data-layout="cockpit"]` before the first paint), otherwise the road layout; subpages always use the road.
 - Folders:
   - `src/layouts/site-layout.astro`: the document, head and SEO (`noindex` for the 404 page, `imageAlt` for the share image); `src/components/site/subpage-layout.astro` builds every subpage on it.

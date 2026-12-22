@@ -7,6 +7,12 @@ import { COCKPIT_QUERY, LAYOUT_EVENT } from "@/scripts/layout";
 export const headScript = `(()=>{let t;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t})()`;
 
 /**
+ * Marks the transition to a page that Back leads to, so that it moves the other way (src/styles/site.css). Inline,
+ * because `pagereveal` comes with the first frame. Browsers without it or without the Navigation API do nothing.
+ */
+export const backScript = `addEventListener("pagereveal",e=>{const a=globalThis.navigation?.activation;if(e.viewTransition&&a?.navigationType==="traverse"&&a.from&&a.entry.index<a.from.index)e.viewTransition.types?.add("back")})`;
+
+/**
  * Homepage only: the theme plus `data-layout="cockpit"` and its two scales on <html>.
  *  --k   the car interior, 1 in the 1440x900 design, 0.85 to 1.35
  *  --ks  text on the screen, never below its nominal size

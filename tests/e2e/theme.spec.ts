@@ -186,7 +186,7 @@ test("a theme change fades slowly and leaves no trace on the page", async ({ pag
   expect(seen.after).toBe(false);
 });
 
-test("a page change fades at the browser's own pace, not the theme's", async ({ page, browserName }) => {
+test("a page change has a pace of its own, not the theme's", async ({ page, browserName }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.addInitScript(defineRootFades);
   await page.addInitScript(() => {

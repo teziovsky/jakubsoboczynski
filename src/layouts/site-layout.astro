@@ -3,7 +3,14 @@ import { SEO } from "astro-seo";
 import { Font } from "astro:assets";
 
 import { getLang, getLanguageAlternates } from "@/i18n/utils";
-import { type PanoramaSource, analyticsScript, headScript, homeHeadScript, panoramaPreload } from "@/lib/head-script";
+import {
+  type PanoramaSource,
+  analyticsScript,
+  backScript,
+  headScript,
+  homeHeadScript,
+  panoramaPreload,
+} from "@/lib/head-script";
 import { jsonLd, structuredData } from "@/lib/structured-data";
 import "@/styles/site.css";
 
@@ -43,7 +50,12 @@ const {
 const site = new URL("/", Astro.site).href;
 const canonicalURL = new URL(url.pathname, site);
 const absoluteImage = new URL(image, site).href;
-const inline = [cockpit ? homeHeadScript : headScript, panoramas && panoramaPreload(panoramas), analyticsScript]
+const inline = [
+  cockpit ? homeHeadScript : headScript,
+  backScript,
+  panoramas && panoramaPreload(panoramas),
+  analyticsScript,
+]
   .filter(Boolean)
   .join(";");
 const data = noindex ? undefined : jsonLd(structuredData({ lang, site, url: canonicalURL.href, title, description }));
@@ -56,6 +68,15 @@ const data = noindex ? undefined : jsonLd(structuredData({ lang, site, url: cano
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
+    {/* Not in a style sheet: Chrome decides about the transition before a linked one is there, and then runs none. */}
+    <style is:inline>
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+          types: page;
+        }
+      }
+    </style>
     <script is:inline set:html={inline} />
     <Font cssVariable="--font-overpass" preload />
     <noscript>

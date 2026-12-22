@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { analyticsScript, headScript, homeHeadScript, panoramaPreload } from "@/lib/head-script";
+import { analyticsScript, backScript, headScript, homeHeadScript, panoramaPreload } from "@/lib/head-script";
 import { COCKPIT_QUERY, LAYOUT_EVENT, WIDE_QUERY } from "@/scripts/layout";
 
 type Storage = { getItem: (key: string) => string | null };
@@ -35,6 +35,37 @@ describe("headScript", () => {
       },
     };
     expect(run({ storage, systemLight: true })).toBe("light");
+  });
+});
+
+describe("backScript", () => {
+  /** The types the script adds to the transition of a page reached by the given navigation. */
+  function reveal(navigation: unknown, withTypes = true) {
+    const types = new Set<string>();
+    let listener: ((event: unknown) => void) | undefined;
+    new Function("addEventListener", "globalThis", backScript)(
+      (_: string, added: (event: unknown) => void) => (listener = added),
+      { navigation },
+    );
+    listener?.({ viewTransition: withTypes ? { types } : {} });
+    listener?.({ viewTransition: null });
+    return [...types];
+  }
+  const to = (navigationType: string, from: number, index: number) => ({
+    activation: { navigationType, from: { index: from }, entry: { index } },
+  });
+
+  it("marks only a step back in the history", () => {
+    expect(reveal(to("traverse", 2, 1))).toEqual(["back"]);
+    expect(reveal(to("traverse", 1, 2))).toEqual([]);
+    expect(reveal(to("push", 1, 2))).toEqual([]);
+  });
+
+  it("does nothing where the browser lacks a part of it", () => {
+    expect(reveal(undefined)).toEqual([]);
+    expect(reveal({ activation: null })).toEqual([]);
+    expect(reveal({ activation: { ...to("traverse", 2, 1).activation, from: null } })).toEqual([]);
+    expect(reveal(to("traverse", 2, 1), false)).toEqual([]);
   });
 });
 
