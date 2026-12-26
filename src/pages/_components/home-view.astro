@@ -280,6 +280,14 @@ const { title, description, heading, lead, links } = page.data;
       color: var(--ld);
     }
 
+    /* Links in a sentence: as tall as a finger, without moving the lines apart. */
+    & main [data-section] p:not(.app-links) > a {
+      padding-block: 12px;
+      color: var(--hd);
+      text-decoration-color: var(--nd);
+      text-underline-offset: 0.22em;
+    }
+
     & main [data-section] picture {
       display: block;
       margin: 18px 0 14px;
@@ -339,6 +347,10 @@ const { title, description, heading, lead, links } = page.data;
   }
 
   @media (hover: hover) {
+    :root:not([data-layout="cockpit"]) main [data-section] p:not(.app-links) > a:hover {
+      text-decoration-thickness: 2px;
+    }
+
     :root:not([data-layout="cockpit"]) main [data-section] .app-links a:not(.primary):hover {
       background: none;
       text-decoration: underline 2px;

@@ -306,6 +306,16 @@
       text-wrap: pretty;
     }
 
+    /* Links in a sentence: a larger target without moving the lines apart, as on the road. */
+    & p:not(.app-links, .email) > a {
+      display: inline-block;
+      margin-block: calc(-12 * var(--t));
+      padding-block: calc(12 * var(--t));
+      color: var(--hd);
+      text-decoration: underline 1px var(--nd);
+      text-underline-offset: 0.22em;
+    }
+
     & .items {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -353,6 +363,10 @@
     }
 
     @media (hover: hover) {
+      & p:not(.app-links, .email) > a:hover {
+        text-decoration-thickness: 2px;
+      }
+
       & .app-links a:not(.primary):hover {
         background: none;
         text-decoration: underline 2px var(--nd);
