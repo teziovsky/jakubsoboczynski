@@ -107,6 +107,10 @@ test.describe("Wayfold page", () => {
       "https://play.google.com/store/apps/details?id=com.teziovsky.wayfold",
     );
     await expect(main.getByRole("link", { name: "Otwórz Wayfold" })).toHaveAttribute("href", "https://wayfold.pl");
+    await expect(main.getByRole("link", { name: "mapa odwiedzonych krajów" })).toHaveAttribute(
+      "href",
+      "https://wayfold.pl/mapa-odwiedzonych-krajow/",
+    );
     // The contact is only in the footer.
     await expect(main.getByRole("link", { name: "Napisz do mnie" })).toHaveCount(0);
   });
@@ -130,7 +134,11 @@ test.describe("Wayfold page", () => {
       "href",
       "https://app.wayfold.pl/?demo=1&lang=en",
     );
-    await expect(main.getByRole("link", { name: "Open Wayfold" })).toHaveAttribute("href", "https://wayfold.pl/en");
+    await expect(main.getByRole("link", { name: "Open Wayfold" })).toHaveAttribute("href", "https://wayfold.pl/en/");
+    await expect(main.getByRole("link", { name: "countries visited map" })).toHaveAttribute(
+      "href",
+      "https://wayfold.pl/en/countries-visited-map/",
+    );
     const shots = main.locator("picture img");
     await expect(shots).toHaveCount(2);
     for (const shot of await shots.all()) await expect(shot).toHaveAttribute("src", /wayfold-(map|stats)-en/);
@@ -314,6 +322,7 @@ test.describe("Projects page", () => {
       wayfold: [
         ["Zobacz, jak powstał", "/wayfold/"],
         ["Demo", "https://app.wayfold.pl/?demo=1&lang=pl"],
+        ["Mapa podróży", "https://wayfold.pl/"],
         ["App Store", "https://apps.apple.com/app/id6838489780"],
         ["Google Play", "https://play.google.com/store/apps/details?id=com.teziovsky.wayfold"],
       ],

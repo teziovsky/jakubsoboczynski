@@ -48,6 +48,7 @@ test("all targets match the design", async ({ page }) => {
   expect(await href("App Store")).toBe("https://apps.apple.com/app/id6838489780");
   expect(await href("Google Play")).toBe("https://play.google.com/store/apps/details?id=com.teziovsky.wayfold");
   expect(await href("Zobacz, jak powstał")).toBe("/wayfold/");
+  expect(await href("stronę Wayfold")).toBe("https://wayfold.pl/");
   // The case study is the main link, the stores stand beside it.
   await expect(page.locator("#wayfold .app-links a")).toHaveText(["Zobacz, jak powstał", "App Store", "Google Play"]);
   await expect(page.locator("#wayfold a.primary")).toHaveText("Zobacz, jak powstał");
@@ -121,6 +122,7 @@ test("the English homepage has the English demo, screenshot and road-only senten
   await page.goto("/en/");
   await expect(page.locator("h1")).toHaveText("I build web and mobile apps, from the first screen to launch.");
   await expect(page.locator("main > .app-links a")).toHaveAttribute("href", "https://app.wayfold.pl/?demo=1&lang=en");
+  await expect(page.getByRole("link", { name: "Wayfold website" })).toHaveAttribute("href", "https://wayfold.pl/en/");
   const img = page.locator("#wayfold picture img");
   await expect(img).toHaveAttribute("src", /wayfold-web-en/);
   await expect(img).toHaveAttribute("alt", "The Wayfold travel map, web version");
