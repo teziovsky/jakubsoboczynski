@@ -80,9 +80,9 @@ test.describe("Wayfold page", () => {
       "Od pierwszego szkicu do App Store w niecałe 11 tygodni",
       "W skrócie",
       "Skąd się wziął",
-      "Jedna decyzja, z której wynika reszta",
+      "Zaznaczasz tylko miasta",
       "Droga do App Store",
-      "Trzy problemy, które musiałem rozwiązać",
+      "Problemy, które musiałem rozwiązać",
       "Co zmieniłem po drodze",
       "Jak pracuję z AI",
       "Co dalej",
@@ -122,9 +122,9 @@ test.describe("Wayfold page", () => {
       "From first sketch to the App Store in under 11 weeks",
       "At a glance",
       "How it started",
-      "One decision that shapes the rest",
+      "You only mark cities",
       "The road to the App Store",
-      "Three problems I had to solve",
+      "Problems I had to solve",
       "What I changed along the way",
       "How I work with AI",
       "What’s next",
@@ -174,7 +174,7 @@ test.describe("Wayfold page", () => {
       await expect(gauge(page).locator(".gv")).toHaveText("84");
       await expect(page.locator("li", { hasText: "18 grudnia" })).toHaveAttribute("data-reading", "");
 
-      await scrollToShare(page.locator("main h2", { hasText: "Jedna decyzja" }), 0.35);
+      await scrollToShare(page.locator("main h2", { hasText: "Zaznaczasz tylko miasta" }), 0.35);
       await expect(gauge(page).locator(".gv")).toHaveText("270");
       await expect(gauge(page).locator(".gl")).toHaveText("tysięcy miejsc");
 
@@ -291,7 +291,7 @@ test.describe("Projects page", () => {
       "Wayfold",
       "Deskhand",
       "Mediafold",
-      "Rozszerzenia Raycast",
+      "Rozszerzenia do Raycasta",
       "Mniejsze rzeczy",
     ]);
     await expect(page.locator("main h1")).toHaveCount(1);
@@ -301,7 +301,7 @@ test.describe("Projects page", () => {
       ["wayfold", "Wayfold"],
       ["deskhand", "Deskhand"],
       ["mediafold", "Mediafold"],
-      ["rozszerzenia-raycast", "Rozszerzenia Raycast"],
+      ["rozszerzenia-raycast", "Rozszerzenia do Raycasta"],
       ["mniejsze-rzeczy", "Mniejsze rzeczy"],
     ] as const) {
       await expect(page.locator(`section#${id}`)).toHaveAccessibleName(heading);
@@ -327,7 +327,7 @@ test.describe("Projects page", () => {
         ["Google Play", "https://play.google.com/store/apps/details?id=com.teziovsky.wayfold"],
       ],
       "rozszerzenia-raycast": [
-        ["Zobacz w sklepie Raycast", "https://www.raycast.com/teziovsky"],
+        ["Zobacz w sklepie Raycasta", "https://www.raycast.com/teziovsky"],
         ["Kod na GitHubie", "https://github.com/teziovsky/raycast-extensions"],
         ["Przeczytaj w Raycast Community Stories", "https://www.raycast.com/community-stories/jakub-soboczynski"],
       ],
@@ -483,7 +483,7 @@ test.describe("Projects page", () => {
     // It keeps to its side of the road, off the centre line.
     expect((await box(text)).right).toBeLessThan(desktop.width / 2 - 20);
     await page.goto("/en/projekty/");
-    await expect(text).toContainText("I also contribute to other people's extensions.");
+    await expect(text).toContainText("I also contribute to other people’s extensions.");
   });
 
   for (const width of [320, 390]) {

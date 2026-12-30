@@ -8,8 +8,8 @@ A developer who builds web and mobile apps from the first screen to launch. Spec
 
 - [Strona główna](https://jakubsoboczynski.pl/): Buduję aplikacje webowe i mobilne, od pierwszego ekranu po wdrożenie. Specjalizuję się w Vue i Nuxt. Zobacz Wayfold, moją mapę podróży w App Store i Google Play.
 - [Jak powstał Wayfold](https://jakubsoboczynski.pl/wayfold/): Od pierwszego szkicu do App Store w niecałe 11 tygodni. Jak zaprojektowałem i zbudowałem mapę podróży na iPhone’a, Androida i do przeglądarki.
-- [Projekty](https://jakubsoboczynski.pl/projekty/): Mapa podróży w App Store i Google Play, natywne aplikacje na macOS i pięć rozszerzeń Raycast. Projekty, które zaprojektowałem i zbudowałem.
-- [O mnie](https://jakubsoboczynski.pl/o-mnie/): Programista specjalizujący się w Vue i Nuxt. Doświadczenie, technologie i kilka słów o tym, jak pracuję.
+- [Projekty](https://jakubsoboczynski.pl/projekty/): Mapa podróży w App Store i Google Play, natywne aplikacje na macOS i pięć rozszerzeń do Raycasta. Projekty, które zaprojektowałem i zbudowałem.
+- [O mnie](https://jakubsoboczynski.pl/o-mnie/): Programuję głównie w Vue i Nuxt. Zobacz moje doświadczenie, wykształcenie i technologie.
 - [Uses](https://jakubsoboczynski.pl/uses/): Sprzęt, programy i narzędzia, z których korzystam na co dzień jako programista na macOS.
 
 ## Pages
