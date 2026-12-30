@@ -334,6 +334,7 @@ test.describe("Projects page", () => {
       deskhand: [
         ["napisz do mnie", "mailto:kontakt@jakubsoboczynski.pl"],
         ["Wypróbuj demo", "https://deskhand.jakubsoboczynski.pl/pl/"],
+        ["Kod na GitHubie", "https://github.com/teziovsky/deskhand"],
       ],
       mediafold: [
         ["Wypróbuj demo", "https://mediafold.jakubsoboczynski.pl/pl/"],
@@ -354,7 +355,7 @@ test.describe("Projects page", () => {
       }
     }
     // A link inside a sentence keeps the full stop next to it.
-    await expect(main.locator("section#deskhand")).toContainText("wypróbować, napisz do mnie.");
+    await expect(main.locator("section#deskhand")).toContainText("pytań napisz do mnie.");
   });
 
   test("a project without a shot has no frame for one", async ({ page }) => {
